@@ -1,0 +1,199 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { MILLION_ROW_PARQUET } from "./global-setup";
+
+const axeViolations = async (page: Page) => {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  return results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
+};
+
+const chooseFile = (page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) =>
+  page.getByLabel("Choose a data file").setInputFiles(file);
+
+const csv = (name: string, text: string) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+
+async function runQuery(page: Page, sql: string) {
+  await page.getByLabel("query.sql").fill(sql);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+}
+
+test.describe.serial("one million rows in a real browser", () => {
+  test.setTimeout(120_000);
+
+  let page: Page;
+  const requests: string[] = [];
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage();
+    page.on("request", (request) => requests.push(request.url()));
+    await page.goto("/dataset", { waitUntil: "networkidle" });
+    // A person needs longer than this to pick a file. A file chosen in the first
+    // second after page load can pause the tab once: see BUILD.md §8, known limits.
+    await page.waitForTimeout(1_500);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test("does not start the engine until a file is chosen", async () => {
+    expect(requests.filter((url) => /duckdb|\.wasm/.test(url))).toEqual([]);
+  });
+
+  test("loads and profiles the file without freezing the tab", async () => {
+    await page.evaluate(() => {
+      const state = { last: performance.now(), longest: 0 };
+      (window as unknown as { heartbeat: typeof state }).heartbeat = state;
+      setInterval(() => {
+        const now = performance.now();
+        state.longest = Math.max(state.longest, now - state.last);
+        state.last = now;
+      }, 25);
+    });
+    const startedAt = Date.now();
+    await chooseFile(page, MILLION_ROW_PARQUET);
+    await expect(page.getByRole("heading", { name: "prices-1m.parquet", exact: true })).toBeVisible({
+      timeout: 90_000,
+    });
+    const elapsed = Date.now() - startedAt;
+    const longest = await page.evaluate(
+      () => (window as unknown as { heartbeat: { longest: number } }).heartbeat.longest,
+    );
+    console.log(`[phase 1] 1M Parquet: ready in ${elapsed} ms, longest main-thread gap ${Math.round(longest)} ms`);
+    expect(longest).toBeLessThan(500);
+
+    await expect(page.getByText("1,000,000 rows", { exact: false }).first()).toBeVisible();
+    const table = page.getByRole("table", { name: "Column profile" });
+    await expect(table.getByRole("row", { name: /^price DOUBLE|^price DECIMAL/ })).toContainText("1.0%");
+    await expect(page.getByText("Sample data.")).toHaveCount(0);
+  });
+
+  test("serves the engine and guard extension from this site only", async () => {
+    const origin = new URL(page.url()).origin;
+    const external = requests.filter((url) => !url.startsWith(origin) && !url.startsWith("blob:") && !url.startsWith("data:"));
+    expect(external).toEqual([]);
+    for (const extension of ["json", "parquet"]) {
+      expect(requests.some((url) => url.endsWith(`/duckdb-ext/v1.4.3/wasm_eh/${extension}.duckdb_extension.wasm`))).toBe(true);
+    }
+    expect(requests.some((url) => url.includes("/duckdb/1.32.0/duckdb-eh.wasm"))).toBe(true);
+    await expect(page.getByText("DuckDB v1.4.3", { exact: false })).toBeVisible();
+  });
+
+  test("queries all rows and stays responsive", async () => {
+    await page.getByRole("link", { name: "Open SQL Lab" }).click();
+    await expect(page.getByRole("heading", { name: "Query console" })).toBeVisible();
+    const startedAt = Date.now();
+    await runQuery(page, "SELECT region, count(*) AS n, round(avg(price), 2) AS mean FROM prices_1m GROUP BY region ORDER BY region");
+    await expect(page.getByText("5 rows returned")).toBeVisible({ timeout: 30_000 });
+    console.log(`[phase 1] 1M aggregate through guard: ${Date.now() - startedAt} ms`);
+    const result = page.getByRole("table", { name: "Query result rows" });
+    await expect(result.getByRole("row", { name: /Region A/ })).toContainText("200,000".replace(",", ""));
+  });
+
+  test("shows a query that passes the guard and fails in the engine", async () => {
+    await page.getByRole("button", { name: "One with a mistake" }).click();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByText("The engine could not run that")).toBeVisible();
+    await expect(page.getByText(/no_such_column/).last()).toBeVisible();
+    await expect(page.getByText("The guard passed it")).toBeVisible();
+  });
+
+  test("shows a query the guard refuses", async () => {
+    await page.getByRole("button", { name: "One the guard blocks" }).click();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByText("Refused before it ran")).toBeVisible();
+    await expect(page.getByText("Only one read-only SELECT can run here.")).toBeVisible();
+  });
+
+  for (const sql of [
+    "DROP VIEW prices_1m",
+    "SELECT 1; DROP VIEW prices_1m",
+    "SELECT * FROM read_parquet('colophon-files/file-1.parquet')",
+    "SELECT * FROM 'colophon-files/file-1.parquet'",
+    "SELECT * FROM prices_1m_raw",
+    "SELECT * FROM query('SELECT 1')",
+    "SELECT * FROM duckdb_settings()",
+    "SELECT * FROM information_schema.tables",
+    "COPY prices_1m TO 'out.csv'",
+  ]) {
+    test(`refuses in the browser: ${sql}`, async () => {
+      await runQuery(page, sql);
+      await expect(page.getByText("Refused before it ran")).toBeVisible();
+    });
+  }
+
+  test("the table survives every refused statement", async () => {
+    await runQuery(page, "SELECT count(*) AS n FROM prices_1m");
+    await expect(page.getByRole("table", { name: "Query result rows" })).toContainText("1000000");
+  });
+
+  test("Ctrl+Enter runs the query", async () => {
+    await page.getByLabel("query.sql").fill("SELECT 1 AS one");
+    await page.getByLabel("query.sql").press("Control+Enter");
+    await expect(page.getByText("1 row returned")).toBeVisible();
+  });
+
+  test("a very wide result is refused rather than hanging the tab", async () => {
+    await runQuery(page, "SELECT * FROM prices_1m");
+    await expect(page.getByText("more than 50,000 rows", { exact: false })).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("a runaway query is stopped and the console still works", async () => {
+    const startedAt = Date.now();
+    await runQuery(page, "SELECT count(*) AS n FROM prices_1m a CROSS JOIN prices_1m b WHERE a.price + b.price < 0");
+    await expect(page.getByText("stopped because it took too long", { exact: false })).toBeVisible({ timeout: 60_000 });
+    console.log(`[phase 1] runaway query stopped after ${Date.now() - startedAt} ms`);
+
+    await runQuery(page, "SELECT count(*) AS n FROM prices_1m");
+    await expect(page.getByRole("table", { name: "Query result rows" })).toContainText("1000000", { timeout: 60_000 });
+  });
+
+  test("other screens say they still show sample data", async () => {
+    await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await expect(page.getByText("does not use your file yet", { exact: false })).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("prices-1m.parquet")).toBeVisible();
+  });
+
+  test("removing the file returns to the sample", async () => {
+    await page.getByRole("link", { name: "Dataset", exact: true }).click();
+    await page.getByRole("button", { name: "Remove this file" }).click();
+    await expect(page.getByRole("heading", { name: "Fix what would make answers wrong." })).toBeVisible();
+    await expect(page.getByText("Sample data.")).toBeVisible();
+  });
+});
+
+test("reads a CSV with awkward column names and stays accessible", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/dataset");
+  await chooseFile(page, csv("Odd File (1).csv", 'name,"a""b; DROP TABLE x",price\nAna,1,2.5\nBen,,3.5\n'));
+  await expect(page.getByRole("heading", { name: "Odd File (1).csv", exact: true })).toBeVisible({
+    timeout: 45_000,
+  });
+  const profile = page.getByRole("table", { name: "Column profile" });
+  await expect(profile.getByRole("rowheader", { name: 'a"b; DROP TABLE x' })).toBeVisible();
+  await expect(profile).toContainText("50.0%");
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.getByRole("link", { name: "Open SQL Lab" }).click();
+  await expect(page.getByLabel("query.sql")).toHaveValue(/odd_file_1/);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByText("2 rows returned")).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("explains an unsupported or unreadable file", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/dataset");
+  await chooseFile(page, { name: "notes.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
+  await expect(page.getByRole("heading", { name: "That file could not be read." })).toBeVisible();
+  await expect(page.getByText("This file type is not supported", { exact: false })).toBeVisible();
+
+  await chooseFile(page, { name: "broken.parquet", mimeType: "application/octet-stream", buffer: Buffer.from("not parquet") });
+  await expect(page.getByText("broken.parquet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "That file could not be read." })).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator("pre")).not.toBeEmpty();
+});

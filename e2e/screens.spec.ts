@@ -185,7 +185,7 @@ test("Dataset start matches its board", async ({ page }) => {
   }
   await expect(page.getByText("up to [SIZE LIMIT] and [ROW LIMIT]")).toBeVisible();
   await expect(page.getByRole("button", { name: "Load this one" })).toHaveCount(3);
-  await page.getByRole("button", { name: "Choose file" }).click();
+  await page.getByRole("button", { name: "Load this one" }).nth(1).click();
   await expect(page.getByText("Not connected yet. This arrives with the data engine.")).toBeVisible();
 });
 

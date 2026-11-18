@@ -1,0 +1,115 @@
+# TRACKER.md — Colophon
+
+> **Repo path:** `docs/TRACKER.md`
+> Status lives here. `STYLE.md` §5 keeps the *composition* decisions per page; `BUILD.md` §23 keeps the build order.
+> Canvas: Project-101 — https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
+> Last updated: 2026-11-19
+
+---
+
+## Where the project is
+
+**Design: complete.** Twelve surfaces, 23 boards, every no-data state.
+
+**Docs: current.** All seven rewritten or revised; `CLAUDE.md` is the coding agent's entry point and lives at the repo root.
+
+**Code: phases 0 and 1 and a frontend stage done. Phase 2 next.**
+
+| | State |
+|---|---|
+| Surfaces drawn | 12 of 12 |
+| Screens built on real tokens | 22 boards, both themes, with no-data states |
+| Phases complete | 0 and 1, plus the frontend stage |
+| Deployed | No — deliberately after phase 13 |
+
+**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, and the SQL guard**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 1.9 s, with a longest main-thread gap of 32 ms and a full group-by in 144–160 ms. `BUILD.md` §8 has the proof and its limits.
+
+**What is not:** no cleaning, no model call, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
+
+---
+
+## Surfaces
+
+All twelve drawn; all 22 screen boards built as frontend. Behaviour arrives per phase.
+
+| Group | Page | Drawn | Built | Real behaviour |
+|---|---|---|---|---|
+| Public | Landing | ✅ dark + light | ✅ | Loop replays a cached record — fine as is |
+| Public | Sign in / Create account | ✅ | ✅ 3 steps | Phase 10 |
+| Public | How often is this right? | ✅ | ✅ | Phase 8 |
+| Analysis | 1 Dataset | ✅ + empty | ✅ | Load and profile real (phase 1). Cleaning in phase 2 |
+| Analysis | 2 Analyst | ✅ + empty | ✅ | Phases 3–5 |
+| Analysis | 3 Dashboard | ✅ + empty | ✅ | Phase 6 |
+| Analysis | 4 Reports | ✅ + empty | ✅ | Phase 11 |
+| Tools | Pivot Tables | ✅ + empty | ✅ | Phase 6 |
+| Tools | SQL Lab | ✅ + empty | ✅ | Real with a loaded file (phase 1) |
+| Tools | OCR Center | ✅ + start | ✅ | Phase 11 |
+| Tools | Data Sources | ✅ + start | ✅ | Phase 12 |
+| Account | Settings | ✅ in + out | ✅ | Phase 10 |
+
+---
+
+## Documents
+
+| Doc | State | Owns |
+|---|---|---|
+| `CLAUDE.md` | ✅ current (owner-revised 2026-11-19) | The agent's entry point: reading order, the twelve rules, prerequisites, services, the dangerous subsystems, the open decisions it must not pick |
+| `PROJECT.md` | ✅ current | Name, capstone title, purpose, intention, success criteria, scope, the three scope reversals |
+| `TRACKER.md` *(this)* | ✅ current | Status and decisions |
+| `claude/README.md` | ✅ current | UI brief — all twelve screens |
+| `STYLE.md` | ✅ current | Composition, the invariants, twelve spec blocks |
+| `BUILD.md` | ✅ revised 2026-11-19 | **Versions are now as-built.** Adds the phase-1 extension blocker, the engine-specific guard findings, passphrase-only sync, the Deploy step |
+| `README-06` | 🔁 **one correction due** | Still says the harness pins `duckdb 1.x`; it is `1.4.3` exactly, to match the WASM engine. Otherwise current |
+| `tokens.json` | ✅ v3 | Every value. Repo copy at `design/tokens.json`; `design/README.md` maps boards to routes |
+| `SECURITY-REVIEW.md` | 🔁 **stale** | Predates the relay, the account and the sync store. Second pass needed before phase 12 |
+| `reference-audit.md` | ✅ closed 2026-11-15 | What the reference actually does, from its source |
+| `design-system.md` | Retired | A pointer, kept as a cautionary example |
+
+---
+
+## Corrections made on 2026-11-19
+
+The build met reality and three documented versions were wrong. Fixed in `BUILD.md` §2:
+
+| Thing | Docs said | Reality |
+|---|---|---|
+| `@duckdb/duckdb-wasm` | `2.0.0` | **`1.32.0` exact (engine 1.4.3)** — there is no 2.x on npm |
+| `zod` | `3.x` | **`^4.6.7`** — 3.x has an open advisory |
+| Node | 22 | **24**, pinned via `engines` and `.nvmrc` |
+| `next` | `16.4.3` | `16.4.6`, with `eslint-config-next` matched |
+| `apache-arrow` | "duckdb's peer" | `^17`, explicitly |
+
+**Two findings from the build worth keeping.** The harness now pins Python `duckdb==1.4.3` so the published accuracy describes the engine users actually run — nobody would have caught that later. And `@duckdb/duckdb-wasm` had two briefly-compromised versions in 2025 (fixed in 1.30.0), which is the argument for `--save-exact` plus a committed lockfile.
+
+---
+
+## Decided
+
+- **Analyst sits at 2 in the numbered flow**, Pivot Tables under Tools.
+- **Encryption: a passphrase, with no unencrypted fallback** (2026-11-19). Derived in the browser, never sent or stored. Email and Google accounts both set one. No passphrase means sync stays off. A lost passphrase means the synced work is gone, including for us, and the UI says so before it is set.
+- **First visit: preload a public sample dataset**, so a visitor can ask immediately. Empty boards remain for a removed or failed dataset. **Landing must not load DuckDB or the sample.**
+- **The account stays, with server sync.** Questioned 2026-11-18 after the free-tier findings and held: the original intent is a product with users, and the sync design is itself evidence of judgment.
+- **Signed out works completely** — differentiator 4, and what keeps the demo alive when a free database naps. An auth check in front of the workspace would break both.
+- **Frontend before behaviour** (owner's decision). Standing hazard: sample content must stay visibly sample, and every sample figure must be replaced before the Deploy step.
+- **Deployment after phase 13** (owner's decision). `BUILD.md` §23 carries the risk and recommends one throwaway preview deploy at the end of phase 1 anyway.
+- **Self-host DuckDB: the engine files and the `json` and `parquet` extensions** (2026-11-19, confirmed in phase 1). The guard depends on `json_serialize_sql`, and Parquet support is also a separate extension. A security control cannot depend on someone else's uptime, and a third-party request on the page that claims local processing is the wrong look. A browser test confirms no request goes to another host while a file loads.
+- **A cleaning fix is a view expression, never an `UPDATE`.**
+- **Clay accent, shadows, softer corners, no circled numerals** — system-wide.
+- **Four chart slots, not eight.** The old ramp failed the colour-vision checks outright.
+- **Data Sources ships as a one-time relay**, reversing a permanent refusal. The claim is now two sentences.
+
+## Still open
+
+1. **Report formats.** PDF + Word + Markdown are all drawn and all appear in the Reports preview; Markdown alone is far less to build. Decide before phase 11.
+2. **Size and row limits.** `[SIZE LIMIT]` / `[ROW LIMIT]` stay placeholders until the perf table measures them. Deliberate.
+3. **Light-mode twins.** Only Landing has a light board, but every built page already works and passes accessibility in both themes — so the question is whether to keep workspace light mode without drawn boards. Leaning keep: it works, and removing it would be work.
+
+---
+
+## Next
+
+1. **Phase 2**, the cleaning engine. `BUILD.md` §7 is its spec.
+2. **One throwaway preview deploy**, recommended now that phase 1 is done — the cheapest way to de-risk deploy-last. It needs the owner's Vercel account, so it has not been done.
+3. **A second security review** covering the relay, the account and the sync store, before phase 12.
+4. **The `README-06` correction** above, on its next edit.
+5. **Report formats**, before phase 11 scopes itself.

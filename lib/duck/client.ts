@@ -1,9 +1,12 @@
 import { guard } from "../agent/guard";
 import type { ResultTable } from "../types";
+import { quoteIdentifier, quoteStringLiteral } from "./sql-quote";
 
 // CLAUDE.md §6, layer 4.
 export const RESULT_ROW_LIMIT = 50_000;
 export const QUERY_TIMEOUT_MS = 10_000;
+/** A single-threaded worker cannot answer a cancel while it is busy, so don't wait long. */
+export const CANCEL_GRACE_MS = 1_000;
 
 export type DuckEngine = {
   query: (sql: string) => Promise<ResultTable>;
@@ -21,10 +24,42 @@ export type GuardedResult =
 
 const TIMED_OUT = Symbol("timed out");
 
+type HardenOptions = {
+  /** Same-origin address of the vendored extensions. */
+  extensionRepository?: string;
+  /** Extensions to load before the engine is locked. */
+  extensions?: readonly string[];
+  /** The one directory registered browser files may be read from. */
+  allowedDirectory?: string;
+};
+
 /** Must finish before any query. The order matters: see CLAUDE.md §6, layer 3. */
-export async function hardenEngine(engine: Pick<DuckEngine, "query">) {
-  await engine.query("LOAD json");
+export async function hardenEngine(
+  engine: Pick<DuckEngine, "query">,
+  { extensionRepository, extensions = ["json"], allowedDirectory }: HardenOptions = {},
+) {
+  if (extensionRepository) {
+    await engine.query(`SET custom_extension_repository = ${quoteStringLiteral(extensionRepository)}`);
+  }
+  for (const extension of extensions) {
+    await engine.query(`LOAD ${quoteIdentifier(extension)}`);
+  }
+  if (allowedDirectory) {
+    await engine.query(`SET allowed_directories = [${quoteStringLiteral(allowedDirectory)}]`);
+  }
   await engine.query("SET enable_external_access = false");
+}
+
+async function cancelInTime(engine: Pick<DuckEngine, "cancelPendingQuery">) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const grace = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), CANCEL_GRACE_MS);
+  });
+  try {
+    return await Promise.race([engine.cancelPendingQuery().catch(() => false), grace]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function limited(sql: string) {
@@ -57,8 +92,7 @@ export function createSqlClient(engine: DuckEngine, getTables: () => readonly st
     try {
       const outcome = await Promise.race([engine.query(executable), timeout]);
       if (outcome === TIMED_OUT) {
-        const cancelled = await engine.cancelPendingQuery().catch(() => false);
-        if (!cancelled) await engine.restart();
+        if (!(await cancelInTime(engine))) await engine.restart();
         return { status: "timed-out", sql };
       }
       if (outcome.rows.length > RESULT_ROW_LIMIT) return { status: "too-large", sql };

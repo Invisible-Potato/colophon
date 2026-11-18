@@ -37,7 +37,7 @@ const resultColumns: readonly TableColumn<SqlResultRow>[] = [
   { key: "records", header: "records", cell: (row) => row.records, align: "right", tone: "muted" },
 ];
 
-function Outcome({
+export function Outcome({
   status,
   title,
   error,

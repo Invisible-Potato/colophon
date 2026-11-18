@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
 import { PendingButton } from "@/components/Screen/PendingButton";
 import { LoadSampleButton } from "@/components/Screen/SampleState";
 import { compactMuted, GlyphLine, Rail, revealAfter } from "@/components/Screen/parts";
@@ -20,7 +21,7 @@ export function Empty() {
       </Rail>
 
       <Rail label="YOURS">
-        <div className="reveal flex flex-col items-center gap-12 rounded-lg border-2 border-dashed border-accent bg-surface px-24 py-48 text-center shadow-card">
+        <DropArea className="reveal flex flex-col items-center gap-12 rounded-lg border-2 border-dashed border-accent bg-surface px-24 py-48 text-center shadow-card">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true" className="text-accent">
             <path
               d="M18 24V8M11 15l7-7 7 7M7 27h22"
@@ -32,14 +33,12 @@ export function Empty() {
           </svg>
           <h2 className="type-display-answer font-medium">Drop a file here</h2>
           <p className={compactMuted}>or pick one from your computer</p>
-          <PendingButton variant="primary" size="lg" align="center">
-            Choose file
-          </PendingButton>
+          <FilePicker size="lg">Choose file</FilePicker>
           <p className="type-mono-figure text-ink-faint">
             CSV · TSV · JSON · Parquet · up to [SIZE LIMIT] and [ROW LIMIT]
           </p>
           <GlyphLine status="good">Read in this tab. Your file is not uploaded.</GlyphLine>
-        </div>
+        </DropArea>
       </Rail>
 
       <Rail label="OURS">

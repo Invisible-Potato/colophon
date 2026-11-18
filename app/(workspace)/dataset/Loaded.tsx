@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
 import { PendingButton } from "@/components/Screen/PendingButton";
 import { compactMuted, GlyphLine, Rail, smallText, strongText } from "@/components/Screen/parts";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -289,15 +290,13 @@ export function Loaded() {
             </li>
           ))}
         </ul>
-        <div className="mt-16 flex flex-col items-center gap-12 rounded-card border border-dashed border-rule-strong bg-surface-sunk p-24 text-center">
+        <DropArea className="mt-16 flex flex-col items-center gap-12 rounded-card border border-dashed border-rule-strong bg-surface-sunk p-24 text-center">
           <p>Drop a CSV, TSV, JSON or Parquet file</p>
-          <PendingButton variant="primary" align="center">
-            Choose file
-          </PendingButton>
+          <FilePicker>Choose file</FilePicker>
           <p className="type-mono-figure text-ink-muted tabular-nums">
             Up to [SIZE LIMIT] · [ROW LIMIT] · read in this tab, not uploaded
           </p>
-        </div>
+        </DropArea>
       </Rail>
 
       <div className="border-t border-rule pt-24">

@@ -9,6 +9,15 @@ export type ResultTable = {
   rows: unknown[][];
 };
 
+/** Profile data for the Dataset page. Sample values must never reach a model payload. */
+export type ColumnMeta = {
+  name: string;
+  type: string;
+  missing: number | null;
+  distinct: number | null;
+  sample: string | null;
+};
+
 export type Analysis = {
   id: string;
   datasetHash: string; // sha-256 of the loaded bytes, first 16 hex

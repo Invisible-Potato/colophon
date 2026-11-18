@@ -2,7 +2,14 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ResultTable } from "../types";
-import { createSqlClient, hardenEngine, QUERY_TIMEOUT_MS, RESULT_ROW_LIMIT, type DuckEngine } from "./client";
+import {
+  CANCEL_GRACE_MS,
+  createSqlClient,
+  hardenEngine,
+  QUERY_TIMEOUT_MS,
+  RESULT_ROW_LIMIT,
+  type DuckEngine,
+} from "./client";
 
 // Runs every case through the real DuckDB parser, the one the browser will use.
 type BlockingConnection = {
@@ -164,6 +171,19 @@ describe("result and time limits", () => {
     );
     const pending = createSqlClient(stuck, () => ["prices"]).runGuarded("SELECT * FROM prices");
     await vi.advanceTimersByTimeAsync(QUERY_TIMEOUT_MS);
+    await expect(pending).resolves.toMatchObject({ status: "timed-out" });
+    expect(stuck.restart).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it("restarts the engine when a cancel request is never answered", async () => {
+    vi.useFakeTimers();
+    const stuck = fakeEngine(0, async (sql) =>
+      sql.startsWith("SELECT json_serialize_sql") ? run(sql) : new Promise<ResultTable>(() => undefined),
+    );
+    stuck.cancelPendingQuery = vi.fn(() => new Promise<boolean>(() => undefined));
+    const pending = createSqlClient(stuck, () => ["prices"]).runGuarded("SELECT * FROM prices");
+    await vi.advanceTimersByTimeAsync(QUERY_TIMEOUT_MS + CANCEL_GRACE_MS);
     await expect(pending).resolves.toMatchObject({ status: "timed-out" });
     expect(stuck.restart).toHaveBeenCalledOnce();
     vi.useRealTimers();

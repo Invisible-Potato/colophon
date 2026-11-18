@@ -16,13 +16,14 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 
 - **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
-- **Code: phase 0 and the frontend are done, phase 1 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
-- **SQL guard: built and tested, not connected yet.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node. Phase 1 connects them to the browser worker.
-- **Not real yet:** no file loads, no query runs, no model is called, nothing syncs. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
+- **Code: phases 0 and 1 and the frontend are done, phase 2 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
+- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, and SQL Lab runs real queries through the guard.
+- **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
+- **Not real yet:** no cleaning, no model is called, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
 
-**The fuller specs live in the owner's Claude project, not yet in this repo:** `PROJECT.md` (charter), `BUILD.md` (the full implementation spec, 24 sections), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `TRACKER.md` (status and open decisions), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
+**`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
-**Ask the owner to paste any of them into `docs/` when you need the detail.** This file carries enough for phases 0–3. For anything beyond that — the OCR pipeline, the sync envelope, the relay's ten controls, the gold-set format — ask for `BUILD.md` rather than inventing it.
+**Ask the owner to paste any of those into `docs/` when you need the detail.** For the OCR pipeline, the sync envelope, the relay's ten controls and the gold-set format, read `docs/BUILD.md` rather than inventing them.
 
 ---
 
@@ -87,7 +88,7 @@ colophon/
 │  ├─ format.ts  limits.ts        display helpers · daily question cap
 │  ├─ sample/  sample-state.ts    labelled board content, replaced as each phase connects real data
 │  ├─ landing.ts  accuracy-sample.ts   example content for those two pages
-│  ├─ duck/     client (runGuarded) · sql-quote · worker · load · profile
+│  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · arrow · config
 │  ├─ clean/    detect · apply (view builder) · recipe
 │  ├─ agent/    schema · payload · guard · checks · run · byok
 │  ├─ ocr/      worker · deskew · table
@@ -98,12 +99,12 @@ colophon/
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
 ├─ harness/     gold/ · run.py · score.py · pyproject.toml   (Python, never in the request path)
-├─ public/      datasets/ (+ licence README) · results.json
+├─ public/      datasets/ (+ licence README) · results.json · duckdb/ (copied, gitignored) · duckdb-ext/ (vendored, committed)
 ├─ supabase/migrations/            tables AND their RLS policies
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the unit tests load)
-├─ scripts/     tokens.ps1 · eval.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · eval.ps1
 ├─ docs/        the specs, once pasted in
 └─ .github/workflows/evaluate.yml
 ```
@@ -241,18 +242,18 @@ export type CleaningRecipe = {
 ```ts
 // lib/duck/client.ts — the only place a query reaches the engine
 const { runGuarded } = createSqlClient(engine, () => loadedTableNames);
-await hardenEngine(engine);              // once, before any query
+await hardenEngine(engine, options);     // once, before any query
 const outcome = await runGuarded(sql);   // ok · refused · failed · too-large · timed-out
 ```
 
-**Status:** built, and tested against real DuckDB-WASM in `lib/duck/guard.engine.test.ts`. That test downloads the `json` extension. Phase 1 supplies the browser `engine` and must confirm the extension loads there.
+**Status:** built and connected. `lib/duck/guard.engine.test.ts` tests it under Node, and downloads the `json` extension to do so. `e2e/engine.spec.ts` tests it in a real browser, where the extensions come from our own origin.
 
 Four layers, in order:
 
 1. **Parse, don't regex.** DuckDB hands you the AST through `json_serialize_sql`. It rejects a bound parameter, so pass the text through `quoteStringLiteral`. Reject unless the result is a single `SELECT` (a `WITH` whose body is a select counts). Any `INSERT`, `UPDATE`, `DELETE`, `ATTACH`, `COPY`, `CREATE`, `PRAGMA`, `SET`, `CALL`, `EXPORT`, or multiple statements → refuse, show the SQL, and say why in one sentence. On engine 1.4.3 a non-`SELECT` comes back as `{"error":true,...}` rather than throwing, and `SELECT 1; SELECT 2` comes back with `error:false`, so check both `error` and that `statements` has exactly one entry.
 2. **Read limits, walked over the AST, not the text.** Implemented in `lib/agent/guard.ts`. Functions that reach files, the network, settings or the catalog are denied, including `read_*`, `glob`, `query`, `query_table`, `json_execute_*`, `duckdb_*` and `pragma_*`. Table functions are allow-listed to `unnest`, `range` and `generate_series`. Tables must be loaded tables or CTEs with no schema or catalog, which also stops `FROM 'file.csv'`. `DESCRIBE`, `SHOW` and `SUMMARIZE` are refused.
-3. **Session flag, at startup, after `LOAD json`:** run `LOAD json;` and then `SET enable_external_access = false;`. Order matters. `json_serialize_sql` lives in the `json` extension, which DuckDB-WASM 1.32.0 does not have loaded at start. If the flag is set first, the parser fails with an autoloading error. Measured under Node's blocking bundle; confirm how the extension is served in the browser during phase 1. The flag is database-wide and cannot be turned back on while the database runs.
-4. **Caps.** Wrap as `SELECT * FROM (<sql>) LIMIT 50001`, with line breaks inside the brackets, and guard the wrapped text too. If 50001 rows come back, tell the user the result is too wide rather than hanging the tab. Ten-second timeout with `cancelPendingQuery()` armed; if cancellation doesn't return, terminate the worker and rebuild.
+3. **Session flag, at startup, last:** in the browser, set the same-origin extension repository, run `LOAD json;` and `LOAD parquet;`, set `allowed_directories` to `colophon-files`, and only then run `SET enable_external_access = false;`. Order matters. `json_serialize_sql` and Parquet reading are extensions that DuckDB-WASM 1.32.0 does not have loaded at start, and the flag also blocks extension loading. The flag is database-wide and cannot be turned back on while the database runs. `docs/BUILD.md` §8 has the details.
+4. **Caps.** Wrap as `SELECT * FROM (<sql>) LIMIT 50001`, with line breaks inside the brackets, and guard the wrapped text too. If 50001 rows come back, tell the user the result is too wide rather than hanging the tab. Ten-second timeout, then `cancelPendingQuery()` gets one second. A busy single-threaded worker cannot answer it, so no answer means terminate the worker and rebuild.
 
 **One narrow exception:** the cleaning view builder issues `CREATE OR REPLACE VIEW`. It takes a `Fix[]`, never a string, so no arbitrary SQL can enter. Keep it that way, and build its names and values with `quoteIdentifier` and `quoteStringLiteral`.
 
@@ -318,7 +319,7 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL signed out, and the acceptance lines for phases 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Progress: phase 0 and the frontend stage are done. Phase 1 is next, and it needs `BUILD.md` §7–8.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
+**Progress: phases 0 and 1 and the frontend stage are done. Phase 2 is next, and `docs/BUILD.md` §7 is its spec.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
 
 **The frontend came first, by the owner's decision.** Until the phases above connect them, screens run no real SQL, model calls or persistence. Sample content stays visibly sample: never present an invented accuracy figure or result as real, and replace every sample figure before deployment.
 
@@ -326,9 +327,9 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 
 **Phases 1–9 are the portfolio argument.** 10–12 are where this stops being a browser toy and starts holding other people's credentials. **If time runs short, cut Reports and the relay and ship eleven surfaces honestly** — a missing page is a scope decision, a leaky relay is a breach.
 
-### Start here
+### How phase 0 was set up
 
-**Phase 0, in order.** Run the prerequisite checks in §4 first — `node --version` below 20.9 stops you here.
+Kept for reference; this is already done. Run the prerequisite checks in §4 on a new machine — `node --version` below 20.9 stops you here.
 
 ```powershell
 npx create-next-app@16.4.3 . --typescript --tailwind --app --eslint --no-src-dir --use-npm --import-alias "@/*" --disable-git --yes
@@ -344,9 +345,6 @@ cd harness; uv init --bare --python 3.12 --name colophon-harness --no-workspace;
 ```
 
 Then: `.gitattributes` with `* text=auto eol=lf` (or Windows line endings churn every diff) · **verify `.env*` is in `.gitignore`** before the first commit, don't assume · `lib/types.ts` from §5 · the ESLint `no-restricted-imports` rule for `pg`/`mysql2` · push to a private GitHub repo.
-
-**Then stop and ask for `BUILD.md` §7–8** before phase 1 — the DuckDB worker has a same-origin Blob requirement and a bundle-selection subtlety that will waste your time if you guess.
-
 ---
 
 ## 9. Services and accounts
@@ -388,8 +386,8 @@ NEXT_PUBLIC_DAILY_CAP=25           # display only; the handler keeps its own num
 npm run dev            # http://localhost:3000
 npm run build          # must pass before any commit touching app/
 npm run lint           # includes the driver and DuckDB import boundaries
-npm test               # tokens, phrase claims, SQL guard, account rules; payload and cleaning tests join in their phases
-npx playwright test    # e2e + axe, both themes; builds with COLOPHON_UI_REVIEW=1
+npm test               # tokens, phrase claims, SQL guard, file loading, account rules; payload and cleaning tests join in their phases
+npx playwright test    # e2e + axe, both themes, 1M-row engine proof; builds with COLOPHON_UI_REVIEW=1
 ./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from design/tokens.json
 uv run harness/run.py --split dev     # never --split test while tuning
 ```
@@ -410,7 +408,7 @@ Open `/ui-review` under `npm run dev` to see every shared component. Run `npm ru
 
 ## 11. The two dangerous subsystems
 
-Neither has been security-reviewed — the existing review predates both. Built late, and **ask for `BUILD.md` §18 and §22 before touching either.**
+Neither has been security-reviewed — the existing review predates both. Built late, and **read `docs/BUILD.md` §18 and §22 before touching either.**
 
 **The Data Sources relay** takes a hostname from the user and connects to it from our server. That is textbook SSRF, and the usual target is our own infrastructure, not the user's database. Ten required controls; the one people get wrong is **validating a hostname and then letting the driver re-resolve it** — that is DNS rebinding. Resolve, validate the address (reject loopback, private, link-local — which covers cloud metadata endpoints), then dial the IP you validated. Never `rejectUnauthorized: false`. Log the shape of a request, never its content. Hold nothing afterwards — the receipt in the UI says "held on our server now: nothing", and that sentence has to be true.
 

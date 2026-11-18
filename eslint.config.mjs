@@ -64,6 +64,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Python environment for the evaluation harness:
     "harness/.venv/**",
+    // Engine files copied from the installed package:
+    "public/duckdb/**",
   ]),
 ]);
 
