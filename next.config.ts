@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // The floating badge covers the sidebar while reviewing screens.
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

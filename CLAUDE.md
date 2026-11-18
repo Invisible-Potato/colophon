@@ -15,8 +15,10 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 ## 0. Where things stand
 
 - **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
-- **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES — the only source of colour, type, spacing, radius, shadow and motion values.
-- **Code: phase 0 done, phase 1 next.** The scaffold, `lib/types.ts` and the database-driver lint rule are in place and pushed to a private GitHub repo. Phase 1 waits on `BUILD.md` §7–8. Deployment is deliberately last (§8).
+- **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
+- **Code: phase 0 and the frontend are done, phase 1 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
+- **SQL guard: built and tested, not connected yet.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node. Phase 1 connects them to the browser worker.
+- **Not real yet:** no file loads, no query runs, no model is called, nothing syncs. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
 
 **The fuller specs live in the owner's Claude project, not yet in this repo:** `PROJECT.md` (charter), `BUILD.md` (the full implementation spec, 24 sections), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `TRACKER.md` (status and open decisions), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -38,7 +40,7 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 
 Break any of these and the project loses the thing that makes it worth building.
 
-1. **No hex, no magic numbers.** `tokens.json` → `scripts/tokens.ps1` → `app/tokens.css` + `lib/tokens.ts`. Never retype a value into a component.
+1. **No hex, no magic numbers.** `design/tokens.json` → `scripts/tokens.ps1` → `app/tokens.css` + `lib/tokens.ts`. Never retype a value into a component.
 2. **Every SQL statement goes through `runGuarded`.** Model output, a user edit, a share link, a pivot aggregate, the relay's import. See §6.
 3. **No row value ever enters a model request.** The payload is column names and types only, and a test proves it (§7). This test is the project's central claim — if it fails, fix the code, never the test.
 4. **`SentRecord.body` is the literal request body.** Serialise once, send that string, store that string. Never build a prettier "display version" — the Sent tab shows the actual bytes.
@@ -63,42 +65,56 @@ colophon/
 │  ├─ layout.tsx                  fonts, theme bootstrap, <html data-theme>
 │  ├─ tokens.css                  GENERATED — never hand-edit
 │  ├─ page.tsx                    landing
-│  ├─ signin/   accuracy/   dataset/   analyst/   dashboard/   reports/
-│  ├─ pivot/    sql/        ocr/       sources/   settings/
+│  ├─ signin/   accuracy/
+│  ├─ (workspace)/                layout.tsx adds the shared frame; URLs omit this folder
+│  │  ├─ dataset/   analyst/   dashboard/   reports/
+│  │  ├─ pivot/     sql/       ocr/         sources/   settings/
+│  │  └─ ui-review/               component check page; 404 in normal production builds
 │  └─ api/
 │     ├─ ask/route.ts             the model call
 │     └─ import/route.ts          the database relay — the dangerous one
 ├─ components/                    RENDER ONLY. No SQL, no payloads.
 │  ├─ AnswerCard/  AgentTimeline/  EvidenceWell/  ChecksList/
 │  ├─ CleanPanel/  PivotGrid/  OcrGrid/  EmptyState/
-│  ├─ StarterChips/  StatRow/
+│  ├─ StarterChips/  StatRow/  EvaluationTable/  WorkspaceFrame/
+│  ├─ Landing/  Screen/           page sections · shared screen parts and sample state
 │  └─ ui/                         Button · Chip · Table · Segmented
 ├─ lib/                           ALL LOGIC LIVES HERE
 │  ├─ types.ts                    the contracts in §5
 │  ├─ tokens.ts                   GENERATED — for Vega specs
-│  ├─ duck/     worker · client (runGuarded) · load · profile
+│  ├─ theme.ts  nav.ts            theme preference · workspace navigation
+│  ├─ account.ts  status.ts       account validation · status glyphs
+│  ├─ format.ts  limits.ts        display helpers · daily question cap
+│  ├─ sample/  sample-state.ts    labelled board content, replaced as each phase connects real data
+│  ├─ landing.ts  accuracy-sample.ts   example content for those two pages
+│  ├─ duck/     client (runGuarded) · sql-quote · worker · load · profile
 │  ├─ clean/    detect · apply (view builder) · recipe
 │  ├─ agent/    schema · payload · guard · checks · run · byok
 │  ├─ ocr/      worker · deskew · table
 │  ├─ sync/     crypto · envelope · store
 │  ├─ sources/  wire.ts
+│  ├─ server/   code that must never reach the browser, starting with the rate limiter
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
 ├─ harness/     gold/ · run.py · score.py · pyproject.toml   (Python, never in the request path)
 ├─ public/      datasets/ (+ licence README) · results.json
 ├─ supabase/migrations/            tables AND their RLS policies
+├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
+├─ e2e/         Playwright and axe tests
+├─ test/        fixtures/ (data files the unit tests load)
 ├─ scripts/     tokens.ps1 · eval.ps1
 ├─ docs/        the specs, once pasted in
 └─ .github/workflows/evaluate.yml
 ```
 
-**Four structural rules, because these are the ones that rot quietly:**
+**Five structural rules, because these are the ones that rot quietly:**
 
 1. **`lib/` thinks, `components/` draws.** A component that builds a SQL string or assembles a payload is in the wrong place — that is how the payload test passes while the real request carries rows.
-2. **`lib/duck/client.ts` is the only door to the engine.** Everything calls `runGuarded`; nothing calls `execute` directly. One file to audit instead of twelve.
+2. **`lib/duck/client.ts` is the only door to the engine.** Everything calls `runGuarded`, and ESLint keeps `@duckdb/duckdb-wasm` inside `lib/duck`. One file to audit instead of twelve.
 3. **`app/api/import/route.ts` is the only file allowed to import `pg` or `mysql2`.** Enforce it with an ESLint `no-restricted-imports` rule. A driver anywhere else means credentials are being handled in the browser.
 4. **Two generated files** — `app/tokens.css` and `lib/tokens.ts`. Hand-editing either is how the design system and the code drift apart, which has already happened once here.
+5. **Every file in `lib/server/` starts with `import "server-only"`,** so importing it from browser code fails the build instead of leaking a secret.
 
 ---
 
@@ -224,21 +240,23 @@ export type CleaningRecipe = {
 
 ```ts
 // lib/duck/client.ts — the only place a query reaches the engine
-export async function runGuarded(sql: string) {
-  const verdict = await guard(sql);
-  if (!verdict.ok) return { refused: verdict.reason, sql };
-  return execute(sql);
-}
+const { runGuarded } = createSqlClient(engine, () => loadedTableNames);
+await hardenEngine(engine);              // once, before any query
+const outcome = await runGuarded(sql);   // ok · refused · failed · too-large · timed-out
 ```
 
-Four layers inside `guard`, in order:
+**Status:** built, and tested against real DuckDB-WASM in `lib/duck/guard.engine.test.ts`. That test downloads the `json` extension. Phase 1 supplies the browser `engine` and must confirm the extension loads there.
 
-1. **Parse, don't regex.** DuckDB hands you the AST: `SELECT json_serialize_sql($1);`. Reject unless the result is a single `SELECT` (a `WITH` whose body is a select counts). Any `INSERT`, `UPDATE`, `DELETE`, `ATTACH`, `COPY`, `CREATE`, `PRAGMA`, `SET`, `CALL`, `EXPORT`, or multiple statements → refuse, show the SQL, and say why in one sentence. On engine 1.4.3 a non-`SELECT` comes back as `{"error":true,...}` rather than throwing, and `SELECT 1; SELECT 2` comes back with `error:false`, so check both `error` and that `statements` has exactly one entry.
-2. **Function deny list, walked over the AST, not the text:** `read_csv*`, `read_parquet`, `read_json*`, `glob`, `parquet_scan`, `copy_to`, anything beginning `httpfs`, `install`, `load`.
+Four layers, in order:
+
+1. **Parse, don't regex.** DuckDB hands you the AST through `json_serialize_sql`. It rejects a bound parameter, so pass the text through `quoteStringLiteral`. Reject unless the result is a single `SELECT` (a `WITH` whose body is a select counts). Any `INSERT`, `UPDATE`, `DELETE`, `ATTACH`, `COPY`, `CREATE`, `PRAGMA`, `SET`, `CALL`, `EXPORT`, or multiple statements → refuse, show the SQL, and say why in one sentence. On engine 1.4.3 a non-`SELECT` comes back as `{"error":true,...}` rather than throwing, and `SELECT 1; SELECT 2` comes back with `error:false`, so check both `error` and that `statements` has exactly one entry.
+2. **Read limits, walked over the AST, not the text.** Implemented in `lib/agent/guard.ts`. Functions that reach files, the network, settings or the catalog are denied, including `read_*`, `glob`, `query`, `query_table`, `json_execute_*`, `duckdb_*` and `pragma_*`. Table functions are allow-listed to `unnest`, `range` and `generate_series`. Tables must be loaded tables or CTEs with no schema or catalog, which also stops `FROM 'file.csv'`. `DESCRIBE`, `SHOW` and `SUMMARIZE` are refused.
 3. **Session flag, at startup, after `LOAD json`:** run `LOAD json;` and then `SET enable_external_access = false;`. Order matters. `json_serialize_sql` lives in the `json` extension, which DuckDB-WASM 1.32.0 does not have loaded at start. If the flag is set first, the parser fails with an autoloading error. Measured under Node's blocking bundle; confirm how the extension is served in the browser during phase 1. The flag is database-wide and cannot be turned back on while the database runs.
-4. **Caps.** Wrap as `SELECT * FROM (<sql>) LIMIT 50001` — if 50001 rows come back, tell the user the result is too wide rather than hanging the tab. Ten-second timeout with `cancelPendingQuery()` armed; if cancellation doesn't return, terminate the worker and rebuild.
+4. **Caps.** Wrap as `SELECT * FROM (<sql>) LIMIT 50001`, with line breaks inside the brackets, and guard the wrapped text too. If 50001 rows come back, tell the user the result is too wide rather than hanging the tab. Ten-second timeout with `cancelPendingQuery()` armed; if cancellation doesn't return, terminate the worker and rebuild.
 
-**One narrow exception:** the cleaning view builder issues `CREATE OR REPLACE VIEW`. It takes a `Fix[]`, never a string, so no arbitrary SQL can enter. Keep it that way.
+**One narrow exception:** the cleaning view builder issues `CREATE OR REPLACE VIEW`. It takes a `Fix[]`, never a string, so no arbitrary SQL can enter. Keep it that way, and build its names and values with `quoteIdentifier` and `quoteStringLiteral`.
+
+**Everywhere else:** user input never becomes SQL by string building. Supabase and relay queries use parameters. Identifiers that cannot be parameters are checked against an allow-list and then quoted. ESLint keeps `@duckdb/duckdb-wasm` inside `lib/duck`.
 
 **SQL Lab shows this machinery to the user on purpose** — three states: a query that runs, one the guard refuses with its real error, one that passes the guard and fails in the engine. Keep the error text real.
 
@@ -261,7 +279,7 @@ it('never includes a row value', async () => {
 `ColumnMeta` carries sample values for the profile UI. **The payload builder must not read them.** Run the same assertion over a file table, an OCR-derived table and a relay-imported table.
 
 ```ts
-// lib/copy/claims.test.ts — rule 6. Walk every .ts/.tsx under app/ and components/.
+// lib/copy/claims.test.ts — rule 6. Walks every .ts/.tsx under app/, components/ and lib/.
 const BANNED = [
   { re: /fully private|completely private|entirely private/i, why: 'The question and column names are sent.' },
   { re: /nothing (?:ever )?leaves (?:this|your) (?:device|browser)/i, why: 'A database import does. Scope it to files.' },
@@ -269,6 +287,7 @@ const BANNED = [
   { re: /your data (?:never|does not) touch(?:es)? (?:a|our) server/i, why: 'The relay is a server.' },
   { re: /100% (?:local|private|on-device)/i, why: 'Eleven of twelve surfaces, not all.' },
   { re: /end-to-end encrypted/i, why: 'Only synced work is, and only with a passphrase set.' },
+  { re: /(?:files|rows|data) stays? on (?:this|your) device/i, why: 'A database import does not. Use the approved claim.' },
 ];
 ```
 
@@ -292,12 +311,16 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | 40+ questions with reference SQL, split recorded |
 | 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one |
 | 9 | Experiments, one factor at a time, incl. raw vs cleaned | Configuration table with paired effect sizes; the cleaning gap published |
-| 10 | Auth, **RLS with its test**, encrypted sync, Settings | User B cannot see user A's rows, proven by a test; delete clears both sides |
+| 10 | Auth, **RLS with its test**, passphrase-encrypted sync, Settings | User B cannot see user A's rows, proven by a test; delete clears both sides |
 | 11 | Reports, OCR Center | A report downloads with its Data notes; a hard scan shows its uncertain cells |
 | 12 | Data Sources relay, **after its own security review** | The SSRF suite passes; every claim on the receipt is true |
 | 13 | Share links with guard + inflate cap, Markdown export, a11y pass, red team | axe clean on all twelve routes in both themes; hostile links and relay requests refused |
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL signed out, and the acceptance lines for phases 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
+
+**Progress: phase 0 and the frontend stage are done. Phase 1 is next, and it needs `BUILD.md` §7–8.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
+
+**The frontend came first, by the owner's decision.** Until the phases above connect them, screens run no real SQL, model calls or persistence. Sample content stays visibly sample: never present an invented accuracy figure or result as real, and replace every sample figure before deployment.
 
 **Deployment comes after phase 13, by the owner's decision.** Build and verify everything locally until then. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store.
 
@@ -364,21 +387,24 @@ NEXT_PUBLIC_DAILY_CAP=25           # display only; the handler keeps its own num
 ```powershell
 npm run dev            # http://localhost:3000
 npm run build          # must pass before any commit touching app/
-npm test               # payload leak, phrase claims, guard, cleaning round trip
-npx playwright test    # e2e + axe, both themes
-./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from tokens.json
+npm run lint           # includes the driver and DuckDB import boundaries
+npm test               # tokens, phrase claims, SQL guard, account rules; payload and cleaning tests join in their phases
+npx playwright test    # e2e + axe, both themes; builds with COLOPHON_UI_REVIEW=1
+./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from design/tokens.json
 uv run harness/run.py --split dev     # never --split test while tuning
 ```
+
+Open `/ui-review` under `npm run dev` to see every shared component. Run `npm run build` again after the browser tests before using `npm start`, so that page is hidden.
 
 ---
 
 ## 10. Open decisions — ask, never pick
 
-1. **Encryption.** A passphrase (synced work unreadable by the sync service, and unrecoverable if lost — including by us) or unencrypted sync. Google sign-in leaves no password to derive a key from. Both answers are drawn on the Settings board. **Never ship a third option that sounds like encryption and is not.** This blocks finishing the sign-in page.
-2. **Report formats.** PDF + Word + Markdown are all drawn; Markdown alone is far less to build.
-3. **First visit.** Empty start screen, or preload a sample dataset.
-4. **Size and row limits.** `[SIZE LIMIT]` / `[ROW LIMIT]` stay placeholders until the perf table measures them.
-5. **Light-mode twins.** Only Landing has one; the ten workspace pages are dark-only.
+1. **Encryption: decided, passphrase.** Synced work is encrypted in the browser with a key derived from a passphrase that is never sent or stored. Email and Google accounts both set one. Without a passphrase, sync stays off: there is no unencrypted fallback. A lost passphrase means the synced work is unrecoverable, including by us, and the UI says so before it is set. **Never ship a third option that sounds like encryption and is not.**
+2. **Report formats: open.** PDF + Word + Markdown are all drawn and all appear in the Reports preview; Markdown alone is far less to build.
+3. **First visit: decided, preload.** The workspace opens with a public sample dataset loaded, so a visitor can ask at once. The empty boards remain for when a dataset is removed or fails to load. Landing must not load DuckDB or the sample.
+4. **Size and row limits: open.** `[SIZE LIMIT]` / `[ROW LIMIT]` stay placeholders until the perf table measures them.
+5. **Light-mode twins: open.** Only Landing has a light board. Every built page already works and passes accessibility tests in both themes, so the decision is whether to keep workspace light mode without drawn boards.
 
 ---
 
@@ -389,6 +415,8 @@ Neither has been security-reviewed — the existing review predates both. Built 
 **The Data Sources relay** takes a hostname from the user and connects to it from our server. That is textbook SSRF, and the usual target is our own infrastructure, not the user's database. Ten required controls; the one people get wrong is **validating a hostname and then letting the driver re-resolve it** — that is DNS rebinding. Resolve, validate the address (reject loopback, private, link-local — which covers cloud metadata endpoints), then dial the IP you validated. Never `rejectUnauthorized: false`. Log the shape of a request, never its content. Hold nothing afterwards — the receipt in the UI says "held on our server now: nothing", and that sentence has to be true.
 
 **The sync store** is readable by anyone holding the public anon key unless Row-Level Security is on. **The RLS policy ships in the same migration as the table**, and a test signs in as user B to prove user A's rows are invisible. A policy nobody tested is a policy that might say `using (true)`. The `service_role` key bypasses RLS entirely and must never appear in a client bundle or a `NEXT_PUBLIC_` variable.
+
+**The account screens are ahead of the backend.** `app/signin/AccountForm.tsx` validates in the page and keeps passwords and passphrases only in their form fields. Phase 10 adds real accounts, checks username uniqueness on the server, and derives the encryption key in the browser. Never send, log or store the passphrase.
 
 ---
 

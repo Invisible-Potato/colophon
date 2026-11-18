@@ -28,6 +28,20 @@ describe("database drivers stay in the relay route", () => {
     expect(await driverViolations(code, RELAY)).toHaveLength(0);
   }, 60_000);
 
+  it.each([
+    ["static import", 'import * as duckdb from "@duckdb/duckdb-wasm";'],
+    ["dynamic import", 'export const load = () => import("@duckdb/duckdb-wasm");'],
+  ])("keeps a DuckDB %s inside lib/duck", async (_name, code) => {
+    expect(await driverViolations(code, "components/ui/Button.tsx")).not.toHaveLength(0);
+    expect(await driverViolations(code, "lib/agent/run.ts")).not.toHaveLength(0);
+    expect(await driverViolations(code, RELAY)).not.toHaveLength(0);
+    expect(await driverViolations(code, "lib/duck/worker.ts")).toHaveLength(0);
+  }, 60_000);
+
+  it("keeps drivers out of lib/duck too", async () => {
+    expect(await driverViolations('import { Client } from "pg";', "lib/duck/worker.ts")).not.toHaveLength(0);
+  }, 60_000);
+
   it("does not flag packages that only resemble a driver", async () => {
     const code = 'import a from "pg-format"; import b from "mysql2-helpers";';
     expect(await driverViolations(code, "lib/agent/run.ts")).toHaveLength(0);
