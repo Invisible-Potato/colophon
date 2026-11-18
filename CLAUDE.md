@@ -1,0 +1,396 @@
+# CLAUDE.md — Colophon
+
+You are helping build **Colophon**, and this file is everything you need to start. Read it fully before writing code.
+
+**What it is.** A web-based analytical workspace: you ask a question about a dataset in plain English and get the answer **with its receipts** — the SQL that produced it, the rows behind every figure, the exact bytes sent to the model, and the checks that ran.
+
+**The thesis, which every decision serves:** *anyone can build an AI that answers questions; this one tells you how often it is wrong, and shows you the evidence for every answer it gives.*
+
+**Capstone title:** *Colophon: A Web-based Analytical Workspace with Agentic Query Generation and Published Self-Evaluation.*
+
+This is a portfolio capstone, not a product for real personal data. Public demo datasets only.
+
+---
+
+## 0. Where things stand
+
+- **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
+- **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES — the only source of colour, type, spacing, radius, shadow and motion values.
+- **Code: phase 0 in progress.** The scaffold, `lib/types.ts` and the database-driver lint rule are in place. The Vercel deploy is not done, so phase 0's acceptance line has not passed.
+
+**The fuller specs live in the owner's Claude project, not yet in this repo:** `PROJECT.md` (charter), `BUILD.md` (the full implementation spec, 24 sections), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `TRACKER.md` (status and open decisions), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
+
+**Ask the owner to paste any of them into `docs/` when you need the detail.** This file carries enough for phases 0–3. For anything beyond that — the OCR pipeline, the sync envelope, the relay's ten controls, the gold-set format — ask for `BUILD.md` rather than inventing it.
+
+---
+
+## 1. How to work with me on this
+
+- **The design is decided. Don't redesign it.** If a screen seems wrong, say so; don't quietly build something else.
+- **Open decisions are the owner's** (§10). If one blocks you, stop and ask. Never pick one silently.
+- **Phases have acceptance lines** (§8). Don't start the next until the current one passes.
+- **If a rule here can't be implemented, say so and stop.** Then fix this file in the same change, so the next session reads the truth. Three of this project's docs were already rewritten because the designs had overtaken them.
+- **Don't invent numbers.** `[SIZE LIMIT]` and `[ROW LIMIT]` are placeholders on purpose, waiting on real measurement.
+
+---
+
+## 2. The twelve rules that are not negotiable
+
+Break any of these and the project loses the thing that makes it worth building.
+
+1. **No hex, no magic numbers.** `tokens.json` → `scripts/tokens.ps1` → `app/tokens.css` + `lib/tokens.ts`. Never retype a value into a component.
+2. **Every SQL statement goes through `runGuarded`.** Model output, a user edit, a share link, a pivot aggregate, the relay's import. See §6.
+3. **No row value ever enters a model request.** The payload is column names and types only, and a test proves it (§7). This test is the project's central claim — if it fails, fix the code, never the test.
+4. **`SentRecord.body` is the literal request body.** Serialise once, send that string, store that string. Never build a prettier "display version" — the Sent tab shows the actual bytes.
+5. **A cleaning fix is a view expression, never an `UPDATE`.** The raw table survives, undo works, and the diff between raw and cleaned is the evidence an answer links to.
+6. **Never write "fully private" or "nothing leaves your device".** The claim is two sentences: *files you open are read on this device; a database import passes through our server, and that page says so.* Plus: *your question and the column names are sent when you ask.* A test fails the build if copy drifts (§7).
+7. **Four categorical chart slots, maximum.** A fifth series folds into an Other bucket or gets faceted — never a generated hue. The previous eight-slot palette failed colour-vision checks outright and was cut.
+8. **No circled numerals** (`①②③`). They read as badges. Plain numerals only where order is the content (the agent loop, the three-step sequences).
+9. **Status is never colour alone.** Glyph plus word, every time.
+10. **A failure stays in the record after it is repaired.** The Run step keeps its error, the Repair step sits beside it. A failure that disappears once fixed is not evidence.
+11. **Rate limits live in a shared store.** In-memory counters are per-instance on Vercel and cap nothing.
+12. **`prefers-reduced-motion: reduce` switches off every animation,** and nothing conveys meaning by movement alone.
+
+---
+
+## 3. Repo layout
+
+```
+colophon/
+├─ CLAUDE.md                      this file
+├─ .gitattributes                 day one: * text=auto eol=lf
+├─ app/
+│  ├─ layout.tsx                  fonts, theme bootstrap, <html data-theme>
+│  ├─ tokens.css                  GENERATED — never hand-edit
+│  ├─ page.tsx                    landing
+│  ├─ signin/   accuracy/   dataset/   analyst/   dashboard/   reports/
+│  ├─ pivot/    sql/        ocr/       sources/   settings/
+│  └─ api/
+│     ├─ ask/route.ts             the model call
+│     └─ import/route.ts          the database relay — the dangerous one
+├─ components/                    RENDER ONLY. No SQL, no payloads.
+│  ├─ AnswerCard/  AgentTimeline/  EvidenceWell/  ChecksList/
+│  ├─ CleanPanel/  PivotGrid/  OcrGrid/  EmptyState/
+│  ├─ StarterChips/  StatRow/
+│  └─ ui/                         Button · Chip · Table · Segmented
+├─ lib/                           ALL LOGIC LIVES HERE
+│  ├─ types.ts                    the contracts in §5
+│  ├─ tokens.ts                   GENERATED — for Vega specs
+│  ├─ duck/     worker · client (runGuarded) · load · profile
+│  ├─ clean/    detect · apply (view builder) · recipe
+│  ├─ agent/    schema · payload · guard · checks · run · byok
+│  ├─ ocr/      worker · deskew · table
+│  ├─ sync/     crypto · envelope · store
+│  ├─ sources/  wire.ts
+│  ├─ copy/     claims.test.ts
+│  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
+│  └─ share.ts  Analysis ⇄ URL fragment
+├─ harness/     gold/ · run.py · score.py · pyproject.toml   (Python, never in the request path)
+├─ public/      datasets/ (+ licence README) · results.json
+├─ supabase/migrations/            tables AND their RLS policies
+├─ scripts/     tokens.ps1 · eval.ps1
+├─ docs/        the specs, once pasted in
+└─ .github/workflows/evaluate.yml
+```
+
+**Four structural rules, because these are the ones that rot quietly:**
+
+1. **`lib/` thinks, `components/` draws.** A component that builds a SQL string or assembles a payload is in the wrong place — that is how the payload test passes while the real request carries rows.
+2. **`lib/duck/client.ts` is the only door to the engine.** Everything calls `runGuarded`; nothing calls `execute` directly. One file to audit instead of twelve.
+3. **`app/api/import/route.ts` is the only file allowed to import `pg` or `mysql2`.** Enforce it with an ESLint `no-restricted-imports` rule. A driver anywhere else means credentials are being handled in the browser.
+4. **Two generated files** — `app/tokens.css` and `lib/tokens.ts`. Hand-editing either is how the design system and the code drift apart, which has already happened once here.
+
+---
+
+## 4. Stack
+
+Next.js 16 · TypeScript `strict: true` · Tailwind 4 (CSS-first, tokens as `@theme` vars) · **DuckDB-WASM 1.32 (engine 1.4.3) in a Web Worker** · Vega-Lite · **Motion** (via `LazyMotion`) for orchestration, plain CSS for hovers and fades · tesseract.js in a second worker · Supabase (auth + sync) · Upstash Redis (rate limits) · zod · Vercel Hobby · Python 3.12 + `uv` for the harness.
+
+No Docker, no WSL2, no Makefiles. Windows and PowerShell.
+
+### Prerequisites — check these before phase 0
+
+Next.js 16 has hard version floors. On Node 18 the install fails with a message that does not obviously say why.
+
+```powershell
+node --version      # must be >= 20.9.0  (Next 16 dropped Node 18)
+npm --version       # >= 10
+uv --version        # any recent
+uv python find 3.12 # harness only, never in the request path; uv installs it if missing
+git --version
+```
+
+| Tool | Required | Notes |
+|---|---|---|
+| **Node.js** | **≥ 20.9.0** | Next.js 16's documented minimum. This project uses Node 24, pinned with `"engines": { "node": "24.x" }` in `package.json` plus an `.nvmrc`, so Vercel builds on the same version you develop on |
+| **npm** | ≥ 10 | Ships with Node 20+ |
+| **TypeScript** | **≥ 5.1**, pin `~5.9` | Next.js 16's minimum is 5.1; `create-next-app` installs current. `strict: true`, no exceptions |
+| **React** | 19.2+ | Installed by Next.js 16 — do not pin it separately |
+| **Python** | 3.12 | The evaluation harness only. Managed by `uv`, so no venv rituals |
+| **uv** | latest | `pip install uv` or the standalone installer |
+
+**Versions to pin explicitly** (everything else takes current):
+
+```
+next@16.4.6              @duckdb/duckdb-wasm@1.32.0  (exact; npm has no 2.x)
+typescript@~5.9          apache-arrow@^17            (duckdb-wasm's own range)
+tailwindcss@^4           zod@^4.6.7                  (3.x has an open advisory)
+@types/node@^24          duckdb==1.4.3               (Python, in harness/)
+eslint-config-next@16.4.6                            (matches next)
+```
+
+`apache-arrow` is the one that bites: install the range `@duckdb/duckdb-wasm` declares in its `dependencies`, not the newest, so only one copy is installed. A mismatch surfaces as unreadable result tables rather than an install error.
+
+**The harness and the browser must run the same DuckDB engine.** DuckDB-WASM 1.32.0 contains engine 1.4.3, so the harness pins Python `duckdb==1.4.3`. Change them together, or the published accuracy describes an engine users are not running. The npm package version and the engine version are different numbers: check with `SELECT library_version FROM pragma_version()`.
+
+**Three dependencies must stay lazy** or the performance budget is fiction: DuckDB (on the pages that query), `tesseract.js` (on `/ocr` only — it is the largest dependency here), and `motion`.
+
+**Pick Vega-Lite over Recharts:** the agent proposes a chart spec as data, and a Vega-Lite spec *is* data. Recharts would mean generating JSX.
+
+---
+
+## 5. Core contracts — write these first
+
+```ts
+// lib/types.ts
+export type Analysis = {
+  id: string;
+  datasetHash: string;        // sha-256 of the loaded bytes, first 16 hex
+  datasetOrigin: 'file' | 'bundled' | 'ocr' | 'db-import';   // provenance, shown in the UI
+  recipeId: string | null;    // the cleaning recipe in force when this ran
+  fixesApplied: number;       // drives "computed after 3 fixes"
+  question: string;
+  plan: string[];
+  sql: string;
+  tables: string[];           // one or two; a join analysis names both
+  editedByUser: boolean;
+  result: ResultTable;
+  resultHash: string;         // order-insensitive unless the question asked for order
+  checks: Check[];
+  sent: SentRecord[];         // one per model call, in order
+  chart: VegaLiteSpec | null;
+  answer: string;
+  cost: { ms: number; tokens: number; usd: number; model: string };
+  promptVersion: string;
+  at: string;                 // ISO 8601
+};
+
+export type AgentStep = {
+  n: '1' | '2' | '3' | '4' | '4b' | '5' | '6';     // plain numerals — rule 8
+  label: 'Understand' | 'Plan' | 'Write SQL' | 'Run' | 'Repair' | 'Check' | 'Explain';
+  detail: string;
+  ms: number;
+  status?: 'good' | 'warning' | 'serious' | 'critical';
+};
+
+export type Check = {
+  kind: 'good' | 'warning' | 'serious' | 'critical';
+  label: string;              // "Coverage uneven"
+  detail: string;             // "2 districts have under 3 months of data"
+  ms: number;
+};
+
+export type SentRecord = {
+  purpose: 'plan' | 'repair' | 'explain';
+  body: unknown;              // the literal object that was serialised
+  bytes: number;              // Blob size of JSON.stringify(body)
+  at: string;
+};
+
+export type Fix = {
+  id: string;
+  column: string | '*';
+  defect: 'date-format' | 'totals-row' | 'numeric-as-text' | 'case-variants'
+        | 'trailing-space' | 'null-sentinel';
+  evidence: string;           // what the user was shown: '15/04/2023 beside 2023-04-15'
+  affected: number;
+  state: 'applied' | 'left' | 'undone';
+  sql: string;                // the expression that implements it
+};
+
+export type CleaningRecipe = {
+  id: string;
+  datasetHash: string;        // binds a recipe to a file's bytes, not its name
+  fixes: Fix[];
+  at: string;
+};
+```
+
+---
+
+## 6. The SQL guard
+
+**Layer 0: the guard runs on every statement before execution, whatever its origin.**
+
+```ts
+// lib/duck/client.ts — the only place a query reaches the engine
+export async function runGuarded(sql: string) {
+  const verdict = await guard(sql);
+  if (!verdict.ok) return { refused: verdict.reason, sql };
+  return execute(sql);
+}
+```
+
+Four layers inside `guard`, in order:
+
+1. **Parse, don't regex.** DuckDB hands you the AST: `SELECT json_serialize_sql($1);`. Reject unless the result is a single `SELECT` (a `WITH` whose body is a select counts). Any `INSERT`, `UPDATE`, `DELETE`, `ATTACH`, `COPY`, `CREATE`, `PRAGMA`, `SET`, `CALL`, `EXPORT`, or multiple statements → refuse, show the SQL, and say why in one sentence. On engine 1.4.3 a non-`SELECT` comes back as `{"error":true,...}` rather than throwing, and `SELECT 1; SELECT 2` comes back with `error:false`, so check both `error` and that `statements` has exactly one entry.
+2. **Function deny list, walked over the AST, not the text:** `read_csv*`, `read_parquet`, `read_json*`, `glob`, `parquet_scan`, `copy_to`, anything beginning `httpfs`, `install`, `load`.
+3. **Session flag, at startup, after `LOAD json`:** run `LOAD json;` and then `SET enable_external_access = false;`. Order matters. `json_serialize_sql` lives in the `json` extension, which DuckDB-WASM 1.32.0 does not have loaded at start. If the flag is set first, the parser fails with an autoloading error. Measured under Node's blocking bundle; confirm how the extension is served in the browser during phase 1. The flag is database-wide and cannot be turned back on while the database runs.
+4. **Caps.** Wrap as `SELECT * FROM (<sql>) LIMIT 50001` — if 50001 rows come back, tell the user the result is too wide rather than hanging the tab. Ten-second timeout with `cancelPendingQuery()` armed; if cancellation doesn't return, terminate the worker and rebuild.
+
+**One narrow exception:** the cleaning view builder issues `CREATE OR REPLACE VIEW`. It takes a `Fix[]`, never a string, so no arbitrary SQL can enter. Keep it that way.
+
+**SQL Lab shows this machinery to the user on purpose** — three states: a query that runs, one the guard refuses with its real error, one that passes the guard and fails in the engine. Keep the error text real.
+
+---
+
+## 7. The two tests that are the product
+
+```ts
+// lib/agent/payload.test.ts — rule 3
+it('never includes a row value', async () => {
+  const { schema, rows } = await loadFixture('food-prices-sample.csv');
+  const body = buildPlanPayload('which district rose fastest?', schema, {});
+  const json = JSON.stringify(body);
+  for (const value of distinctValues(rows)) {
+    expect(json).not.toContain(String(value));   // every cell, not a sample
+  }
+});
+```
+
+`ColumnMeta` carries sample values for the profile UI. **The payload builder must not read them.** Run the same assertion over a file table, an OCR-derived table and a relay-imported table.
+
+```ts
+// lib/copy/claims.test.ts — rule 6. Walk every .ts/.tsx under app/ and components/.
+const BANNED = [
+  { re: /fully private|completely private|entirely private/i, why: 'The question and column names are sent.' },
+  { re: /nothing (?:ever )?leaves (?:this|your) (?:device|browser)/i, why: 'A database import does. Scope it to files.' },
+  { re: /no data is (?:ever )?(?:sent|uploaded|transmitted)/i, why: 'Column names are data.' },
+  { re: /your data (?:never|does not) touch(?:es)? (?:a|our) server/i, why: 'The relay is a server.' },
+  { re: /100% (?:local|private|on-device)/i, why: 'Eleven of twelve surfaces, not all.' },
+  { re: /end-to-end encrypted/i, why: 'Only synced work is, and only with a passphrase set.' },
+];
+```
+
+Approved forms: *files you open are read on this device* · *a database import passes through our server, and the page says so* · *your question and the column names are sent when you ask*.
+
+---
+
+## 8. Build order — fourteen phases
+
+Each ends with something demonstrable. **Do not start the next until the acceptance line passes.**
+
+| Phase | Build | Done when |
+|---|---|---|
+| 0 | Repo, `.gitattributes`, `.gitignore` check, `lib/types.ts`, Vercel deploy | A stranger can open the URL |
+| 1 | DuckDB worker, file load with progress, profile, SQL Lab (all three states) | 1M-row Parquet loads and queries without freezing the tab |
+| 2 | Cleaning engine: detectors, view builder, undo, recipe | A defect is detected, fixed, undone, and the recipe replays on reload |
+| 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | A failed query repairs itself, both steps stay in the record, the limiter holds across concurrent instances |
+| 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, "computed after N fixes" | The payload and phrase tests both pass in CI |
+| 5 | Clarify and unanswerable paths, meanings strip, second table + join key | All three outcomes reachable from the chips; a two-table question answers |
+| 6 | Dashboard and Pivot Tables | Both render from the loaded file's columns alone; a pivot cell opens its rows |
+| 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | 40+ questions with reference SQL, split recorded |
+| 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one |
+| 9 | Experiments, one factor at a time, incl. raw vs cleaned | Configuration table with paired effect sizes; the cleaning gap published |
+| 10 | Auth, **RLS with its test**, encrypted sync, Settings | User B cannot see user A's rows, proven by a test; delete clears both sides |
+| 11 | Reports, OCR Center | A report downloads with its Data notes; a hard scan shows its uncertain cells |
+| 12 | Data Sources relay, **after its own security review** | The SSRF suite passes; every claim on the receipt is true |
+| 13 | Share links with guard + inflate cap, Markdown export, a11y pass, red team | axe clean on all twelve routes in both themes; hostile links and relay requests refused |
+| 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
+
+**Phases 1–9 are the portfolio argument.** 10–12 are where this stops being a browser toy and starts holding other people's credentials. **If time runs short, cut Reports and the relay and ship eleven surfaces honestly** — a missing page is a scope decision, a leaky relay is a breach.
+
+### Start here
+
+**Phase 0, in order.** Run the prerequisite checks in §4 first — `node --version` below 20.9 stops you here.
+
+```powershell
+npx create-next-app@16.4.3 . --typescript --tailwind --app --eslint --no-src-dir --use-npm --import-alias "@/*" --disable-git --yes
+npm i --save-exact next@16.4.6 @duckdb/duckdb-wasm@1.32.0
+npm i -D --save-exact eslint-config-next@16.4.6
+npm i apache-arrow@^17 zod@^4.6.7 vega vega-lite vega-embed
+npm i motion @supabase/supabase-js idb tesseract.js
+npm i @upstash/ratelimit @upstash/redis
+npm i pg mysql2                      # server only — add the ESLint rule now, not later
+npm i -D @types/node@^24 vitest @playwright/test @axe-core/playwright typescript@~5.9 @types/pg
+npx playwright install chromium
+cd harness; uv init --bare --python 3.12 --name colophon-harness --no-workspace; uv python pin 3.12; uv add duckdb==1.4.3 numpy pyyaml; cd ..
+```
+
+Then: `.gitattributes` with `* text=auto eol=lf` (or Windows line endings churn every diff) · **verify `.env*` is in `.gitignore`** before the first commit, don't assume · `lib/types.ts` from §5 · the ESLint `no-restricted-imports` rule for `pg`/`mysql2` · deploy to Vercel.
+
+**Then stop and ask for `BUILD.md` §7–8** before phase 1 — the DuckDB worker has a same-origin Blob requirement and a bundle-selection subtlety that will waste your time if you guess.
+
+---
+
+## 9. Services and accounts
+
+**No GCP.** An AI Studio key sits on a Google Cloud project behind the scenes, but nothing here touches the GCP console, billing, or Vertex AI. No AWS, no paid database.
+
+| Service | Plan | From | For |
+|---|---|---|---|
+| GitHub | Free | P0 | Repo + Actions for the scheduled evaluation |
+| Vercel | Hobby | P0 | Hosting, two route handlers. **Non-commercial only** — a portfolio piece qualifies |
+| Google AI Studio | Free, no billing | P3 | The model, behind `MODEL_ID` so a rename is a redeploy |
+| Upstash Redis | Free | P3 | The shared rate-limit store |
+| Supabase | Free | P10 | Auth + the encrypted sync store |
+
+**Three facts about those tiers that change the build:**
+
+- **Free-tier model requests may be used by the provider to improve its products.** This project prints what it sends, so **the Sent panel must say so** — one line beside the payload, with *add your own key to change that*. Don't leave it to a privacy policy.
+- **A free Supabase project pauses after about a week without traffic.** Two mitigations, both required: signed-out must work completely (it is designed that way — keep it that way, an auth check in front of the workspace breaks the 30-second demo), and the weekly evaluation workflow should touch the database to keep it awake.
+- **Vercel Hobby stops serving rather than billing overages.** Pair it with a hard spending cap at the model provider: the worst case is an outage, not a bill.
+
+```
+MODEL_API_KEY=                     # server only, never NEXT_PUBLIC_
+MODEL_ID=
+DAILY_SALT=
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=     # public by design; safe ONLY because RLS is on
+SUPABASE_SERVICE_ROLE_KEY=         # server only, and ideally never used
+RELAY_ALLOW_PRIVATE=false          # must be false in production
+NEXT_PUBLIC_DAILY_CAP=25           # display only; the handler keeps its own number
+```
+
+**Bring-your-own-key never touches our server.** No key → `/api/ask`, our key, rate-limited. User key → straight from the browser to the provider, in a header, never a query string. The key lives in React state only: never `localStorage`, never a cookie, never synced, never in a share fragment.
+
+### Commands
+
+```powershell
+npm run dev            # http://localhost:3000
+npm run build          # must pass before any commit touching app/
+npm test               # payload leak, phrase claims, guard, cleaning round trip
+npx playwright test    # e2e + axe, both themes
+./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from tokens.json
+uv run harness/run.py --split dev     # never --split test while tuning
+```
+
+---
+
+## 10. Open decisions — ask, never pick
+
+1. **Encryption.** A passphrase (synced work unreadable by the sync service, and unrecoverable if lost — including by us) or unencrypted sync. Google sign-in leaves no password to derive a key from. Both answers are drawn on the Settings board. **Never ship a third option that sounds like encryption and is not.** This blocks finishing the sign-in page.
+2. **Report formats.** PDF + Word + Markdown are all drawn; Markdown alone is far less to build.
+3. **First visit.** Empty start screen, or preload a sample dataset.
+4. **Size and row limits.** `[SIZE LIMIT]` / `[ROW LIMIT]` stay placeholders until the perf table measures them.
+5. **Light-mode twins.** Only Landing has one; the ten workspace pages are dark-only.
+
+---
+
+## 11. The two dangerous subsystems
+
+Neither has been security-reviewed — the existing review predates both. Built late, and **ask for `BUILD.md` §18 and §22 before touching either.**
+
+**The Data Sources relay** takes a hostname from the user and connects to it from our server. That is textbook SSRF, and the usual target is our own infrastructure, not the user's database. Ten required controls; the one people get wrong is **validating a hostname and then letting the driver re-resolve it** — that is DNS rebinding. Resolve, validate the address (reject loopback, private, link-local — which covers cloud metadata endpoints), then dial the IP you validated. Never `rejectUnauthorized: false`. Log the shape of a request, never its content. Hold nothing afterwards — the receipt in the UI says "held on our server now: nothing", and that sentence has to be true.
+
+**The sync store** is readable by anyone holding the public anon key unless Row-Level Security is on. **The RLS policy ships in the same migration as the table**, and a test signs in as user B to prove user A's rows are invisible. A policy nobody tested is a policy that might say `using (true)`. The `service_role` key bypasses RLS entirely and must never appear in a client bundle or a `NEXT_PUBLIC_` variable.
+
+---
+
+## 12. What we owe the reference product
+
+Colophon is measured against **Nexora** (MIT licensed, audited from source). Two of its decisions were better than ours and were adopted: browser-to-provider key handling, and a CI test that fails the build on absolute privacy claims. The case study credits both by name.
+
+Reading their source to verify our claims is legitimate. Copying their code, copy or design is not — and would defeat the positioning anyway. **The comparison is payload against payload, not adjective against adjective.**

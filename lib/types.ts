@@ -1,0 +1,77 @@
+import type { TopLevelSpec } from "vega-lite";
+
+export type VegaLiteSpec = TopLevelSpec;
+
+// CLAUDE.md §5 uses ResultTable without defining it. This is the smallest shape
+// that holds a result; reconcile it with BUILD.md §7–8 before phase 1 relies on it.
+export type ResultTable = {
+  columns: { name: string; type: string }[];
+  rows: unknown[][];
+};
+
+export type Analysis = {
+  id: string;
+  datasetHash: string; // sha-256 of the loaded bytes, first 16 hex
+  datasetOrigin: "file" | "bundled" | "ocr" | "db-import"; // provenance, shown in the UI
+  recipeId: string | null; // the cleaning recipe in force when this ran
+  fixesApplied: number; // drives "computed after 3 fixes"
+  question: string;
+  plan: string[];
+  sql: string;
+  tables: string[]; // one or two; a join analysis names both
+  editedByUser: boolean;
+  result: ResultTable;
+  resultHash: string; // order-insensitive unless the question asked for order
+  checks: Check[];
+  sent: SentRecord[]; // one per model call, in order
+  chart: VegaLiteSpec | null;
+  answer: string;
+  cost: { ms: number; tokens: number; usd: number; model: string };
+  promptVersion: string;
+  at: string; // ISO 8601
+};
+
+export type AgentStep = {
+  n: "1" | "2" | "3" | "4" | "4b" | "5" | "6"; // plain numerals — rule 8
+  label: "Understand" | "Plan" | "Write SQL" | "Run" | "Repair" | "Check" | "Explain";
+  detail: string;
+  ms: number;
+  status?: "good" | "warning" | "serious" | "critical";
+};
+
+export type Check = {
+  kind: "good" | "warning" | "serious" | "critical";
+  label: string; // "Coverage uneven"
+  detail: string; // "2 districts have under 3 months of data"
+  ms: number;
+};
+
+export type SentRecord = {
+  purpose: "plan" | "repair" | "explain";
+  body: unknown; // the literal object that was serialised
+  bytes: number; // Blob size of JSON.stringify(body)
+  at: string;
+};
+
+export type Fix = {
+  id: string;
+  column: string | "*";
+  defect:
+    | "date-format"
+    | "totals-row"
+    | "numeric-as-text"
+    | "case-variants"
+    | "trailing-space"
+    | "null-sentinel";
+  evidence: string; // what the user was shown: '15/04/2023 beside 2023-04-15'
+  affected: number;
+  state: "applied" | "left" | "undone";
+  sql: string; // the expression that implements it
+};
+
+export type CleaningRecipe = {
+  id: string;
+  datasetHash: string; // binds a recipe to a file's bytes, not its name
+  fixes: Fix[];
+  at: string;
+};
