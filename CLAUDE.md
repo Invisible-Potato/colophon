@@ -16,7 +16,7 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 
 - **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES — the only source of colour, type, spacing, radius, shadow and motion values.
-- **Code: phase 0 in progress.** The scaffold, `lib/types.ts` and the database-driver lint rule are in place. The Vercel deploy is not done, so phase 0's acceptance line has not passed.
+- **Code: phase 0 done, phase 1 next.** The scaffold, `lib/types.ts` and the database-driver lint rule are in place and pushed to a private GitHub repo. Phase 1 waits on `BUILD.md` §7–8. Deployment is deliberately last (§8).
 
 **The fuller specs live in the owner's Claude project, not yet in this repo:** `PROJECT.md` (charter), `BUILD.md` (the full implementation spec, 24 sections), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `TRACKER.md` (status and open decisions), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -282,7 +282,7 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 
 | Phase | Build | Done when |
 |---|---|---|
-| 0 | Repo, `.gitattributes`, `.gitignore` check, `lib/types.ts`, Vercel deploy | A stranger can open the URL |
+| 0 | Repo, `.gitattributes`, `.gitignore` check, `lib/types.ts`, database-driver lint rule | `npm run build` and `npm test` pass, and the code is on GitHub |
 | 1 | DuckDB worker, file load with progress, profile, SQL Lab (all three states) | 1M-row Parquet loads and queries without freezing the tab |
 | 2 | Cleaning engine: detectors, view builder, undo, recipe | A defect is detected, fixed, undone, and the recipe replays on reload |
 | 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | A failed query repairs itself, both steps stay in the record, the limiter holds across concurrent instances |
@@ -296,7 +296,10 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | 11 | Reports, OCR Center | A report downloads with its Data notes; a hard scan shows its uncertain cells |
 | 12 | Data Sources relay, **after its own security review** | The SSRF suite passes; every claim on the receipt is true |
 | 13 | Share links with guard + inflate cap, Markdown export, a11y pass, red team | axe clean on all twelve routes in both themes; hostile links and relay requests refused |
+| Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL signed out, and the acceptance lines for phases 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
+
+**Deployment comes after phase 13, by the owner's decision.** Build and verify everything locally until then. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store.
 
 **Phases 1–9 are the portfolio argument.** 10–12 are where this stops being a browser toy and starts holding other people's credentials. **If time runs short, cut Reports and the relay and ship eleven surfaces honestly** — a missing page is a scope decision, a leaky relay is a breach.
 
@@ -317,7 +320,7 @@ npx playwright install chromium
 cd harness; uv init --bare --python 3.12 --name colophon-harness --no-workspace; uv python pin 3.12; uv add duckdb==1.4.3 numpy pyyaml; cd ..
 ```
 
-Then: `.gitattributes` with `* text=auto eol=lf` (or Windows line endings churn every diff) · **verify `.env*` is in `.gitignore`** before the first commit, don't assume · `lib/types.ts` from §5 · the ESLint `no-restricted-imports` rule for `pg`/`mysql2` · deploy to Vercel.
+Then: `.gitattributes` with `* text=auto eol=lf` (or Windows line endings churn every diff) · **verify `.env*` is in `.gitignore`** before the first commit, don't assume · `lib/types.ts` from §5 · the ESLint `no-restricted-imports` rule for `pg`/`mysql2` · push to a private GitHub repo.
 
 **Then stop and ask for `BUILD.md` §7–8** before phase 1 — the DuckDB worker has a same-origin Blob requirement and a bundle-selection subtlety that will waste your time if you guess.
 
@@ -330,7 +333,7 @@ Then: `.gitattributes` with `* text=auto eol=lf` (or Windows line endings churn 
 | Service | Plan | From | For |
 |---|---|---|---|
 | GitHub | Free | P0 | Repo + Actions for the scheduled evaluation |
-| Vercel | Hobby | P0 | Hosting, two route handlers. **Non-commercial only** — a portfolio piece qualifies |
+| Vercel | Hobby | Deploy step | Hosting, two route handlers. **Non-commercial only** — a portfolio piece qualifies |
 | Google AI Studio | Free, no billing | P3 | The model, behind `MODEL_ID` so a rename is a redeploy |
 | Upstash Redis | Free | P3 | The shared rate-limit store |
 | Supabase | Free | P10 | Auth + the encrypted sync store |
