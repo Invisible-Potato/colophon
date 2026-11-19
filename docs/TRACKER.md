@@ -110,7 +110,7 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 
 1. **Phase 3**, the agent loop. `BUILD.md` §9 is its spec. It needs a Google AI Studio key and an Upstash Redis store from the owner.
 2. **One throwaway preview deploy**, still recommended — the cheapest way to de-risk deploy-last. It needs the owner's Vercel account, so it has not been done.
-3. **Tests on every push.** `.github/workflows` is still empty, and phase 4's acceptance line needs CI.
+3. **Watch the first CI run.** `.github/workflows/ci.yml` runs every check on each push to `main`, but it has not run on GitHub yet. The 1M-row timing limits may need a look on a slower runner.
 4. **A real public sample dataset.** `public/datasets` is empty, and the first-visit preload needs one before phase 3 can be demonstrated from a cold start.
 5. **A second security review** covering the relay, the account and the sync store, before phase 12.
 6. **The `README-06` correction** above, on its next edit.

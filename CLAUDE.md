@@ -106,7 +106,7 @@ colophon/
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · eval.ps1
 ├─ docs/        the specs, once pasted in
-└─ .github/workflows/evaluate.yml
+└─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
 
 **Five structural rules, because these are the ones that rot quietly:**
@@ -390,6 +390,7 @@ NEXT_PUBLIC_DAILY_CAP=25           # display only; the handler keeps its own num
 npm run dev            # http://localhost:3000
 npm run build          # must pass before any commit touching app/
 npm run lint           # includes the driver and DuckDB import boundaries
+npm run typecheck      # generates Next's route types first, so it works on a fresh checkout
 npm test               # tokens, phrase claims, SQL guard, file loading, account rules; payload and cleaning tests join in their phases
 npx playwright test    # e2e + axe, both themes, 1M-row engine proof; builds with COLOPHON_UI_REVIEW=1
 ./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from design/tokens.json

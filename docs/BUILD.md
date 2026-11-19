@@ -149,7 +149,7 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · eval.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
-└─ .github/workflows/evaluate.yml
+└─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
 
 **Five structural rules, because these are the ones that rot quietly:**
@@ -831,7 +831,9 @@ jobs:
 
 Open a PR rather than pushing to `main`: a run that collapses should be reviewed, not silently published.
 
-A second workflow on every push runs `vitest`, `playwright test` and the axe assertions. Scheduled workflows are disabled after 60 days of inactivity on public repos — the weekly run keeps the repo alive, but check it after any quiet month. **Once Supabase is in (phase 10), the same weekly job should touch the database**, because a free project pauses after about a week of inactivity.
+**Built: `.github/workflows/ci.yml`**, on every push to `main` and every pull request. It runs lint, `npm run typecheck`, `vitest`, the Playwright and axe tests, then a normal production build. Actions are pinned to commit SHAs, and the job gets read-only repository access. The scheduled `evaluate.yml` above should pin its actions the same way when it is written in phase 8, since the example's tags are out of date.
+
+**Type checking a fresh checkout needs `next typegen` first**, because Next generates `LayoutProps` and the route types. `npm run typecheck` does both. `tesseract.js`'s install script, which only prints a donation message, is denied in `package.json` under `allowScripts`. Scheduled workflows are disabled after 60 days of inactivity on public repos — the weekly run keeps the repo alive, but check it after any quiet month. **Once Supabase is in (phase 10), the same weekly job should touch the database**, because a free project pauses after about a week of inactivity.
 
 ---
 
