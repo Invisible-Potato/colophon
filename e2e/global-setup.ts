@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-export const MILLION_ROW_PARQUET = path.join(process.cwd(), ".e2e-cache", "prices-1m.parquet");
+// Change the folder whenever make-parquet.py changes, so a stale file is not reused.
+export const MILLION_ROW_PARQUET = path.join(process.cwd(), ".e2e-cache", "v2", "prices-1m.parquet");
 
 export default function globalSetup() {
   if (existsSync(MILLION_ROW_PARQUET)) return;

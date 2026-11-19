@@ -62,6 +62,12 @@ export type SentRecord = {
   at: string;
 };
 
+/** What a fix needs beyond its defect and column. Checked against allow-lists before use. */
+export type FixParams = {
+  formats?: string[]; // date-format: the formats found in this column
+  keyColumns?: string[]; // totals-row: the columns that are empty or say "total"
+};
+
 export type Fix = {
   id: string;
   column: string | "*";
@@ -75,7 +81,8 @@ export type Fix = {
   evidence: string; // what the user was shown: '15/04/2023 beside 2023-04-15'
   affected: number;
   state: "applied" | "left" | "undone";
-  sql: string; // the expression that implements it
+  sql: string; // the expression that implements it, kept as a record and never executed
+  params?: FixParams;
 };
 
 export type CleaningRecipe = {

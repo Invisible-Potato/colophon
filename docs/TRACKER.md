@@ -13,18 +13,18 @@
 
 **Docs: current.** All seven rewritten or revised; `CLAUDE.md` is the coding agent's entry point and lives at the repo root.
 
-**Code: phases 0 and 1 and a frontend stage done. Phase 2 next.**
+**Code: phases 0, 1 and 2 and a frontend stage done. Phase 3 next.**
 
 | | State |
 |---|---|
 | Surfaces drawn | 12 of 12 |
 | Screens built on real tokens | 22 boards, both themes, with no-data states |
-| Phases complete | 0 and 1, plus the frontend stage |
+| Phases complete | 0, 1 and 2, plus the frontend stage |
 | Deployed | No — deliberately after phase 13 |
 
-**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, and the SQL guard**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 1.9 s, with a longest main-thread gap of 32 ms and a full group-by in 144–160 ms. `BUILD.md` §8 has the proof and its limits.
+**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, and the cleaning engine with undo and replayable recipes**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** no cleaning, no model call, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
+**What is not:** no model call, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
 
 ---
 
@@ -37,7 +37,7 @@ All twelve drawn; all 22 screen boards built as frontend. Behaviour arrives per 
 | Public | Landing | ✅ dark + light | ✅ | Loop replays a cached record — fine as is |
 | Public | Sign in / Create account | ✅ | ✅ 3 steps | Phase 10 |
 | Public | How often is this right? | ✅ | ✅ | Phase 8 |
-| Analysis | 1 Dataset | ✅ + empty | ✅ | Load and profile real (phase 1). Cleaning in phase 2 |
+| Analysis | 1 Dataset | ✅ + empty | ✅ | Load, profile and cleaning real (phases 1–2). Meanings and the second table in phase 5 |
 | Analysis | 2 Analyst | ✅ + empty | ✅ | Phases 3–5 |
 | Analysis | 3 Dashboard | ✅ + empty | ✅ | Phase 6 |
 | Analysis | 4 Reports | ✅ + empty | ✅ | Phase 11 |
@@ -108,8 +108,10 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 
 ## Next
 
-1. **Phase 2**, the cleaning engine. `BUILD.md` §7 is its spec.
-2. **One throwaway preview deploy**, recommended now that phase 1 is done — the cheapest way to de-risk deploy-last. It needs the owner's Vercel account, so it has not been done.
-3. **A second security review** covering the relay, the account and the sync store, before phase 12.
-4. **The `README-06` correction** above, on its next edit.
-5. **Report formats**, before phase 11 scopes itself.
+1. **Phase 3**, the agent loop. `BUILD.md` §9 is its spec. It needs a Google AI Studio key and an Upstash Redis store from the owner.
+2. **One throwaway preview deploy**, still recommended — the cheapest way to de-risk deploy-last. It needs the owner's Vercel account, so it has not been done.
+3. **Tests on every push.** `.github/workflows` is still empty, and phase 4's acceptance line needs CI.
+4. **A real public sample dataset.** `public/datasets` is empty, and the first-visit preload needs one before phase 3 can be demonstrated from a cold start.
+5. **A second security review** covering the relay, the account and the sync store, before phase 12.
+6. **The `README-06` correction** above, on its next edit.
+7. **Report formats**, before phase 11 scopes itself.

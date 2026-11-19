@@ -28,8 +28,9 @@
 - **Phase 0: done.** Repo, pins, lint boundaries, `lib/types.ts`, the token pipeline, on GitHub.
 - **A frontend stage: done, by the owner's decision.** All 22 screen boards built on generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`; removing it shows the empty states. Create-account has details, passphrase and review steps, but creates no account.
 - **Phase 1: done.** DuckDB runs in a browser worker from our own origin. Dataset loads a real CSV, TSV, JSON or Parquet file with progress and a profile, and SQL Lab runs real queries through the guard. Proof and known limits are in §8.
+- **Phase 2: done.** Dataset detects six kinds of defect in the loaded file. Each fix is a view step that can be undone, and a recipe tied to the file's bytes replays when the same file is opened again. See §7.
 - **The SQL guard: built, tested and connected**, under Node (`lib/duck/guard.engine.test.ts`) and in a real browser (`e2e/engine.spec.ts`).
-- **Not real yet:** no cleaning, no model call, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Not real yet:** no model call, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 **The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
@@ -145,7 +146,7 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 ├─ supabase/migrations/             [SEC-NEW] tables AND their RLS policies
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
-├─ test/        fixtures/ (data files the unit tests load)
+├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · eval.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
 └─ .github/workflows/evaluate.yml
@@ -282,7 +283,11 @@ export type Fix = {
   evidence: string;           // what the user was shown: '15/04/2023 beside 2023-04-15'
   affected: number;
   state: 'applied' | 'left' | 'undone';
-  sql: string;                // the expression that implements it
+  sql: string;                // the expression, kept as a record and never executed
+  params?: {                  // checked against allow-lists by the view builder
+    formats?: string[];       // date-format: the formats found in this column
+    keyColumns?: string[];    // totals-row: columns that are empty or say "total"
+  };
 };
 
 export type CleaningRecipe = {
@@ -323,43 +328,72 @@ export type ImportRecord = {            // the Data Sources receipt
 
 ---
 
-## 7. The cleaning engine
+## 7. The cleaning engine — as built in phase 2
 
 `PROJECT.md` §2 calls this the heart of the product, so it gets the rule that makes it honest.
 
-**A fix is never a mutation.** Each applied fix contributes an expression to a **view**, and the agent queries the view:
+**A fix is never a mutation.** Each applied fix contributes a step to a **view**, and everything downstream queries the view:
 
 ```sql
 CREATE OR REPLACE VIEW prices AS
 SELECT
-  try_strptime(price_dt, ['%Y-%m-%d', '%d/%m/%Y'])      AS price_dt,   -- fix: date-format
-  upper(trim(unit))                                      AS unit,      -- fix: case-variants
-  try_cast(trim(price) AS DOUBLE)                        AS price,     -- fix: numeric-as-text
-  * EXCLUDE (price_dt, unit, price)
-FROM prices_raw
-WHERE NOT (district IS NULL AND market IS NULL);                        -- fix: totals-row
+  CASE WHEN regexp_matches(trim(src."price_dt"), <date shape>)
+       THEN CAST(try_strptime(trim(src."price_dt"), ['%Y-%m-%d', '%d/%m/%Y']) AS DATE) END AS "price_dt",  -- date-format
+  upper(trim(src."unit")) AS "unit",                                                                       -- case-variants
+  <plain or 1,234.5-grouped text to DOUBLE> AS "price",                                                    -- numeric-as-text
+  src."district" AS "district"
+FROM "prices_raw" AS src
+WHERE NOT ((src."district" IS NULL OR upper(trim(CAST(src."district" AS VARCHAR))) IN ('TOTAL', ...)) AND ...); -- totals-row
 ```
 
-Undo removes one expression and rebuilds the view. Nothing is destroyed, the raw table is always there, and **the diff between `prices_raw` and `prices` is the evidence** the answer card links to.
+Undo removes one step and rebuilds the view. Nothing is destroyed, the raw table is always there, and **the diff between `prices_raw` and `prices` is the evidence** the answer card will link to.
 
-**Detectors** (`lib/clean/detect.ts`), each cheap, each a single pass:
+**Detectors** (`lib/clean/detect.ts`) run over the raw table when a file loads. Each query goes through `runGuarded`, using a client whose only readable table is the raw one, so the timeout and every guard layer apply.
 
-| Defect | Detected by | Fix |
+| Defect | Detected when | Fix |
 |---|---|---|
-| `date-format` | a text column where two `try_strptime` formats each parse a non-trivial share | parse with both formats |
-| `totals-row` | a row whose key columns are null while a numeric column is near the column sum | exclude the row |
-| `numeric-as-text` | a `VARCHAR` column where `try_cast` succeeds on most values | cast, after trimming |
-| `case-variants` | distinct values that collapse under `upper(trim())` | normalise |
-| `trailing-space` | values where `trim()` changes length | trim |
-| `null-sentinel` | repeated `'NA'`, `'-'`, `'N/A'`, `'null'`, `-999` in an otherwise numeric column | map to NULL |
+| `date-format` | a text column is mostly date-shaped and at least two known formats are present | parse with those formats, to `DATE` |
+| `totals-row` | every row whose key columns are empty or say *total* has a number within 1% of the sum of the other rows | exclude those rows |
+| `numeric-as-text` | at least 80% of a text column's non-placeholder values are numbers, with no leading zeros | convert to `DOUBLE` |
+| `case-variants` | values in a text column differ only by capital letters | `upper(trim())` |
+| `trailing-space` | a text column's values change under `trim()` | trim |
+| `null-sentinel` | `NA`, `N/A`, `-`, `--`, `null` or `none` at least twice in a numeric-looking text column, or `-999` / `-9999` at least twice in a number column whose other values are not negative | map to NULL |
 
-Each detector reports `affected` and one line of **evidence the user can see** — never "3 problems found" without saying which values. A detector that cannot produce evidence is not shipped.
+Each detector reports `affected` and one line of **evidence the user can see**, using real values. A value that a fix would blank out is named in that line. A check that could not finish is listed as not checked, so a short list is never mistaken for a clean file. After a timeout the remaining checks are skipped and listed too.
 
-**Build names and literals with `quoteIdentifier` and `quoteStringLiteral` from `lib/duck/sql-quote.ts`.** A column name is user data: it arrives from a file header, an OCR reading or a database catalogue.
+**Deliberately not guessed:**
 
-**Carried into the receipts.** `Analysis.fixesApplied` and `recipeId` are set at query time, the answer card prints *computed after N fixes* with a link, and the Reports page's Data notes section is generated from the recipe. An open defect that was left shows as a warning on Reports rather than disappearing.
+- **Day-first against month-first.** A format is chosen only when values prove it (`15/04/2023`). If neither or both are proven, that pair is not used.
+- **`1,5`.** Only `1,234.5` grouping is treated as a thousands separator, so a decimal comma is never read as fifteen.
+- **Identifiers.** A column with leading zeros, such as postal codes, is not offered as numeric.
+- **A row that merely looks like a total.** If any candidate row does not match a sum, the fix is not offered.
 
-**Recipes bind to `datasetHash`, not to a filename**, so a recipe replays when the same file is opened again and does not when a different file happens to share a name.
+**The view builder takes structured fixes and never executes `Fix.sql`.** `lib/clean/apply.ts` rebuilds each step from the defect, the column and `Fix.params`. Columns must be in the table, date formats must be in `DATE_FORMATS`, key columns must be in the table, and the defect must suit the column's type. `Fix.sql` is a record of the expression, and a test proves that altered text cannot reach the statement. Names and values go through `quoteIdentifier` and `quoteStringLiteral`, because a column name is user data.
+
+**Recipes bind to `datasetHash`, not to a filename** (`lib/clean/recipe.ts`). The hash is SHA-256 of the file's bytes, first 16 hex characters. Recipes are stored in this browser's IndexedDB and validated with zod when read. **On replay the checks run again and only each fix's state comes from the recipe**, so a stored recipe cannot change what a fix does. Undoing everything deletes the recipe. Each save gets a new `id`, so `Analysis.recipeId` will identify the exact set of choices in force.
+
+**An engine restart keeps the fixes.** The view is rebuilt from the fixes it last contained.
+
+**Carried into the receipts, in later phases.** `Analysis.fixesApplied` and `recipeId` are set at query time (phase 3), the answer card prints *computed after N fixes* with a link (phase 4), and the Reports page's Data notes come from the recipe (phase 11). An open defect that was left shows as a warning on Reports rather than disappearing.
+
+### Phase 2 proof
+
+| Claim | Evidence |
+|---|---|
+| All six defects detected, with real counts and values | `lib/clean/clean.engine.test.ts` on real DuckDB, using `test/fixtures/dirty-prices.csv` |
+| Fixed, undone, raw table untouched | Same test, plus `e2e/cleaning.spec.ts` through the real screen and SQL Lab |
+| Recipe replays on reload | Browser test: reload, reopen the file, six fixes return and SQL Lab sees them |
+| Bound to bytes, not name | Browser test: a renamed copy replays; the same name with different bytes does not |
+| Hostile input | Column names containing SQL are handled as data; tampered fix fields are refused or ignored |
+| Survives a restart | Browser test: a runaway query restarts the engine and the cleaned rows remain |
+| Works at scale on Parquet | 1M rows: a variant found in 1,000 rows, then fixed and re-profiled in **128–238 ms**; load including all checks **2.39–2.43 s** |
+
+**Known limits:**
+
+- **Hashing reads the whole file into memory**, because the browser's SHA-256 has no streaming form. Very large files need a decision alongside `[SIZE LIMIT]`.
+- **Merged spellings become upper case**, as this section specifies, so `Manila` and `MANILA` both display as `MANILA`.
+- **Recipes stay in one browser** until encrypted sync (phase 10).
+- **Only the case-variant defect has run at 1M rows.** The other five are proven on small files.
 
 ---
 
@@ -403,7 +437,7 @@ Every extension must load **before** the lock, because the lock also blocks exte
 
 ### Loading
 
-`registerFileHandle` with `BROWSER_FILEREADER` reads the file in place. **Parquet becomes a view over the file; CSV, TSV and JSON are read into a table.** Either way a `<table>_raw` object holds the source and a `<table>` view sits on top, which is where phase 2's cleaning view goes. Only `<table>` is on the guard's allow-list. The profile is one guarded aggregate. Its distinct count comes from `approx_count_distinct`, is labelled approximate on screen, and is capped at the column's filled cells, because the estimate can exceed the row count.
+`registerFileHandle` with `BROWSER_FILEREADER` reads the file in place. **Parquet becomes a view over the file; CSV, TSV and JSON are read into a table.** Either way a `<table>_raw` object holds the source and a `<table>` view sits on top, which the cleaning fixes rebuild (§7). Only `<table>` is on the guard's allow-list for user SQL. The defect checks use a separate guarded client that can read only the raw table. The profile is one guarded aggregate. Its distinct count comes from `approx_count_distinct`, is labelled approximate on screen, and is capped at the column's filled cells, because the estimate can exceed the row count.
 
 ### Timeouts and restart
 
@@ -415,13 +449,13 @@ A second dataset loads as its own table with a user-declared key (phase 5). The 
 
 ### Phase 1 proof
 
-`e2e/engine.spec.ts`, against a production build in headless Chromium, three runs on fresh servers, with a generated 1,000,000-row, 4.6 MB Parquet file:
+`e2e/engine.spec.ts`, against a production build in headless Chromium, three runs on fresh servers, with a generated 1,000,000-row, 4.4 MB Parquet file. Times were re-measured after phase 2, so the load includes the defect checks:
 
 | Claim | Evidence |
 |---|---|
-| Loads without freezing | Ready in **1.87–1.88 s**; longest main-thread gap **32 ms** (test limit 500 ms) |
-| Queries all rows | Group-by over all rows through the guard: **144–160 ms** |
-| Runaway query is contained | Cross join stopped at **12.2–13.8 s**; the table still answers afterwards |
+| Loads without freezing | Ready in **2.39–2.43 s**; longest main-thread gap **28–30 ms** (test limit 500 ms) |
+| Queries all rows | Group-by over all rows through the guard: **134–166 ms** |
+| Runaway query is contained | Cross join stopped at **12.1–12.2 s**; the table still answers afterwards |
 | Extensions come from our origin | Both extensions requested from this site; **no request to any other host** |
 | Engine version matches | Startup fails otherwise |
 | Guard works in a real browser | Nine hostile statements refused, including file reads, the raw table, `query()`, catalog access, `COPY` and a stacked `DROP`; the table survives them |
@@ -567,7 +601,7 @@ An allow-list for table functions rather than a deny-list is the right default h
 
 **4. Caps.** Wrap as `SELECT * FROM (<sql>) LIMIT 50001`, with line breaks inside the brackets, **and guard the wrapped text too**. If 50001 rows come back, tell the user the result is too wide rather than hanging the tab. Ten-second timeout as in §8.
 
-**One narrow exception:** `lib/clean/apply.ts` issues `CREATE OR REPLACE VIEW` to build the cleaning view. That path does not go through `runGuarded` — it is composed from a fixed set of detector expressions, and the builder takes a `Fix[]`, never a string, so there is no place for arbitrary SQL to enter. **Keep it that way.**
+**One narrow exception:** `lib/clean/apply.ts` builds the `CREATE OR REPLACE VIEW` for the cleaning view. That statement does not go through `runGuarded`. It is composed from fixed templates, the builder takes a `Fix[]`, and it never reads `Fix.sql`, so there is no place for arbitrary SQL to enter. **Keep it that way.**
 
 **Everywhere else:** user input never becomes SQL by string building. Supabase and relay queries use parameters. Identifiers that cannot be parameters are checked against an allow-list and then quoted.
 
@@ -830,7 +864,7 @@ Record the perf table on Windows Chrome and on the Android phone, and publish th
 | JS on the landing route | < 180 kB gzipped |
 | JS on a workspace route | < 320 kB gzipped before lazy chunks |
 
-**First measurement, phase 1:** a generated 1M-row Parquet file was ready in 1.87–1.88 s, including engine start, and a full group-by took 144–160 ms (§8). Engine start alone, p50/p95 over a query set and the JS budgets have not been measured.
+**First measurement, phases 1–2:** a generated 1M-row Parquet file was ready in 2.39–2.43 s, including engine start and the defect checks, and a full group-by took 134–166 ms (§8). Engine start alone, p50/p95 over a query set and the JS budgets have not been measured.
 
 Do not import `lib/duck/*` from `app/page.tsx`, and **do not load the sample dataset on the landing route**. The landing page shows a *real* answer card built from a cached `Analysis` record committed to the repo — real output, no engine boot.
 
@@ -1002,7 +1036,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 0 | Repo, pins, `.gitattributes`, `.gitignore` check, `lib/types.ts`, lint boundaries | **DONE.** `npm run build` and `npm test` pass, and the code is on GitHub |
 | — | **Frontend stage** (owner's decision): 22 boards, tokens, theme, frame, components, sample state | **DONE.** Every page renders in both themes with its no-data state |
 | 1 | DuckDB worker, **self-hosted extensions (§8)**, file load with progress, profile, SQL Lab (all three states) | **DONE.** 1M-row Parquet loads and queries without freezing the tab; the guard runs in a real browser against a same-origin extension |
-| 2 | Cleaning engine: detectors, view builder, undo, recipe | A defect is detected, fixed, undone, and the recipe replays on reload |
+| 2 | Cleaning engine: detectors, view builder, undo, recipe | **DONE.** A defect is detected, fixed, undone, and the recipe replays on reload |
 | 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | A failed query repairs itself, both steps stay in the record, and the limiter holds across two local instances |
 | 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, *computed after N fixes* | The payload-leak and phrase tests both pass in CI |
 | 5 | Clarify and unanswerable paths, meanings strip, second table + join key | All three outcomes reachable from the chips; a two-table question answers |
@@ -1017,7 +1051,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Phase 2 is next**, and §7 is its spec.
+**Phase 3 is next**, and §9 is its spec. It needs a model key and an Upstash store from the owner.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 

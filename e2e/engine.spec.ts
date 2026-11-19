@@ -81,6 +81,16 @@ test.describe.serial("one million rows in a real browser", () => {
     await expect(page.getByText("DuckDB v1.4.3", { exact: false })).toBeVisible();
   });
 
+  test("finds and fixes a defect across every row", async () => {
+    await expect(page.getByText("KG 999,000 · kg 1,000")).toBeVisible();
+    await expect(page.getByText("0 of 1 fixed")).toBeVisible();
+    const startedAt = Date.now();
+    await page.getByRole("button", { name: "Merge spellings", exact: true }).click();
+    await expect(page.getByText("1 of 1 fixed")).toBeVisible();
+    await expect(page.getByText("Updating the cleaned table…")).toHaveCount(0, { timeout: 30_000 });
+    console.log(`[phase 2] 1M fix applied and re-profiled: ${Date.now() - startedAt} ms`);
+  });
+
   test("queries all rows and stays responsive", async () => {
     await page.getByRole("link", { name: "Open SQL Lab" }).click();
     await expect(page.getByRole("heading", { name: "Query console" })).toBeVisible();
@@ -90,6 +100,11 @@ test.describe.serial("one million rows in a real browser", () => {
     console.log(`[phase 1] 1M aggregate through guard: ${Date.now() - startedAt} ms`);
     const result = page.getByRole("table", { name: "Query result rows" });
     await expect(result.getByRole("row", { name: /Region A/ })).toContainText("200,000".replace(",", ""));
+  });
+
+  test("queries see the fixed values", async () => {
+    await runQuery(page, "SELECT count(DISTINCT unit) AS units, count(*) AS n FROM prices_1m");
+    await expect(page.getByRole("table", { name: "Query result rows" }).getByRole("row").nth(1)).toHaveText(/1\s*1000000/);
   });
 
   test("shows a query that passes the guard and fails in the engine", async () => {

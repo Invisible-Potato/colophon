@@ -26,6 +26,24 @@ export function Rail({ label, children }: { label?: string; children: ReactNode 
   );
 }
 
+export function SectionHead({
+  title,
+  aside,
+  level = 2,
+}: {
+  title: string;
+  aside?: ReactNode;
+  level?: 1 | 2 | 3;
+}) {
+  const Heading = `h${level}` as "h1" | "h2" | "h3";
+  return (
+    <div className="mb-16 flex flex-wrap items-baseline justify-between gap-16">
+      <Heading className={level === 3 ? "type-label" : "type-display-title"}>{title}</Heading>
+      {aside}
+    </div>
+  );
+}
+
 export function NoDataBanner({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Rail>

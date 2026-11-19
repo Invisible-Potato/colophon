@@ -1,4 +1,7 @@
-import type { ColumnMeta } from "../types";
+import { buildCleanViewSql, type SourceColumn } from "../clean/apply";
+import { detectDefects } from "../clean/detect";
+import { hashFile, loadRecipe, replayRecipe, saveFixes } from "../clean/recipe";
+import type { ColumnMeta, Fix } from "../types";
 import type { BrowserEngine } from "./browser";
 import { createSqlClient, type GuardedResult } from "./client";
 import {
@@ -8,10 +11,24 @@ import {
   dropTables,
   localFilePath,
   profileSql,
+  rawTableName,
   readProfile,
   tableNameFromFile,
   type FileFormat,
 } from "./load";
+
+export type Cleaning = {
+  fixes: Fix[];
+  /** Checks that could not finish, so a short list is not mistaken for a clean file. */
+  unchecked: string[];
+  rawRows: number | null;
+  replayed: number;
+  notReplayed: number;
+  /** False when this browser would not store the choices. */
+  remembered: boolean;
+  updating: boolean;
+  error: string | null;
+};
 
 export type LoadedFile = {
   fileName: string;
@@ -21,9 +38,15 @@ export type LoadedFile = {
   columns: ColumnMeta[];
   loadMs: number;
   engineVersion: string;
+  cleaning: Cleaning;
 };
 
-export const LOAD_STAGES = ["Starting the engine", "Reading the file", "Profiling columns"] as const;
+export const LOAD_STAGES = [
+  "Starting the engine",
+  "Reading the file",
+  "Checking for defects",
+  "Profiling columns",
+] as const;
 
 export type DataSession =
   | { status: "idle" }
@@ -31,7 +54,19 @@ export type DataSession =
   | { status: "ready"; file: LoadedFile }
   | { status: "error"; fileName: string; message: string };
 
-type Current = { file: File; path: string; format: FileFormat; table: string };
+type Current = {
+  file: File;
+  path: string;
+  format: FileFormat;
+  table: string;
+  rawColumns: SourceColumn[];
+  datasetHash: string | null;
+  /** The fixes the user has chosen. */
+  fixes: Fix[];
+  /** The fixes the view actually contains. */
+  inView: Fix[];
+  pendingUpdates: number;
+};
 
 const IDLE: DataSession = { status: "idle" };
 
@@ -39,6 +74,7 @@ let session: DataSession = IDLE;
 let enginePromise: Promise<BrowserEngine> | null = null;
 let current: Current | null = null;
 let loadNumber = 0;
+let updates: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 
 function publish(next: DataSession) {
@@ -56,6 +92,9 @@ export function subscribeToDataSession(listener: () => void) {
   };
 }
 
+const cleanViewSql = ({ table, rawColumns }: Current, fixes: readonly Fix[]) =>
+  buildCleanViewSql(table, rawColumns, fixes);
+
 function getEngine() {
   enginePromise ??= import("./browser")
     .then(({ createBrowserEngine }) =>
@@ -63,6 +102,9 @@ function getEngine() {
         if (!current) return;
         await engine.registerFile(current.path, current.file);
         await createTables(engine, current.table, current.path, current.format);
+        if (current.inView.some((fix) => fix.state === "applied")) {
+          await engine.query(cleanViewSql(current, current.inView));
+        }
       }),
     )
     .catch((error) => {
@@ -82,6 +124,13 @@ async function clearCurrent(engine: BrowserEngine) {
   await dropTables(engine, previous.table, previous.format);
   await engine.dropFile(previous.path);
 }
+
+async function profileTable(engine: BrowserEngine, table: string) {
+  const described = await describeTable(engine, table);
+  return readProfile(await client(engine).runGuarded(profileSql(table, described)), described);
+}
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export async function loadFile(file: File) {
   const load = ++loadNumber;
@@ -105,17 +154,52 @@ export async function loadFile(file: File) {
     await clearCurrent(engine);
 
     const table = tableNameFromFile(file.name);
+    const raw = rawTableName(table);
     const path = localFilePath(`file-${load}`, format);
     await engine.registerFile(path, file);
-    current = { file, path, format, table };
+    const loaded: Current = {
+      file,
+      path,
+      format,
+      table,
+      rawColumns: [],
+      datasetHash: null,
+      fixes: [],
+      inView: [],
+      pendingUpdates: 0,
+    };
+    current = loaded;
     await createTables(engine, table, path, format);
-    const described = await describeTable(engine, table);
+    loaded.rawColumns = await describeTable(engine, raw);
+    loaded.datasetHash = await hashFile(file).catch(() => null);
     if (isStale()) return;
 
     publish({ status: "loading", fileName: file.name, stage: 2 });
-    const outcome = await client(engine).runGuarded(profileSql(table, described));
+    // The raw table is readable only here. The guard still checks every statement.
+    const detection = await detectDefects(
+      createSqlClient(engine, () => [raw]).runGuarded,
+      raw,
+      loaded.rawColumns,
+    );
+    const recipe = loaded.datasetHash ? await loadRecipe(loaded.datasetHash) : null;
+    const replay = replayRecipe(detection.fixes, recipe);
     if (isStale()) return;
-    const profile = readProfile(outcome, described);
+
+    let error: string | null = null;
+    loaded.fixes = replay.fixes;
+    if (replay.replayed > 0) {
+      try {
+        await engine.query(cleanViewSql(loaded, replay.fixes));
+        loaded.inView = replay.fixes;
+      } catch (cause) {
+        loaded.fixes = detection.fixes;
+        error = `Your earlier fixes could not be reapplied. ${errorText(cause)}`;
+      }
+    }
+
+    publish({ status: "loading", fileName: file.name, stage: 3 });
+    const profile = await profileTable(engine, table);
+    if (isStale()) return;
 
     publish({
       status: "ready",
@@ -127,17 +211,23 @@ export async function loadFile(file: File) {
         columns: profile.columns,
         loadMs: Math.round(performance.now() - startedAt),
         engineVersion: engine.version,
+        cleaning: {
+          fixes: loaded.fixes,
+          unchecked: detection.unchecked,
+          rawRows: detection.rawRows,
+          replayed: error ? 0 : replay.replayed,
+          notReplayed: replay.notReplayed,
+          remembered: loaded.datasetHash !== null,
+          updating: false,
+          error,
+        },
       },
     });
   } catch (error) {
     if (isStale()) return;
     const engine = await enginePromise?.catch(() => null);
     if (engine) await clearCurrent(engine).catch(() => undefined);
-    publish({
-      status: "error",
-      fileName: file.name,
-      message: error instanceof Error ? error.message : String(error),
-    });
+    publish({ status: "error", fileName: file.name, message: errorText(error) });
   }
 }
 
@@ -147,6 +237,62 @@ export async function removeLoadedFile() {
   const engine = await enginePromise?.catch(() => null);
   if (engine) await clearCurrent(engine).catch(() => undefined);
 }
+
+function patchFile(target: Current, patch: (file: LoadedFile) => LoadedFile) {
+  if (current === target && session.status === "ready") {
+    publish({ status: "ready", file: patch(session.file) });
+  }
+}
+
+function patchCleaning(target: Current, change: Partial<Cleaning>) {
+  patchFile(target, (file) => ({ ...file, cleaning: { ...file.cleaning, ...change } }));
+}
+
+async function rebuildView(target: Current) {
+  target.pendingUpdates -= 1;
+  // A later click is already queued, and it will build from the newest choices.
+  if (target.pendingUpdates > 0 || current !== target) return;
+
+  const chosen = target.fixes;
+  try {
+    const engine = await getEngine();
+    await engine.query(cleanViewSql(target, chosen));
+    target.inView = chosen;
+    const profile = await profileTable(engine, target.table);
+    const remembered = target.datasetHash ? await saveFixes(target.datasetHash, chosen) : false;
+    if (target.pendingUpdates > 0) return;
+    patchFile(target, (file) => ({
+      ...file,
+      rows: profile.rows,
+      columns: profile.columns,
+      cleaning: { ...file.cleaning, remembered, updating: false, error: null },
+    }));
+  } catch (error) {
+    if (target.pendingUpdates > 0) return;
+    target.fixes = target.inView;
+    patchCleaning(target, {
+      fixes: target.inView,
+      updating: false,
+      error: `That change could not be applied, so the table was left as it was. ${errorText(error)}`,
+    });
+  }
+}
+
+function changeFixes(change: (fixes: Fix[]) => Fix[]) {
+  const target = current;
+  if (!target || session.status !== "ready") return Promise.resolve();
+  target.fixes = change(target.fixes);
+  target.pendingUpdates += 1;
+  patchCleaning(target, { fixes: target.fixes, updating: true, replayed: 0, notReplayed: 0, error: null });
+  updates = updates.then(() => rebuildView(target));
+  return updates;
+}
+
+export const setFixState = (id: string, state: Fix["state"]) =>
+  changeFixes((fixes) => fixes.map((fix) => (fix.id === id ? { ...fix, state } : fix)));
+
+export const undoAllFixes = () =>
+  changeFixes((fixes) => fixes.map((fix) => ({ ...fix, state: "undone" })));
 
 export type TimedResult = { outcome: GuardedResult; ms: number };
 

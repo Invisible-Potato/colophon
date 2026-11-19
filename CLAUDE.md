@@ -16,10 +16,10 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 
 - **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
-- **Code: phases 0 and 1 and the frontend are done, phase 2 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
-- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, and SQL Lab runs real queries through the guard.
+- **Code: phases 0, 1 and 2 and the frontend are done, phase 3 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
+- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard.
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
-- **Not real yet:** no cleaning, no model is called, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
+- **Not real yet:** no model is called, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -103,7 +103,7 @@ colophon/
 ├─ supabase/migrations/            tables AND their RLS policies
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
-├─ test/        fixtures/ (data files the unit tests load)
+├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · eval.ps1
 ├─ docs/        the specs, once pasted in
 └─ .github/workflows/evaluate.yml
@@ -222,7 +222,11 @@ export type Fix = {
   evidence: string;           // what the user was shown: '15/04/2023 beside 2023-04-15'
   affected: number;
   state: 'applied' | 'left' | 'undone';
-  sql: string;                // the expression that implements it
+  sql: string;                // the expression, kept as a record and never executed
+  params?: {                  // checked against allow-lists by the view builder
+    formats?: string[];       // date-format: the formats found in this column
+    keyColumns?: string[];    // totals-row: columns that are empty or say "total"
+  };
 };
 
 export type CleaningRecipe = {
@@ -255,7 +259,7 @@ Four layers, in order:
 3. **Session flag, at startup, last:** in the browser, set the same-origin extension repository, run `LOAD json;` and `LOAD parquet;`, set `allowed_directories` to `colophon-files`, and only then run `SET enable_external_access = false;`. Order matters. `json_serialize_sql` and Parquet reading are extensions that DuckDB-WASM 1.32.0 does not have loaded at start, and the flag also blocks extension loading. The flag is database-wide and cannot be turned back on while the database runs. `docs/BUILD.md` §8 has the details.
 4. **Caps.** Wrap as `SELECT * FROM (<sql>) LIMIT 50001`, with line breaks inside the brackets, and guard the wrapped text too. If 50001 rows come back, tell the user the result is too wide rather than hanging the tab. Ten-second timeout, then `cancelPendingQuery()` gets one second. A busy single-threaded worker cannot answer it, so no answer means terminate the worker and rebuild.
 
-**One narrow exception:** the cleaning view builder issues `CREATE OR REPLACE VIEW`. It takes a `Fix[]`, never a string, so no arbitrary SQL can enter. Keep it that way, and build its names and values with `quoteIdentifier` and `quoteStringLiteral`.
+**One narrow exception:** the cleaning view builder issues `CREATE OR REPLACE VIEW`. It takes a `Fix[]`, never a string, and it rebuilds each step from fixed templates without reading `Fix.sql`, so no arbitrary SQL can enter, even from a tampered recipe. Keep it that way, and build its names and values with `quoteIdentifier` and `quoteStringLiteral`. The defect checks are ordinary guarded queries, using a client that can read only the raw table.
 
 **Everywhere else:** user input never becomes SQL by string building. Supabase and relay queries use parameters. Identifiers that cannot be parameters are checked against an allow-list and then quoted. ESLint keeps `@duckdb/duckdb-wasm` inside `lib/duck`.
 
@@ -319,7 +323,7 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL signed out, and the acceptance lines for phases 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Progress: phases 0 and 1 and the frontend stage are done. Phase 2 is next, and `docs/BUILD.md` §7 is its spec.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
+**Progress: phases 0, 1 and 2 and the frontend stage are done. Phase 3 is next, and `docs/BUILD.md` §9 is its spec.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
 
 **The frontend came first, by the owner's decision.** Until the phases above connect them, screens run no real SQL, model calls or persistence. Sample content stays visibly sample: never present an invented accuracy figure or result as real, and replace every sample figure before deployment.
 

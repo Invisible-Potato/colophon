@@ -1,11 +1,13 @@
 "use client";
 
+import { FixList } from "@/components/CleanPanel/FixList";
 import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
 import { compactMuted, GlyphLine, Rail, smallText } from "@/components/Screen/parts";
 import { RemoveFileButton, useDataSession } from "@/components/Screen/SampleState";
 import { ButtonLink } from "@/components/ui/Button";
 import { Table, type TableColumn } from "@/components/ui/Table";
-import { LOAD_STAGES, type LoadedFile } from "@/lib/duck/session";
+import { describeFix } from "@/lib/clean/detect";
+import { LOAD_STAGES, setFixState, undoAllFixes, type LoadedFile } from "@/lib/duck/session";
 import { formatBytes, formatCount, formatDuration, formatPercent } from "@/lib/format";
 import type { ColumnMeta } from "@/lib/types";
 
@@ -31,6 +33,70 @@ const profileColumns: readonly TableColumn<ColumnMeta>[] = [
   { key: "sample", header: "Sample", tone: "muted", cell: (row) => row.sample ?? "no value" },
 ];
 
+const fixWord = (count: number) => (count === 1 ? "fix" : "fixes");
+
+function Cleaning({ file }: { file: LoadedFile }) {
+  const { cleaning } = file;
+  const { fixes, unchecked, rawRows, replayed, notReplayed, remembered, updating, error } = cleaning;
+  const rowsChanged = rawRows !== null && file.rows !== null && rawRows !== file.rows;
+
+  return (
+    <Rail label="CLEAN">
+      <FixList
+        level={2}
+        fixes={fixes.map((fix) => ({ ...fix, ...describeFix(fix) }))}
+        onSet={(id, state) => void setFixState(id, state)}
+        onUndoAll={() => void undoAllFixes()}
+      />
+      <div className="mt-12 flex flex-col gap-8">
+        {fixes.length === 0 && unchecked.length === 0 && (
+          <GlyphLine status="good" className={compactMuted}>
+            The six defect checks found nothing to fix.
+          </GlyphLine>
+        )}
+        {replayed > 0 && (
+          <GlyphLine status="good" className={compactMuted}>
+            Reapplied {replayed} {fixWord(replayed)} you made earlier on this exact file.
+          </GlyphLine>
+        )}
+        {notReplayed > 0 && (
+          <GlyphLine status="warning" className={compactMuted}>
+            {notReplayed} earlier {fixWord(notReplayed)} no longer matched this file, so{" "}
+            {notReplayed === 1 ? "it was" : "they were"} not applied.
+          </GlyphLine>
+        )}
+        {unchecked.length > 0 && (
+          <GlyphLine status="warning" className={compactMuted}>
+            Not checked, so defects may remain: {unchecked.join(", ")}.
+          </GlyphLine>
+        )}
+        {rowsChanged && (
+          <GlyphLine status="good" className={compactMuted}>
+            {formatCount(rawRows)} rows in the file, {formatCount(file.rows ?? 0)} after fixes.
+          </GlyphLine>
+        )}
+        {!remembered && fixes.some((fix) => fix.state !== "undone") && (
+          <GlyphLine status="warning" className={compactMuted}>
+            This browser would not store your choices, so they will be lost when the page closes.
+          </GlyphLine>
+        )}
+        {error && (
+          <GlyphLine status="critical" className={compactMuted}>
+            {error}
+          </GlyphLine>
+        )}
+        <p role="status" className={smallText}>
+          {updating ? "Updating the cleaned table…" : ""}
+        </p>
+      </div>
+      <p className={`mt-4 max-w-measure-prose ${compactMuted}`}>
+        Your file is never changed. Each fix is a step in a view over the original rows, and each one can
+        be undone. This browser remembers your choices for this exact file.
+      </p>
+    </Rail>
+  );
+}
+
 function Ready({ file }: { file: LoadedFile }) {
   return (
     <div className="flex flex-col gap-32">
@@ -51,6 +117,8 @@ function Ready({ file }: { file: LoadedFile }) {
         </div>
       </Rail>
 
+      <Cleaning file={file} />
+
       <Rail label="PROFILE">
         <h2 className="type-label mb-16">Types, gaps and a sample</h2>
         <Table label="Column profile" columns={profileColumns} rows={file.columns} rowKey={(row) => row.name} />
@@ -70,7 +138,7 @@ function Ready({ file }: { file: LoadedFile }) {
               Read in this tab by DuckDB {file.engineVersion}. Query it as{" "}
               <span className="type-mono-figure text-ink">{file.tableName}</span>.
             </GlyphLine>
-            <p className={`mt-4 ${smallText}`}>Cleaning and column meanings connect to real data in the next phases.</p>
+            <p className={`mt-4 ${smallText}`}>Column meanings connect to real data in a later phase.</p>
           </div>
           <ButtonLink href="/sql" size="lg">
             Open SQL Lab

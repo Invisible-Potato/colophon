@@ -1,0 +1,10 @@
+price_dt,district,unit,price,stock
+2023-04-15,Manila,KG,48.20,120
+2023-04-16,Cebu,kg,"1,204.50",80
+15/04/2023,Davao,Kg,51.00,-999
+16/04/2023,Manila ,KG,NA,95
+2023-04-17,Cebu ,KG,49.75,-999
+17/04/2023,Davao,kg,NA,60
+2023-04-18,Manila,KG,52.10,70
+2023-04-19,Cebu,KG,47.90,88
+TOTAL,,,"1,453.45",

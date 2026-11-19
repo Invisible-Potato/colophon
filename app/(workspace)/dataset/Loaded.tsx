@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { FixList } from "@/components/CleanPanel/FixList";
 import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
 import { PendingButton } from "@/components/Screen/PendingButton";
-import { compactMuted, GlyphLine, Rail, smallText, strongText } from "@/components/Screen/parts";
+import { compactMuted, GlyphLine, Rail, SectionHead, smallText, strongText } from "@/components/Screen/parts";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import {
@@ -44,16 +45,6 @@ const profileColumns: readonly TableColumn<SampleProfileRow>[] = [
   { key: "sample", header: "Sample", cell: (row) => row.sample, tone: "muted" },
 ];
 
-function SectionHead({ title, aside, level = 2 }: { title: string; aside?: ReactNode; level?: 1 | 2 | 3 }) {
-  const Heading = `h${level}` as "h1" | "h2" | "h3";
-  return (
-    <div className="mb-16 flex flex-wrap items-baseline justify-between gap-16">
-      <Heading className={level === 3 ? "type-label" : "type-display-title"}>{title}</Heading>
-      {aside}
-    </div>
-  );
-}
-
 export function Loaded() {
   const [fixes, setFixes] = useState<Record<string, Fix["state"]>>(() =>
     Object.fromEntries(sampleFixes.map((fix) => [fix.id, fix.state])),
@@ -64,68 +55,17 @@ export function Loaded() {
   const [keyConfirmed, setKeyConfirmed] = useState(false);
 
   const setFix = (id: string, state: Fix["state"]) => setFixes((all) => ({ ...all, [id]: state }));
-  const fixedCount = sampleFixes.filter((fix) => fixes[fix.id] === "applied").length;
   const unconfirmed = sampleColumns.length - confirmed.size;
 
   return (
     <div className="flex flex-col gap-48">
       <Rail label="CLEAN">
-        <SectionHead
+        <FixList
           level={1}
-          title="Fix what would make answers wrong."
-          aside={
-            <div className="flex items-baseline gap-16">
-              <span className="type-mono-figure text-ink-muted">
-                {fixedCount} of {sampleFixes.length} fixed
-              </span>
-              <Button
-                size="sm"
-                onClick={() =>
-                  setFixes(Object.fromEntries(sampleFixes.map((fix) => [fix.id, "undone"])))
-                }
-              >
-                Undo all
-              </Button>
-            </div>
-          }
+          fixes={sampleFixes.map((fix) => ({ ...fix, state: fixes[fix.id] }))}
+          onSet={setFix}
+          onUndoAll={() => setFixes(Object.fromEntries(sampleFixes.map((fix) => [fix.id, "undone"])))}
         />
-        <ul className={panel}>
-          {sampleFixes.map((fix) => {
-            const state = fixes[fix.id];
-            return (
-              <li key={fix.id} className={rowLine}>
-                <span className="type-mono-figure w-96 shrink-0">
-                  {fix.column === "*" ? "all rows" : fix.column}
-                </span>
-                <div className="min-w-0 flex-[1_1_var(--sidebar-width)]">
-                  <p className="type-body-compact">{fix.problem}</p>
-                  <p className="type-mono-figure text-ink-muted">{fix.evidence}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-8">
-                  {state === "undone" ? (
-                    <>
-                      <Button variant="primary" size="sm" onClick={() => setFix(fix.id, "applied")}>
-                        {fix.actionLabel}
-                      </Button>
-                      <Button size="sm" onClick={() => setFix(fix.id, "left")}>
-                        Leave as is
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <GlyphLine status={state === "applied" ? "good" : "warning"}>
-                        {state === "applied" ? fix.fixedLabel : "Left as is"}
-                      </GlyphLine>
-                      <Button size="sm" onClick={() => setFix(fix.id, "undone")}>
-                        Undo
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
         <p className={`mt-12 max-w-measure-prose ${compactMuted}`}>
           Your file is never changed. Fixes are applied to the copy in this tab, each one can be undone,
           and every answer lists the fixes it was computed after.
