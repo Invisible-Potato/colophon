@@ -15,7 +15,7 @@ import { sampleDataset } from "@/lib/sample/dataset";
 import { isSampleLoaded, setSampleLoaded, subscribeToSample } from "@/lib/sample-state";
 import { GlyphLine } from "./parts";
 
-const ROUTES_USING_REAL_DATA = new Set(["/dataset", "/sql"]);
+const ROUTES_USING_REAL_DATA = new Set(["/dataset", "/sql", "/analyst"]);
 
 function useSampleLoaded() {
   return useSyncExternalStore(subscribeToSample, isSampleLoaded, () => true);

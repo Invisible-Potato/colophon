@@ -1,5 +1,22 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
+
+describe("server code stays on the server", () => {
+  const files = readdirSync("lib/server").filter((name) => /\.(ts|tsx)$/.test(name) && !name.includes(".test."));
+
+  it("has server code to check", () => {
+    expect(files.length).toBeGreaterThan(0);
+  });
+
+  it.each(files)("lib/server/%s starts with import \"server-only\"", (name) => {
+    const firstCode = readFileSync(`lib/server/${name}`, "utf8")
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line && !line.startsWith("//"));
+    expect(firstCode).toBe('import "server-only";');
+  });
+});
 
 const RELAY = "app/api/import/route.ts";
 const DRIVER_RULES = new Set(["no-restricted-imports", "no-restricted-syntax"]);

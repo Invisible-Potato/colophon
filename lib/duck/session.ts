@@ -26,6 +26,8 @@ export type Cleaning = {
   notReplayed: number;
   /** False when this browser would not store the choices. */
   remembered: boolean;
+  /** The saved recipe these choices belong to, or null when nothing is chosen. */
+  recipeId: string | null;
   updating: boolean;
   error: string | null;
 };
@@ -34,6 +36,8 @@ export type LoadedFile = {
   fileName: string;
   fileBytes: number;
   tableName: string;
+  /** sha-256 of the file's bytes, first 16 hex, or null when hashing failed. */
+  datasetHash: string | null;
   rows: number | null;
   columns: ColumnMeta[];
   loadMs: number;
@@ -207,6 +211,7 @@ export async function loadFile(file: File) {
         fileName: file.name,
         fileBytes: file.size,
         tableName: table,
+        datasetHash: loaded.datasetHash,
         rows: profile.rows,
         columns: profile.columns,
         loadMs: Math.round(performance.now() - startedAt),
@@ -218,6 +223,7 @@ export async function loadFile(file: File) {
           replayed: error ? 0 : replay.replayed,
           notReplayed: replay.notReplayed,
           remembered: loaded.datasetHash !== null,
+          recipeId: !error && replay.replayed > 0 ? (recipe?.id ?? null) : null,
           updating: false,
           error,
         },
@@ -259,13 +265,15 @@ async function rebuildView(target: Current) {
     await engine.query(cleanViewSql(target, chosen));
     target.inView = chosen;
     const profile = await profileTable(engine, target.table);
-    const remembered = target.datasetHash ? await saveFixes(target.datasetHash, chosen) : false;
+    const saved = target.datasetHash
+      ? await saveFixes(target.datasetHash, chosen)
+      : { remembered: false, id: null };
     if (target.pendingUpdates > 0) return;
     patchFile(target, (file) => ({
       ...file,
       rows: profile.rows,
       columns: profile.columns,
-      cleaning: { ...file.cleaning, remembered, updating: false, error: null },
+      cleaning: { ...file.cleaning, remembered: saved.remembered, recipeId: saved.id, updating: false, error: null },
     }));
   } catch (error) {
     if (target.pendingUpdates > 0) return;

@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
+import type { TimelineStep } from "@/lib/agent/run";
 import { formatDuration } from "@/lib/format";
 import { statusGlyph } from "@/lib/status";
-import type { AgentStep } from "@/lib/types";
 
-export type TimelineStep = AgentStep & { delayMs?: number };
+export type { TimelineStep };
 
 const glyphColor = {
   good: "text-good",
@@ -27,10 +27,10 @@ function StepRow({ step }: { step: TimelineStep }) {
             {statusGlyph[step.status]}
           </span>
         )}
-        <span className={step.status ? "text-ink-muted" : "text-ink"}>{step.detail}</span>
+        <span className={`min-w-0 break-words ${step.status ? "text-ink-muted" : "text-ink"}`}>{step.detail}</span>
       </span>
       <span className="type-mono-figure col-start-3 row-start-1 text-right text-ink-faint tabular-nums gutter:col-auto gutter:row-auto">
-        {formatDuration(step.ms)}
+        {step.msLabel ?? formatDuration(step.ms)}
       </span>
     </li>
   );

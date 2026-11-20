@@ -29,8 +29,9 @@
 - **A frontend stage: done, by the owner's decision.** All 22 screen boards built on generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`; removing it shows the empty states. Create-account has details, passphrase and review steps, but creates no account.
 - **Phase 1: done.** DuckDB runs in a browser worker from our own origin. Dataset loads a real CSV, TSV, JSON or Parquet file with progress and a profile, and SQL Lab runs real queries through the guard. Proof and known limits are in §8.
 - **Phase 2: done.** Dataset detects six kinds of defect in the loaded file. Each fix is a view step that can be undone, and a recipe tied to the file's bytes replays when the same file is opened again. See §7.
+- **Phase 3: done.** The Analyst asks the model through `/api/ask`, behind a rate limit shared across server instances. The browser runs the SQL through the guard, repairs a failure at most twice, and keeps every step and every request in the record, which the Sent tab prints byte for byte. See §9.
 - **The SQL guard: built, tested and connected**, under Node (`lib/duck/guard.engine.test.ts`) and in a real browser (`e2e/engine.spec.ts`).
-- **Not real yet:** no model call, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Not real yet:** the written answer, its checks and chart (phase 4), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 **The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
@@ -39,7 +40,7 @@
 
 ## 1. The system in one paragraph
 
-The browser parses a CSV/Parquet file into DuckDB-WASM inside a Web Worker, profiles it, and **detects data defects the user can fix with one click and undo** — each fix recorded as a replayable step, not a mutation. The app builds a compact schema summary (one or two tables, with a declared join key) and POSTs it with the user's question to a Next.js route handler, which calls a hosted model with a structured-output schema and returns `{plan, sql}`. The browser validates the SQL at parser level (read-only, single statement), runs it locally, and on error sends back **only** the error text and the failed SQL for at most two repair attempts. It runs result checks, renders the answer card with its five receipt tabs — carrying the fixes that were applied — and asks the model for a one-paragraph explanation from the **aggregated result only**. Four surfaces never call the model at all: Pivot Tables and SQL Lab query the local engine, OCR Center reads images in a second worker, and Data Sources performs a one-time server relay to import a database table. If the user has an account and has set a passphrase, their analyses, pins, meanings and cleaning recipes are encrypted in the browser and synced; **dataset files are never synced**.
+The browser parses a CSV/Parquet file into DuckDB-WASM inside a Web Worker, profiles it, and **detects data defects the user can fix with one click and undo** — each fix recorded as a replayable step, not a mutation. The app builds a compact schema summary (one or two tables, with a declared join key) and POSTs it with the user's question to a Next.js route handler, which calls a hosted model with a structured-output schema and returns `{plan, sql}`. The browser validates the SQL at parser level (read-only, single statement), runs it locally, and on error sends back **only** the error text and the failed SQL for at most two repair attempts. It runs result checks, renders the answer card with its five receipt tabs — carrying the fixes that were applied — and writes a one-paragraph answer **in the browser** from the result, the plan and the checks, with no further model call, so no result value is ever sent. Four surfaces never call the model at all: Pivot Tables and SQL Lab query the local engine, OCR Center reads images in a second worker, and Data Sources performs a one-time server relay to import a database table. If the user has an account and has set a passphrase, their analyses, pins, meanings and cleaning recipes are encrypted in the browser and synced; **dataset files are never synced**.
 
 ---
 
@@ -129,11 +130,11 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ landing.ts  accuracy-sample.ts  example content for those two pages
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · arrow · config
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema · payload · guard · checks · run · byok
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · byok
 │  ├─ ocr/      worker · deskew · table
 │  ├─ sync/     crypto · envelope · store
 │  ├─ sources/  wire.ts
-│  ├─ server/   code that must never reach the browser, starting with the rate limiter
+│  ├─ server/   code that must never reach the browser: ratelimit · model
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
@@ -147,7 +148,7 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · eval.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · check-limiter.mjs · eval.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
@@ -568,6 +569,36 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 
 **Both steps stay in the record after success.** Step 4 in `critical`, step 4b in `serious`. A failure that disappears once it is fixed is not evidence. The landing page's loop replays exactly this, and SQL Lab lets a user trigger the same failure by hand.
 
+### As built in phase 3
+
+**The route, in order** (`app/api/ask/route.ts`): refuse a declared body over 32 kB, read it, parse it, validate it with the strict `AskRequest` schema, take one request from the shared limiter, then call the model. The reply is `{reply, model, tokens, ms, promptVersion, remaining}` and nothing else. Bodies are never logged; failures log their status only.
+
+**The limiter** (`lib/server/ratelimit.ts`): Upstash, a 6-per-minute sliding window and a 25-per-24-hours fixed window, keyed by a SHA-256 of the client address and `DAILY_SALT`. It **fails closed**: with no store or no salt, the route answers 503 and the model is never called. **Every model request counts, a repair included**, because a repair costs the provider the same as a plan. The 429 text says so and does not mention a key in Settings yet, because bring-your-own-key is not built. Restore that wording when it is. `ASK_DAILY_LIMIT`, `ASK_BURST_LIMIT` and `ASK_LIMIT_PREFIX` default to 25, 6 and `ask`; they exist so the cross-instance check can use a small limit and keys of its own.
+
+**The model call** (`lib/server/model.ts`): Gemini `generateContent`. `SYSTEM_INSTRUCTIONS` goes in `systemInstruction`, and **the text the browser sent goes in the user message unchanged**, so the Sent tab shows the real bytes. A response schema constrains the reply, then zod checks it, including that exactly one of `sql`, `clarify` and `unanswerable` is set. Thought parts are dropped. The call times out after 120 s. A provider 429 is reported as the free quota being used up, and a 503 as the model being busy, so the user can tell a wait from an exhausted day. Instructions and schema live in `lib/agent/schema.ts` under `PROMPT_VERSION`.
+
+**The loop** (`lib/agent/run.ts`, in the browser): one plan call yields steps 1–3, shown with a single duration. The SQL runs through `runGuarded`. A guard refusal, an engine error or a too-wide result is repaired like an engine error, at most twice. A timeout is not repaired. Step 4 keeps its failure in `critical`, and one 4b step sits beside it in `serious`, covering both attempts when there are two. The record keeps every statement run (`attempts`) and every request sent (`sent`).
+
+**The Analyst screen** shows a real question box once a file is loaded, the live timeline, and SQL, Rows and Sent tabs. The Sent tab prints each body verbatim with its byte count, says the server forwards it unchanged, shows the instructions under a disclosure, and carries the free-tier line.
+
+**Not built, and why:**
+
+- **Step 6, Explain.** As first specified, it sent the aggregated result to the model, and a result contains row values, such as district names, which rule 3 forbids. **Decided 2026-11-20: the answer is written in the browser.** Phase 4 composes it in `lib/` from the result table, the plan and the checks, with no model call. Rule 3 keeps no exceptions, and the payload test is unchanged. The `explain` purpose in `SentRecord` is therefore never used.
+- **Checks, the written answer and the chart** are phase 4. **Choosing a clarify option** is phase 5.
+
+**Observed on the free tier:** one request took 91 s, mostly waiting in the provider's queue, and the next answered 503 "high demand". The live test below recorded a plan that passed the guard and ran, after about two and a half minutes including waits, while three repair requests were refused as busy and a fourth hit the 120 s timeout. Treat a minute or more as normal, and check whether the Vercel function limit allows it before the deploy step.
+
+### Phase 3 proof
+
+| Claim | Evidence |
+|---|---|
+| A failed query repairs itself, both steps stay in the record | `e2e/analyst.spec.ts`: a scripted model returns SQL naming a missing column, real DuckDB fails on it, the repair runs, step 4 keeps the error beside step 4b, and both statements and both requests remain |
+| The same, with the real model | `npm run test:live`: the model repaired a real DuckDB binder error into SQL that ran (not yet confirmed: on 2026-11-20 the provider refused or timed out every repair request, so rerun it when the free tier is quieter) |
+| The limiter holds across concurrent instances | `npm run check:limiter`: two `next start` servers, one Upstash store, a limit of 5, 12 simultaneous requests split across both. Exactly 5 let through, 7 refused, and another address still let through. The model key is swapped for an invalid one, so no quota is spent |
+| No row value in any request | `lib/agent/payload.test.ts`: every distinct cell of the fixture against the plan body, and against repair bodies built from five real DuckDB errors |
+| The route refuses rows | Browser test: a body with `rows`, with `rows_included` not 0, with sample values in the schema, not JSON, or over 32 kB is refused before the limiter |
+| Server code stays on the server | `lib/structure.test.ts`: every file in `lib/server/` starts with `import "server-only"` |
+
 ---
 
 ## 10. SQL guardrails — built, with engine-specific findings
@@ -624,6 +655,11 @@ export function buildPlanPayload(q: string, schema: ColumnMeta[], semantics: Sem
   };
 }
 ```
+
+**As built**, the body also carries `purpose` (`plan` or `repair`) and `table`, and it is serialised once with indentation, so the Sent tab can show the literal string. Two leaks the sketch above misses are closed:
+
+- **A type can carry values.** DuckDB writes a Parquet enum as `ENUM('KG', 'kg')`, so such a column is sent as `ENUM`.
+- **An engine error can quote data,** as in `Could not convert string 'Manila' to INT32`. Before a repair is sent, every quoted string and every number in the error that the failed SQL does not already contain is replaced with `…`.
 
 `ColumnMeta` carries sample values for the profile UI. **The payload builder must not read them.** Enforce it with a test, not a convention:
 
@@ -966,6 +1002,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=     # public by design; safe only because RLS is 
 SUPABASE_SERVICE_ROLE_KEY=         # server only, and ideally not used at all
 RELAY_ALLOW_PRIVATE=false          # [SEC-NEW] must be false in production. See §22
 NEXT_PUBLIC_DAILY_CAP=25           # display only
+ASK_DAILY_LIMIT=                   # optional, default 25 model requests per address per day
+ASK_BURST_LIMIT=                   # optional, default 6 per minute
+ASK_LIMIT_PREFIX=                  # optional, default "ask"; the limiter check uses its own
 COLOPHON_UI_REVIEW=                # set to 1 only for browser tests; keeps /ui-review out of production
 ```
 
@@ -1039,7 +1078,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | — | **Frontend stage** (owner's decision): 22 boards, tokens, theme, frame, components, sample state | **DONE.** Every page renders in both themes with its no-data state |
 | 1 | DuckDB worker, **self-hosted extensions (§8)**, file load with progress, profile, SQL Lab (all three states) | **DONE.** 1M-row Parquet loads and queries without freezing the tab; the guard runs in a real browser against a same-origin extension |
 | 2 | Cleaning engine: detectors, view builder, undo, recipe | **DONE.** A defect is detected, fixed, undone, and the recipe replays on reload |
-| 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | A failed query repairs itself, both steps stay in the record, and the limiter holds across two local instances |
+| 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | **DONE.** A failed query repairs itself, both steps stay in the record, and the limiter holds across two local instances |
 | 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, *computed after N fixes* | The payload-leak and phrase tests both pass in CI |
 | 5 | Clarify and unanswerable paths, meanings strip, second table + join key | All three outcomes reachable from the chips; a two-table question answers |
 | 6 | Dashboard and Pivot Tables | Both render from the loaded file's columns alone, and a pivot cell opens its rows |
@@ -1053,7 +1092,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Phase 3 is next**, and §9 is its spec. It needs a model key and an Upstash store from the owner.
+**Phase 4 is next**, and §11–12 are its spec. Its written answer is composed in the browser, with no model call (§9, as built).
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 
@@ -1067,6 +1106,9 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 - **A third-party extension fetch is a dependency, not a detail.** Self-host it, keep signature verification on, and pin the path to the engine version. §8.
 - **DuckDB worker must be same-origin.** Ours is, because the engine files are served from `public/duckdb/`. §8.
 - **A busy single-threaded worker cannot answer a cancel.** Never await `cancelPendingQuery` without a limit. §8.
+- **Engine errors and column types can carry row values.** Redact the error before a repair, and send `ENUM` rather than its value list. §11.
+- **The free tier is slow and sometimes refuses.** A minute per request and an occasional 503 are normal; say so in the UI rather than retrying in a loop. §9.
+- **`server-only` throws in unit tests.** `vitest.config.ts` aliases it to an empty module so `lib/server` can be tested.
 - **The package version is not the engine version.** `@duckdb/duckdb-wasm@1.32.0` is engine `1.4.3`. Check with `pragma_version()`, and keep the Python harness equal to it.
 - **[SEC-NEW] Pin DuckDB exactly.** Two 2025 versions of the DuckDB npm packages were briefly compromised; a floating range on that package buys nothing.
 - **`json_serialize_sql` does not throw on a non-`SELECT`,** and reports `error:false` for two statements. Check `error` *and* `statements.length === 1`. §10.

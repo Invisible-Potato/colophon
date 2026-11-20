@@ -16,10 +16,10 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 
 - **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
-- **Code: phases 0, 1 and 2 and the frontend are done, phase 3 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
-- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard.
+- **Code: phases 0–3 and the frontend are done. Phase 4 is next.** Its written answer is composed in the browser (§10, decision 6). All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
+- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent.
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
-- **Not real yet:** no model is called, nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
+- **Not real yet:** the written answer, checks and chart (phase 4), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -90,11 +90,11 @@ colophon/
 │  ├─ landing.ts  accuracy-sample.ts   example content for those two pages
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · arrow · config
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema · payload · guard · checks · run · byok
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · byok
 │  ├─ ocr/      worker · deskew · table
 │  ├─ sync/     crypto · envelope · store
 │  ├─ sources/  wire.ts
-│  ├─ server/   code that must never reach the browser, starting with the rate limiter
+│  ├─ server/   code that must never reach the browser: ratelimit · model
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
@@ -104,7 +104,7 @@ colophon/
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · eval.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · check-limiter.mjs · eval.ps1
 ├─ docs/        the specs, once pasted in
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
@@ -323,7 +323,7 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL signed out, and the acceptance lines for phases 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Progress: phases 0, 1 and 2 and the frontend stage are done. Phase 3 is next, and `docs/BUILD.md` §9 is its spec.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
+**Progress: phases 0–3 and the frontend stage are done. Phase 4 is next, and `docs/BUILD.md` §9, §11 and §12 are its spec. Its answer is written in the browser (§10, decision 6).** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
 
 **The frontend came first, by the owner's decision.** Until the phases above connect them, screens run no real SQL, model calls or persistence. Sample content stays visibly sample: never present an invented accuracy figure or result as real, and replace every sample figure before deployment.
 
@@ -393,6 +393,8 @@ npm run lint           # includes the driver and DuckDB import boundaries
 npm run typecheck      # generates Next's route types first, so it works on a fresh checkout
 npm test               # tokens, phrase claims, SQL guard, file loading, account rules; payload and cleaning tests join in their phases
 npx playwright test    # e2e + axe, both themes, 1M-row engine proof; builds with COLOPHON_UI_REVIEW=1
+npm run check:limiter  # after npm run build: two local servers, one Upstash store, no model quota spent
+npm run test:live      # calls the real model, about two requests of quota; never in CI
 ./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from design/tokens.json
 uv run harness/run.py --split dev     # never --split test while tuning
 ```
@@ -408,6 +410,7 @@ Open `/ui-review` under `npm run dev` to see every shared component. Run `npm ru
 3. **First visit: decided, preload.** The workspace opens with a public sample dataset loaded, so a visitor can ask at once. The empty boards remain for when a dataset is removed or fails to load. Landing must not load DuckDB or the sample.
 4. **Size and row limits: open.** `[SIZE LIMIT]` / `[ROW LIMIT]` stay placeholders until the perf table measures them.
 5. **Light-mode twins: open.** Only Landing has a light board. Every built page already works and passes accessibility tests in both themes, so the decision is whether to keep workspace light mode without drawn boards.
+6. **The written answer: decided, written in the browser** (2026-11-20). Step 6, Explain, makes no model call. The answer sentence is composed in `lib/` from the result table, the plan and the checks, so rule 3 holds with no exception and the payload test does not change. Never send a result, aggregated or not, to the model to have it explained.
 
 ---
 

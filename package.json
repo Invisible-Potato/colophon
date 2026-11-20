@@ -9,6 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
+    "check:limiter": "node scripts/check-limiter.mjs",
+    "test:live": "vitest run lib/agent/live.test.ts",
     "predev": "node scripts/copy-duckdb.mjs",
     "prebuild": "node scripts/copy-duckdb.mjs"
   },
@@ -25,6 +27,7 @@
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "0.0.1",
     "tesseract.js": "^7.0.0",
     "vega": "^6.4.0",
     "vega-embed": "^7.3.0",

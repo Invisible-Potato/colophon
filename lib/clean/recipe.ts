@@ -63,24 +63,27 @@ export async function loadRecipe(datasetHash: string) {
   }
 }
 
-/** Returns whether the choices were kept. Storage can be blocked in a private window. */
+/**
+ * Returns whether the choices were kept, and the id of the saved recipe. Storage can be
+ * blocked in a private window. Each save gets a new id, so an answer names the exact recipe.
+ */
 export async function saveFixes(datasetHash: string, fixes: readonly Fix[]) {
   try {
     const db = await openRecipes();
     if (fixes.every((fix) => fix.state === "undone")) {
       await db.delete(STORE, datasetHash);
-    } else {
-      const recipe: CleaningRecipe = {
-        id: crypto.randomUUID(),
-        datasetHash,
-        fixes: [...fixes],
-        at: new Date().toISOString(),
-      };
-      await db.put(STORE, recipe);
+      return { remembered: true, id: null };
     }
-    return true;
+    const recipe: CleaningRecipe = {
+      id: crypto.randomUUID(),
+      datasetHash,
+      fixes: [...fixes],
+      at: new Date().toISOString(),
+    };
+    await db.put(STORE, recipe);
+    return { remembered: true, id: recipe.id };
   } catch {
-    return false;
+    return { remembered: false, id: null };
   }
 }
 
