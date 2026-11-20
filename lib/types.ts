@@ -59,7 +59,8 @@ export type Check = {
 };
 
 export type SentRecord = {
-  purpose: "plan" | "repair" | "explain";
+  // "explain" is never sent: the answer is written in the browser (CLAUDE.md §10, decision 6).
+  purpose: "plan" | "repair" | "explain" | "meanings";
   body: unknown; // the literal object that was serialised
   bytes: number; // Blob size of JSON.stringify(body)
   at: string;

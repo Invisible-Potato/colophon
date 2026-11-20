@@ -1,11 +1,19 @@
 import "server-only";
-import { PLAN_REPLY_SCHEMA, PlanReply, SYSTEM_INSTRUCTIONS } from "../agent/schema";
+import type { z } from "zod";
+import {
+  MEANINGS_INSTRUCTIONS,
+  MEANINGS_REPLY_SCHEMA,
+  MeaningsReply,
+  PLAN_REPLY_SCHEMA,
+  PlanReply,
+  SYSTEM_INSTRUCTIONS,
+} from "../agent/schema";
 
 const PROVIDER = "https://generativelanguage.googleapis.com/v1beta/models";
 export const MODEL_TIMEOUT_MS = 120_000;
 
-export type ModelOutcome =
-  | { ok: true; reply: PlanReply; model: string; tokens: number }
+export type ModelOutcome<T> =
+  | { ok: true; reply: T; model: string; tokens: number }
   | { ok: false; status: 502 | 503 | 504; message: string };
 
 type ProviderReply = {
@@ -14,10 +22,15 @@ type ProviderReply = {
 };
 
 /**
- * Sends the browser's body as the user message, unchanged, and the fixed instructions as the
+ * Sends the browser's body as the user message, unchanged, and fixed instructions as the
  * system message. The two are never joined into one string.
  */
-export async function planWithModel(userMessage: string): Promise<ModelOutcome> {
+async function callModel<T>(
+  userMessage: string,
+  instructions: string,
+  responseSchema: object,
+  parser: z.ZodType<T>,
+): Promise<ModelOutcome<T>> {
   const key = process.env.MODEL_API_KEY;
   const model = process.env.MODEL_ID;
   if (!key || !model) return { ok: false, status: 503, message: "Asking is not set up on this server yet." };
@@ -29,9 +42,9 @@ export async function planWithModel(userMessage: string): Promise<ModelOutcome> 
       // The key travels in a header, never in the URL.
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTIONS }] },
+        systemInstruction: { parts: [{ text: instructions }] },
         contents: [{ role: "user", parts: [{ text: userMessage }] }],
-        generationConfig: { responseMimeType: "application/json", responseSchema: PLAN_REPLY_SCHEMA },
+        generationConfig: { responseMimeType: "application/json", responseSchema },
       }),
       signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       cache: "no-store",
@@ -39,7 +52,7 @@ export async function planWithModel(userMessage: string): Promise<ModelOutcome> 
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     return timedOut
-      ? { ok: false, status: 504, message: "The model took longer than two minutes, so the question was stopped." }
+      ? { ok: false, status: 504, message: "The model took longer than two minutes, so the request was stopped." }
       : { ok: false, status: 502, message: "The model could not be reached." };
   }
 
@@ -67,10 +80,16 @@ export async function planWithModel(userMessage: string): Promise<ModelOutcome> 
   } catch {
     parsed = null;
   }
-  const reply = PlanReply.safeParse(parsed);
+  const reply = parser.safeParse(parsed);
   if (!reply.success) {
     console.error(`ask: model reply did not match the schema (finish: ${candidate?.finishReason ?? "none"})`);
-    return { ok: false, status: 502, message: "The model's reply did not match the expected shape, so nothing was run." };
+    return { ok: false, status: 502, message: "The model's reply did not match the expected shape, so nothing was used." };
   }
   return { ok: true, reply: reply.data, model, tokens: json?.usageMetadata?.totalTokenCount ?? 0 };
 }
+
+export const planWithModel = (userMessage: string) =>
+  callModel(userMessage, SYSTEM_INSTRUCTIONS, PLAN_REPLY_SCHEMA, PlanReply);
+
+export const meaningsWithModel = (userMessage: string) =>
+  callModel(userMessage, MEANINGS_INSTRUCTIONS, MEANINGS_REPLY_SCHEMA, MeaningsReply);

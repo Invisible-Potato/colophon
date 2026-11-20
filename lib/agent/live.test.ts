@@ -4,7 +4,8 @@ import { startNodeEngine } from "../../test/node-duckdb";
 import { createSqlClient, type DuckEngine } from "../duck/client";
 import { describeTable } from "../duck/load";
 import { planWithModel, type ModelOutcome } from "../server/model";
-import { buildPlanPayload, buildRepairPayload } from "./payload";
+import { buildPlanPayload, buildRepairPayload, type PayloadContext } from "./payload";
+import type { PlanReply } from "./schema";
 
 // Calls the real model, so it spends free-tier quota: about two requests a run.
 // It only runs through `npm run test:live`, which sets COLOPHON_LIVE, and never in CI.
@@ -19,7 +20,7 @@ function loadEnvFile() {
 }
 
 /** The free tier answers 503 when it is busy. Wait and try again, a few times. */
-async function plan(body: string): Promise<ModelOutcome> {
+async function plan(body: string): Promise<ModelOutcome<PlanReply>> {
   let outcome = await planWithModel(body);
   for (let attempt = 1; attempt <= 3 && !outcome.ok && outcome.status === 503; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 20_000));
@@ -31,6 +32,7 @@ async function plan(body: string): Promise<ModelOutcome> {
 let engine: DuckEngine;
 let columns: { name: string; type: string }[];
 let runGuarded: ReturnType<typeof createSqlClient>["runGuarded"];
+const prices = (): PayloadContext => ({ tables: [{ name: "prices", columns }], join: null, semantics: {} });
 
 describe.runIf(live)("the real model", () => {
   beforeAll(async () => {
@@ -44,7 +46,7 @@ describe.runIf(live)("the real model", () => {
 
   it("plans SQL that passes the guard and runs", async () => {
     const started = Date.now();
-    const outcome = await plan(buildPlanPayload("How many rows are there for each district?", "prices", columns));
+    const outcome = await plan(buildPlanPayload("How many rows are there for each district?", prices()));
     console.log(`[phase 3] live plan: ${Date.now() - started} ms, ${outcome.ok ? `${outcome.tokens} tokens` : outcome.message}`);
     if (!outcome.ok) throw new Error(outcome.message);
     const result = await runGuarded(outcome.reply.sql);
@@ -58,7 +60,7 @@ describe.runIf(live)("the real model", () => {
     if (failure.status !== "failed") throw new Error(`Expected an engine error, got ${failure.status}`);
 
     const started = Date.now();
-    const body = buildRepairPayload("How many rows are there for each district?", "prices", columns, {
+    const body = buildRepairPayload("How many rows are there for each district?", prices(), {
       sql: broken,
       error: failure.error,
       attempt: 1,

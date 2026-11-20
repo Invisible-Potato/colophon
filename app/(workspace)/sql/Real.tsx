@@ -153,21 +153,28 @@ function Console({ file }: { file: LoadedFile }) {
         <div className="flex flex-wrap items-start gap-24">
           <aside className={`split-side p-16 ${cardBox}`}>
             <h2 className="type-label px-4 pb-8 text-ink-muted">Tables you can query</h2>
-            <div className="type-mono-figure flex items-center gap-8 rounded-md bg-accent-wash-soft px-8 py-4">
-              <span aria-hidden="true" className="text-accent">
-                ▣
-              </span>
-              <span className="min-w-0 flex-1 break-words">{file.tableName}</span>
-              <span className="shrink-0 text-ink-muted">{file.columns.length} cols</span>
-            </div>
-            <ul className="mt-4 flex flex-col">
-              {file.columns.map((column) => (
-                <li key={column.name} className="type-mono-figure flex justify-between gap-8 py-4 pr-8 pl-24">
-                  <span className="min-w-0 break-words text-ink-muted">{column.name}</span>
-                  <span className="shrink-0 text-ink-faint">{column.type}</span>
-                </li>
-              ))}
-            </ul>
+            {[
+              { name: file.tableName, columns: file.columns },
+              ...(file.second?.status === "ready" ? [{ name: file.second.tableName, columns: file.second.columns }] : []),
+            ].map((table) => (
+              <div key={table.name} className="mb-8">
+                <div className="type-mono-figure flex items-center gap-8 rounded-md bg-accent-wash-soft px-8 py-4">
+                  <span aria-hidden="true" className="text-accent">
+                    ▣
+                  </span>
+                  <span className="min-w-0 flex-1 break-words">{table.name}</span>
+                  <span className="shrink-0 text-ink-muted">{table.columns.length} cols</span>
+                </div>
+                <ul className="mt-4 flex flex-col">
+                  {table.columns.map((column) => (
+                    <li key={column.name} className="type-mono-figure flex justify-between gap-8 py-4 pr-8 pl-24">
+                      <span className="min-w-0 break-words text-ink-muted">{column.name}</span>
+                      <span className="shrink-0 text-ink-faint">{column.type}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </aside>
 
           <div className="split-main flex flex-col gap-16">

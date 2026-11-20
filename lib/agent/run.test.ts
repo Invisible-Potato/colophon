@@ -4,11 +4,17 @@ import { askQuestion, type AgentDeps, type AskContext } from "./run";
 import type { AskResponse, PlanReply } from "./schema";
 
 const context: AskContext = {
-  table: "prices",
-  columns: [
-    { name: "district", type: "VARCHAR" },
-    { name: "price", type: "DOUBLE" },
+  tables: [
+    {
+      name: "prices",
+      columns: [
+        { name: "district", type: "VARCHAR" },
+        { name: "price", type: "DOUBLE" },
+      ],
+    },
   ],
+  join: null,
+  semantics: {},
   datasetHash: "0123456789abcdef",
   recipeId: "recipe-1",
   fixesApplied: 2,
@@ -162,6 +168,36 @@ describe("the agent loop", () => {
     const run = await askQuestion("Does rainfall explain it?", context, deps);
     expect(run.status).toBe("unanswerable");
     expect(runs).toEqual([]);
+  });
+
+  it("answers across two tables and says what the join leaves out", async () => {
+    const joined = 'SELECT p."district", avg(p."price") FROM "prices" p JOIN "people" o ON p."district" = o."province" GROUP BY 1';
+    const { deps, bodies } = scripted([answer(plan({ sql: joined, tables: ["prices", "people"] }))], [ok]);
+    const run = await askQuestion("Average price by district with population?", {
+      ...context,
+      tables: [...context.tables, { name: "people", columns: [{ name: "province", type: "VARCHAR" }] }],
+      join: { left_table: "prices", left_column: "district", right_table: "people", right_column: "province" },
+      joinStats: {
+        key: { left_table: "prices", left_column: "district", right_table: "people", right_column: "province" },
+        leftRows: 9,
+        leftUnmatched: 1,
+        rightRows: 5,
+        rightUnmatched: 2,
+      },
+    }, deps);
+    expect(run.status).toBe("answered");
+    expect(run.tablesUsed).toEqual(["prices", "people"]);
+    expect(run.steps.find(({ n }) => n === "4")?.detail).toContain("from prices joined with people");
+    expect(JSON.parse(bodies[0]).join).toMatchObject({ left_column: "district", right_column: "province" });
+    expect(run.checks.find(({ label }) => label === "The join leaves rows out")?.detail).toContain(
+      "1 of 9 rows in prices and 2 of 5 in people have no match",
+    );
+  });
+
+  it("flags an answer that uses a column whose meaning is unconfirmed", async () => {
+    const { deps } = scripted([answer(plan())], [ok]);
+    const run = await askQuestion("q", { ...context, unconfirmed: ["price", "unit"] }, deps);
+    expect(run.checks.find(({ label }) => label === "Unconfirmed column meaning")?.detail).toContain("Uses price,");
   });
 
   it("shows the server's refusal word for word", async () => {

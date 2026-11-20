@@ -1,9 +1,22 @@
+import type { JoinStats } from "../agent/checks";
+import {
+  loadMeanings,
+  meaningsRequest,
+  mergeSuggestions,
+  NO_MEANINGS,
+  postMeanings,
+  saveMeanings,
+  type ColumnMeaning,
+  type Meanings,
+} from "../agent/meanings";
+import type { JoinKey } from "../agent/schema";
 import { buildCleanViewSql, type SourceColumn } from "../clean/apply";
 import { detectDefects } from "../clean/detect";
 import { hashFile, loadRecipe, replayRecipe, saveFixes } from "../clean/recipe";
 import type { ColumnMeta, Fix } from "../types";
 import type { BrowserEngine } from "./browser";
 import { createSqlClient, type GuardedResult } from "./client";
+import { countJoin, proposeJoinKeys, type JoinProposal } from "./join";
 import {
   createTables,
   describeTable,
@@ -32,6 +45,22 @@ export type Cleaning = {
   error: string | null;
 };
 
+/** A second file, loaded as its own table and related to the first through a confirmed key. */
+export type SecondTable = {
+  status: "loading" | "ready" | "error";
+  fileName: string;
+  tableName: string;
+  rows: number | null;
+  columns: ColumnMeta[];
+  /** Column pairs that share values, best first, found in this tab. */
+  proposals: JoinProposal[];
+  /** The key the user confirmed, or null until they do. */
+  key: JoinKey | null;
+  stats: JoinStats | null;
+  busy: boolean;
+  error: string | null;
+};
+
 export type LoadedFile = {
   fileName: string;
   fileBytes: number;
@@ -43,6 +72,8 @@ export type LoadedFile = {
   loadMs: number;
   engineVersion: string;
   cleaning: Cleaning;
+  meanings: Meanings;
+  second: SecondTable | null;
 };
 
 export const LOAD_STAGES = [
@@ -72,12 +103,16 @@ type Current = {
   pendingUpdates: number;
 };
 
+type SecondCurrent = { file: File; path: string; format: FileFormat; table: string };
+
 const IDLE: DataSession = { status: "idle" };
 
 let session: DataSession = IDLE;
 let enginePromise: Promise<BrowserEngine> | null = null;
 let current: Current | null = null;
+let second: SecondCurrent | null = null;
 let loadNumber = 0;
+let secondNumber = 0;
 let updates: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 
@@ -109,6 +144,10 @@ function getEngine() {
         if (current.inView.some((fix) => fix.state === "applied")) {
           await engine.query(cleanViewSql(current, current.inView));
         }
+        if (second) {
+          await engine.registerFile(second.path, second.file);
+          await createTables(engine, second.table, second.path, second.format);
+        }
       }),
     )
     .catch((error) => {
@@ -118,10 +157,20 @@ function getEngine() {
   return enginePromise;
 }
 
+/** User and model SQL can read the cleaned first table and the second table's view, nothing else. */
 const client = (engine: BrowserEngine) =>
-  createSqlClient(engine, () => (current ? [current.table] : []));
+  createSqlClient(engine, () => [current?.table, second?.table].filter((name): name is string => Boolean(name)));
+
+async function clearSecond(engine: BrowserEngine) {
+  if (!second) return;
+  const previous = second;
+  second = null;
+  await dropTables(engine, previous.table, previous.format);
+  await engine.dropFile(previous.path);
+}
 
 async function clearCurrent(engine: BrowserEngine) {
+  await clearSecond(engine);
   if (!current) return;
   const previous = current;
   current = null;
@@ -203,6 +252,7 @@ export async function loadFile(file: File) {
 
     publish({ status: "loading", fileName: file.name, stage: 3 });
     const profile = await profileTable(engine, table);
+    const savedMeanings = loaded.datasetHash ? await loadMeanings(loaded.datasetHash) : null;
     if (isStale()) return;
 
     publish({
@@ -227,6 +277,10 @@ export async function loadFile(file: File) {
           updating: false,
           error,
         },
+        meanings: savedMeanings
+          ? { ...NO_MEANINGS, columns: savedMeanings, status: "ready" }
+          : { ...NO_MEANINGS, remembered: loaded.datasetHash !== null },
+        second: null,
       },
     });
   } catch (error) {
@@ -268,12 +322,16 @@ async function rebuildView(target: Current) {
     const saved = target.datasetHash
       ? await saveFixes(target.datasetHash, chosen)
       : { remembered: false, id: null };
+    // A fix can change which rows match the second table, so the join counts are taken again.
+    const key = session.status === "ready" ? session.file.second?.key : null;
+    const stats = key ? await countJoin(client(engine).runGuarded, key) : null;
     if (target.pendingUpdates > 0) return;
     patchFile(target, (file) => ({
       ...file,
       rows: profile.rows,
       columns: profile.columns,
       cleaning: { ...file.cleaning, remembered: saved.remembered, recipeId: saved.id, updating: false, error: null },
+      second: file.second && key ? { ...file.second, stats } : file.second,
     }));
   } catch (error) {
     if (target.pendingUpdates > 0) return;
@@ -301,6 +359,130 @@ export const setFixState = (id: string, state: Fix["state"]) =>
 
 export const undoAllFixes = () =>
   changeFixes((fixes) => fixes.map((fix) => ({ ...fix, state: "undone" })));
+
+function patchMeanings(target: Current, change: Partial<Meanings>) {
+  patchFile(target, (file) => ({ ...file, meanings: { ...file.meanings, ...change } }));
+}
+
+/** One request, names and types only, for a suggested meaning per column. */
+export async function suggestMeanings() {
+  const target = current;
+  if (!target || session.status !== "ready" || session.file.meanings.status === "asking") return;
+  const file = session.file;
+  const request = meaningsRequest({
+    name: file.tableName,
+    columns: file.columns.map(({ name, type }) => ({ name, type })),
+  });
+  patchMeanings(target, { status: "asking", error: null, sent: request.record });
+  const response = await postMeanings(request.body);
+  if (current !== target || session.status !== "ready") return;
+  if (!response.ok) {
+    patchMeanings(target, { status: "error", error: response.error });
+    return;
+  }
+  const columns = mergeSuggestions(
+    session.file.meanings.columns,
+    response.meanings,
+    session.file.columns.map(({ name }) => name),
+  );
+  const remembered = target.datasetHash ? await saveMeanings(target.datasetHash, columns) : false;
+  patchMeanings(target, { columns, status: "ready", remembered });
+}
+
+/** Confirms a meaning, or replaces it with the user's own words, which count as confirmed. */
+export async function setMeaning(column: string, meaning: ColumnMeaning) {
+  const target = current;
+  if (!target || session.status !== "ready") return;
+  const columns = { ...session.file.meanings.columns, [column]: { ...meaning, meaning: meaning.meaning.slice(0, 300) } };
+  patchMeanings(target, { columns, status: "ready" });
+  const remembered = target.datasetHash ? await saveMeanings(target.datasetHash, columns) : false;
+  patchMeanings(target, { remembered });
+}
+
+function patchSecond(target: Current, change: Partial<SecondTable> | null) {
+  patchFile(target, (file) => ({
+    ...file,
+    second: change === null ? null : ({ ...(file.second as SecondTable), ...change } as SecondTable),
+  }));
+}
+
+/** Loads a second file as its own table, then looks for columns it shares values with. */
+export async function loadSecondFile(file: File) {
+  const target = current;
+  if (!target || session.status !== "ready") return;
+  const number = ++secondNumber;
+  const isStale = () => number !== secondNumber || current !== target;
+  const start: SecondTable = {
+    status: "loading",
+    fileName: file.name,
+    tableName: "",
+    rows: null,
+    columns: [],
+    proposals: [],
+    key: null,
+    stats: null,
+    busy: false,
+    error: null,
+  };
+  patchFile(target, (loaded) => ({ ...loaded, second: start }));
+  const format = detectFormat(file.name);
+  if (!format) {
+    patchSecond(target, { status: "error", error: "This file type is not supported. Use CSV, TSV, JSON or Parquet." });
+    return;
+  }
+  try {
+    const engine = await getEngine();
+    await clearSecond(engine);
+    let table = tableNameFromFile(file.name);
+    if (table === target.table || table === rawTableName(target.table)) table = `${table}_2`;
+    const path = localFilePath(`second-${number}`, format);
+    await engine.registerFile(path, file);
+    second = { file, path, format, table };
+    await createTables(engine, table, path, format);
+    const profile = await profileTable(engine, table);
+    if (isStale()) return;
+    const proposals = await proposeJoinKeys(
+      client(engine).runGuarded,
+      { table: target.table, columns: (session.status === "ready" ? session.file.columns : []) },
+      { table, columns: profile.columns },
+    );
+    if (isStale()) return;
+    patchSecond(target, { status: "ready", tableName: table, rows: profile.rows, columns: profile.columns, proposals });
+  } catch (error) {
+    if (isStale()) return;
+    const engine = await enginePromise?.catch(() => null);
+    if (engine) await clearSecond(engine).catch(() => undefined);
+    patchSecond(target, { status: "error", error: errorText(error) });
+  }
+}
+
+export async function removeSecondFile() {
+  const target = current;
+  secondNumber += 1;
+  if (target) patchSecond(target, null);
+  const engine = await enginePromise?.catch(() => null);
+  if (engine) await clearSecond(engine).catch(() => undefined);
+}
+
+/** Confirms a proposed pair as the join key and counts what a join on it leaves out. */
+export async function chooseJoinKey(proposal: JoinProposal | null) {
+  const target = current;
+  if (!target || !second || session.status !== "ready" || !session.file.second) return;
+  if (!proposal) {
+    patchSecond(target, { key: null, stats: null });
+    return;
+  }
+  const key: JoinKey = {
+    left_table: target.table,
+    left_column: proposal.leftColumn,
+    right_table: second.table,
+    right_column: proposal.rightColumn,
+  };
+  patchSecond(target, { busy: true });
+  const stats = await countJoin(client(await getEngine()).runGuarded, key);
+  if (current !== target) return;
+  patchSecond(target, { key, stats, busy: false });
+}
 
 export type TimedResult = { outcome: GuardedResult; ms: number };
 

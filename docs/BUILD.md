@@ -32,7 +32,8 @@
 - **Phase 3: done.** The Analyst asks the model through `/api/ask`, behind a rate limit shared across server instances. The browser runs the SQL through the guard, repairs a failure at most twice, and keeps every step and every request in the record, which the Sent tab prints byte for byte. See §9.
 - **The SQL guard: built, tested and connected**, under Node (`lib/duck/guard.engine.test.ts`) and in a real browser (`e2e/engine.spec.ts`).
 - **Phase 4: done.** Each answer has a sentence written in the browser from the result, figures that open their rows, five checks plus open-defect warnings, a chart from the model's suggestion, *computed after N fixes*, and all five receipt tabs. See §12.
-- **Not real yet:** clarify choices and the second table (phase 5), Dashboard and Pivot (phase 6), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Phase 5: done.** Clarify options and the nearest answerable question re-ask, starter chips are built from the columns, column meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. See §9.
+- **Not real yet:** Dashboard and Pivot (phase 6), the evaluation (phases 7–9), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 **The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
@@ -129,9 +130,10 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ format.ts  limits.ts          display helpers · daily question cap
 │  ├─ sample/  sample-state.ts      labelled board content, replaced as each phase lands
 │  ├─ landing.ts  accuracy-sample.ts  example content for those two pages
-│  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · arrow · config
+│  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · join · arrow · config
+│  ├─ store.ts  this browser's IndexedDB: recipes and meanings, by file hash
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · byok
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · meanings · starters · byok
 │  ├─ ocr/      worker · deskew · table
 │  ├─ sync/     crypto · envelope · store
 │  ├─ sources/  wire.ts
@@ -271,7 +273,7 @@ export type Check = {
 };
 
 export type SentRecord = {
-  purpose: 'plan' | 'repair' | 'explain';
+  purpose: 'plan' | 'repair' | 'explain' | 'meanings';   // 'explain' is never sent: decision 6
   body: unknown;              // the literal object that was serialised
   bytes: number;              // Blob size of JSON.stringify(body)
   at: string;
@@ -600,6 +602,30 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 | The route refuses rows | Browser test: a body with `rows`, with `rows_included` not 0, with sample values in the schema, not JSON, or over 32 kB is refused before the limiter |
 | Server code stays on the server | `lib/structure.test.ts`: every file in `lib/server/` starts with `import "server-only"` |
 
+### As built in phase 5
+
+**The request now describes one or two tables** (`plan-v2`): `{purpose, question, tables: [{table, schema}], join, semantics, rows_included: 0}`. `join` is the confirmed key, `{left_table, left_column, right_table, right_column}`, or null. `semantics` holds **confirmed** meanings only. The schema stays strict: three tables, an extra field in a table or the key, or any `rows` is refused.
+
+**Meanings** (owner's choice, 2026-11-21: suggested by the model from names only). A *Suggest meanings* button on Dataset sends one `meanings` request, `{purpose, tables: [one table], rows_included: 0}`, with its own instructions (`meanings-v1`) and reply schema. It counts against the same rate limit. It is a button rather than automatic, so loading a file never spends quota. Each suggestion can be confirmed, or edited, which confirms it. Meanings are kept in IndexedDB (database version 2, store `meanings`) by `datasetHash`, validated when read, and a new suggestion never overwrites a confirmed one. The exact request is viewable under *See what was sent*. An answer whose SQL uses a column with an unconfirmed suggestion gets a caveat; before any suggestion exists, nothing is flagged.
+
+**Starter chips** (owner's choice: templates). Five, built in the browser from the column names: three meant to be answered, one meant to make the agent ask (*Which district is the biggest?*), and one meant to be refused, naming something the table does not record. Text columns that look like ids or dates are not used as groupings. The page says these are intentions, and what the model does with them is the test.
+
+**Clarify and unanswerable are actionable.** A clarify option asks again with the reading added: *Which district is the biggest? I mean: By number of rows.* The nearest answerable question is a chip that asks it.
+
+**A second table** (owner's choice: value overlap in the browser). It loads as its own view; cleaning applies to the first table only. Every same-kind pair of columns (text, integer, date; up to 60 pairs) is compared on distinct values through the guard, and the best pair by share of matches is proposed, with *Choose another* for the next. Nothing is sent. Confirming counts, on each side, the rows that have no match, and those counts are taken again whenever a fix changes the first table. An answer whose SQL names both tables reports them as a check: *the join leaves rows out*. The answer card says which tables it read. SQL Lab lists and can query both views, never either raw table.
+
+### Phase 5 proof
+
+| Claim | Evidence |
+|---|---|
+| All three outcomes reachable from the chips | `e2e/phase5.spec.ts` with a scripted model: the clarify chip, then an option, which is answered; the unanswerable chip, then its nearest question, which is answered |
+| A two-table question answers | Same file: a second CSV loads, `district = province` is proposed from the values (3 of 5 match), confirmed, and a joined question answers with the join caveat |
+| No row value in any request | `lib/agent/payload.test.ts` now also covers two tables with a key, semantics and the meanings request |
+| Meanings are remembered and only confirmed ones sent | Browser test: suggest, confirm one, edit one, reload, reopen, and the next request's `semantics` holds exactly those two |
+| The key proposal is right | `lib/duck/join.engine.test.ts` on real DuckDB: the pair is found though the names differ, and the unmatched counts are exact |
+
+**Not verified with the real model:** whether `gemini-4-hydrogen` actually asks on the clarify starter and refuses the unanswerable one. That is a measurement for the gold set (phase 7), not something the page can promise.
+
 ---
 
 ## 10. SQL guardrails — built, with engine-specific findings
@@ -657,7 +683,7 @@ export function buildPlanPayload(q: string, schema: ColumnMeta[], semantics: Sem
 }
 ```
 
-**As built**, the body also carries `purpose` (`plan` or `repair`) and `table`, and it is serialised once with indentation, so the Sent tab can show the literal string. Two leaks the sketch above misses are closed:
+**As built**, the body is `{purpose, question, tables: [{table, schema}], join, semantics, rows_included: 0}` (§9, phase 5), serialised once with indentation, so the Sent tab can show the literal string. Two leaks the sketch above misses are closed:
 
 - **A type can carry values.** DuckDB writes a Parquet enum as `ENUM('KG', 'kg')`, so such a column is sent as `ENUM`.
 - **An engine error can quote data,** as in `Could not convert string 'Manila' to INT32`. Before a repair is sent, every quoted string and every number in the error that the failed SQL does not already contain is replaced with `…`.
@@ -1095,7 +1121,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 2 | Cleaning engine: detectors, view builder, undo, recipe | **DONE.** A defect is detected, fixed, undone, and the recipe replays on reload |
 | 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | **DONE.** A failed query repairs itself, both steps stay in the record, and the limiter holds across two local instances |
 | 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, *computed after N fixes* | **DONE.** The payload-leak and phrase tests both pass in CI |
-| 5 | Clarify and unanswerable paths, meanings strip, second table + join key | All three outcomes reachable from the chips; a two-table question answers |
+| 5 | Clarify and unanswerable paths, meanings strip, second table + join key | **DONE.** All three outcomes reachable from the chips; a two-table question answers |
 | 6 | Dashboard and Pivot Tables | Both render from the loaded file's columns alone, and a pivot cell opens its rows |
 | 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | 40+ questions with reference SQL, split recorded |
 | 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one |
@@ -1107,7 +1133,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Phase 5 is next**: the clarify and unanswerable paths, the meanings strip, and a second table with a join key.
+**Phase 6 is next**: Dashboard and Pivot Tables, built from the loaded file's columns alone.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 

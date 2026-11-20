@@ -9,6 +9,8 @@ import { tally } from "@/lib/agent/checks";
 import { valuesInBody } from "@/lib/agent/payload";
 import type { AgentRun } from "@/lib/agent/run";
 import { SYSTEM_INSTRUCTIONS } from "@/lib/agent/schema";
+import { withReading } from "@/lib/agent/starters";
+import { Chip } from "@/components/ui/Chip";
 import { formatBytes, formatCount, formatDuration } from "@/lib/format";
 import { statusGlyph } from "@/lib/status";
 import type { Check } from "@/lib/types";
@@ -67,6 +69,9 @@ function Answer({ run, onPickRow }: { run: AgentRun; onPickRow: (row: number) =>
           )}
         </p>
         <p className={compactMuted}>{run.answer.detail}</p>
+        <p className="type-mono-figure text-ink-muted">
+          Source: {run.tablesUsed.join(run.tablesUsed.length > 1 ? " joined with " : ", ")}
+        </p>
         <p className="type-mono-figure text-ink-faint tabular-nums">
           {formatDuration(run.ms)} · {formatCount(run.tokens)} tokens · free tier{run.model ? ` · ${run.model}` : ""}
         </p>
@@ -86,7 +91,7 @@ function Answer({ run, onPickRow }: { run: AgentRun; onPickRow: (row: number) =>
   );
 }
 
-function Stopped({ run }: { run: AgentRun }) {
+function Stopped({ run, onAsk }: { run: AgentRun; onAsk?: (question: string) => void }) {
   if (run.status === "running") {
     return (
       <p role="status" className={compactMuted}>
@@ -98,14 +103,17 @@ function Stopped({ run }: { run: AgentRun }) {
     return (
       <div className="flex flex-col gap-8">
         <p className="type-display-answer max-w-measure-prose">{run.reply.clarify.question}</p>
-        <ul className="flex flex-wrap gap-8">
+        <div className="flex flex-wrap gap-8">
           {run.reply.clarify.options.map((option) => (
-            <li key={option} className="type-body-compact rounded-pill border border-rule-strong px-12 py-4 text-ink">
+            <Chip key={option} onClick={onAsk ? () => onAsk(withReading(run.question, option)) : undefined} aria-disabled={!onAsk}>
               {option}
-            </li>
+            </Chip>
           ))}
-        </ul>
-        <p className={smallText}>Nothing was run. Ask again with the reading you mean.</p>
+        </div>
+        <p className={smallText}>
+          Nothing was run. Choosing a reading asks again with it added to the question, so the next request says
+          which one you meant.
+        </p>
       </div>
     );
   }
@@ -115,7 +123,12 @@ function Stopped({ run }: { run: AgentRun }) {
         <p className="type-display-answer max-w-measure-prose">
           This table cannot answer that. Missing: {run.reply.unanswerable.missing}
         </p>
-        <p className={compactMuted}>Nearest it can answer: {run.reply.unanswerable.nearest}</p>
+        <div className="flex flex-wrap items-center gap-8">
+          <span className={smallText}>Nearest it can answer:</span>
+          <Chip onClick={onAsk ? () => onAsk(run.reply?.unanswerable?.nearest ?? "") : undefined} aria-disabled={!onAsk}>
+            {run.reply.unanswerable.nearest}
+          </Chip>
+        </div>
         <p className={smallText}>No SQL was written and nothing was run.</p>
       </div>
     );
@@ -231,7 +244,7 @@ function ChecksLabel({ checks }: { checks: readonly Check[] }) {
   );
 }
 
-export function RunCard({ run }: { run: AgentRun }) {
+export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: string) => void }) {
   const id = useId();
   const answered = run.status === "answered";
   const sentBytes = run.sent.reduce((sum, record) => sum + record.bytes, 0);
@@ -262,7 +275,9 @@ export function RunCard({ run }: { run: AgentRun }) {
 
       {run.steps.length > 0 && <AgentTimeline steps={run.steps} />}
 
-      <div className={indented}>{answered ? <Answer run={run} onPickRow={pickRow} /> : <Stopped run={run} />}</div>
+      <div className={indented}>
+        {answered ? <Answer run={run} onPickRow={pickRow} /> : <Stopped run={run} onAsk={onAsk} />}
+      </div>
 
       {run.status !== "running" && (
         <>

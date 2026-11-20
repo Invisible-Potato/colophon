@@ -1,9 +1,6 @@
-import { openDB, type IDBPDatabase } from "idb";
 import { z } from "zod";
+import { openStore, RECIPES as STORE } from "../store";
 import type { CleaningRecipe, Fix } from "../types";
-
-const DATABASE = "colophon";
-const STORE = "recipes";
 
 const recipeSchema = z.object({
   id: z.string().min(1),
@@ -32,16 +29,7 @@ const recipeSchema = z.object({
   ),
 });
 
-let database: Promise<IDBPDatabase> | null = null;
-
-function openRecipes() {
-  database ??= openDB(DATABASE, 1, {
-    upgrade(db) {
-      db.createObjectStore(STORE, { keyPath: "datasetHash" });
-    },
-  });
-  return database;
-}
+const openRecipes = openStore;
 
 /** sha-256 of the file's bytes, first 16 hex characters. */
 export async function hashFile(file: Blob) {

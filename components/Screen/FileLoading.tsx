@@ -5,9 +5,20 @@ import { Button } from "@/components/ui/Button";
 import { ACCEPTED_FILE_TYPES } from "@/lib/duck/load";
 import { loadFile } from "@/lib/duck/session";
 
-type FilePickerProps = Pick<ComponentProps<typeof Button>, "variant" | "size"> & { children: ReactNode };
+type FilePickerProps = Pick<ComponentProps<typeof Button>, "variant" | "size"> & {
+  children: ReactNode;
+  /** What happens to the chosen file. By default it replaces the loaded dataset. */
+  onFile?: (file: File) => void;
+  label?: string;
+};
 
-export function FilePicker({ variant = "primary", size, children }: FilePickerProps) {
+export function FilePicker({
+  variant = "primary",
+  size,
+  children,
+  onFile = (file) => void loadFile(file),
+  label = "Choose a data file",
+}: FilePickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -18,13 +29,13 @@ export function FilePicker({ variant = "primary", size, children }: FilePickerPr
         ref={inputRef}
         type="file"
         accept={ACCEPTED_FILE_TYPES}
-        aria-label="Choose a data file"
+        aria-label={label}
         tabIndex={-1}
         className="sr-only"
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void loadFile(file);
+          if (file) onFile(file);
         }}
       />
     </>

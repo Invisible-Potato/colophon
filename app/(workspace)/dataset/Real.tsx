@@ -10,6 +10,8 @@ import { describeFix } from "@/lib/clean/detect";
 import { LOAD_STAGES, setFixState, undoAllFixes, type LoadedFile } from "@/lib/duck/session";
 import { formatBytes, formatCount, formatDuration, formatPercent } from "@/lib/format";
 import type { ColumnMeta } from "@/lib/types";
+import { JoinStrip } from "./Join";
+import { MeaningStrip } from "./Meanings";
 
 const notAvailable = "not available";
 
@@ -119,6 +121,10 @@ function Ready({ file }: { file: LoadedFile }) {
 
       <Cleaning file={file} />
 
+      <MeaningStrip file={file} />
+
+      <JoinStrip file={file} />
+
       <Rail label="PROFILE">
         <h2 className="type-label mb-16">Types, gaps and a sample</h2>
         <Table label="Column profile" columns={profileColumns} rows={file.columns} rowKey={(row) => row.name} />
@@ -138,7 +144,7 @@ function Ready({ file }: { file: LoadedFile }) {
               Read in this tab by DuckDB {file.engineVersion}. Query it as{" "}
               <span className="type-mono-figure text-ink">{file.tableName}</span>.
             </GlyphLine>
-            <p className={`mt-4 ${smallText}`}>Column meanings connect to real data in a later phase.</p>
+            <p className={`mt-4 ${smallText}`}>Ask about it on the Analyst page, or query it yourself.</p>
           </div>
           <ButtonLink href="/sql" size="lg">
             Open SQL Lab

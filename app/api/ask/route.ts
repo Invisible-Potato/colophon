@@ -1,9 +1,16 @@
 import { byteLength } from "@/lib/agent/payload";
-import { AskRequest, MAX_REQUEST_BYTES, PROMPT_VERSION, type AskResponse } from "@/lib/agent/schema";
-import { planWithModel } from "@/lib/server/model";
+import {
+  AskRequest,
+  MAX_REQUEST_BYTES,
+  MEANINGS_PROMPT_VERSION,
+  PROMPT_VERSION,
+  type AskResponse,
+  type MeaningsResponse,
+} from "@/lib/agent/schema";
+import { meaningsWithModel, planWithModel } from "@/lib/server/model";
 import { takeRequest } from "@/lib/server/ratelimit";
 
-const reply = (body: AskResponse, status = 200) =>
+const reply = (body: AskResponse | MeaningsResponse, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 const refuse = (error: string, status: number) => reply({ ok: false, error }, status);
@@ -27,22 +34,38 @@ export async function POST(request: Request) {
     return refuse("That request is not valid JSON.", 400);
   }
   // Strict shapes: a body with a "rows" key, or any field not listed, is refused outright.
-  if (!AskRequest.safeParse(json).success) return refuse("That request does not have the expected shape.", 400);
+  const parsed = AskRequest.safeParse(json);
+  if (!parsed.success) return refuse("That request does not have the expected shape.", 400);
 
   const limit = await takeRequest(request);
   if (!limit.ok) return refuse(limit.message, limit.status);
 
   const started = performance.now();
-  // The text the browser sent is forwarded as it is, so the Sent tab shows the real bytes.
+  const elapsed = () => Math.round(performance.now() - started);
+
+  // The text the browser sent is forwarded as it is, so the Sent records show the real bytes.
+  if (parsed.data.purpose === "meanings") {
+    const outcome = await meaningsWithModel(text);
+    if (!outcome.ok) return refuse(outcome.message, outcome.status);
+    return reply({
+      ok: true,
+      meanings: outcome.reply.meanings,
+      model: outcome.model,
+      tokens: outcome.tokens,
+      ms: elapsed(),
+      promptVersion: MEANINGS_PROMPT_VERSION,
+      remaining: limit.remaining,
+    });
+  }
+
   const outcome = await planWithModel(text);
   if (!outcome.ok) return refuse(outcome.message, outcome.status);
-
   return reply({
     ok: true,
     reply: outcome.reply,
     model: outcome.model,
     tokens: outcome.tokens,
-    ms: Math.round(performance.now() - started),
+    ms: elapsed(),
     promptVersion: PROMPT_VERSION,
     remaining: limit.remaining,
   });

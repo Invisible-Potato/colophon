@@ -2,6 +2,16 @@ import { describeFix } from "../clean/detect";
 import { formatCount } from "../format";
 import type { Check, ColumnMeta, Fix, ResultTable } from "../types";
 import { columnKind } from "./result-shape";
+import type { JoinKey } from "./schema";
+
+/** Counted in the browser when a join key is confirmed, so an answer can say what a join drops. */
+export type JoinStats = {
+  key: JoinKey;
+  leftRows: number;
+  leftUnmatched: number;
+  rightRows: number;
+  rightUnmatched: number;
+};
 
 export type CheckContext = {
   question: string;
@@ -9,6 +19,9 @@ export type CheckContext = {
   /** The table's profile. Used here, in the browser, and never sent anywhere. */
   profile: readonly ColumnMeta[];
   fixes: readonly Fix[];
+  /** Columns whose suggested meaning has not been confirmed. */
+  unconfirmed?: readonly string[];
+  joinStats?: JoinStats | null;
 };
 
 const COMPARISON = /\b(which|compare|comparison|versus|vs\.?|most|least|highest|lowest|top|bottom|rank|biggest|smallest|largest|fastest|slowest|each|per|by)\b/i;
@@ -95,9 +108,36 @@ function comparisonHasRows(result: ResultTable, question: string): Omit<Check, "
     : { kind: "good", label: "Several rows to compare", detail: plural(result.rows.length, "row", "rows") };
 }
 
-const mentions = (sql: string, column: string) =>
-  sql.toLowerCase().includes(`"${column.toLowerCase().replaceAll('"', '""')}"`) ||
-  new RegExp(`(^|[^\\w"])${column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w"])`, "i").test(sql);
+/** Whether SQL names a column or table, quoted or bare. */
+export const mentions = (sql: string, name: string) =>
+  sql.toLowerCase().includes(`"${name.toLowerCase().replaceAll('"', '""')}"`) ||
+  new RegExp(`(^|[^\\w"])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w"])`, "i").test(sql);
+
+/** "Any answer joining these two will say how many rows it dropped" (the Dataset board). */
+function joinDrops({ sql, joinStats }: CheckContext): Omit<Check, "ms"> | null {
+  if (!joinStats) return null;
+  const { key, leftRows, leftUnmatched, rightRows, rightUnmatched } = joinStats;
+  if (!mentions(sql, key.left_table) || !mentions(sql, key.right_table)) return null;
+  const on = `${key.left_table}.${key.left_column} = ${key.right_table}.${key.right_column}`;
+  if (leftUnmatched === 0 && rightUnmatched === 0) {
+    return { kind: "good", label: "Every row matches across the join", detail: `Joined on ${on}` };
+  }
+  return {
+    kind: "warning",
+    label: "The join leaves rows out",
+    detail: `On ${on}, ${formatCount(leftUnmatched)} of ${formatCount(leftRows)} rows in ${key.left_table} and ${formatCount(rightUnmatched)} of ${formatCount(rightRows)} in ${key.right_table} have no match, so an inner join drops them`,
+  };
+}
+
+function unconfirmedMeanings({ sql, unconfirmed = [] }: CheckContext): Omit<Check, "ms"> | null {
+  const used = unconfirmed.filter((column) => mentions(sql, column));
+  if (used.length === 0) return null;
+  return {
+    kind: "warning",
+    label: "Unconfirmed column meaning",
+    detail: `Uses ${used.join(", ")}, whose meaning has not been confirmed on the Dataset page`,
+  };
+}
 
 /** An unfixed defect in a column the query reads is a caveat on the answer, not a footnote. */
 function openDefects({ sql, fixes }: CheckContext): Omit<Check, "ms">[] {
@@ -119,6 +159,8 @@ export function runChecks(result: ResultTable, context: CheckContext): Check[] {
     timed(() => datesInRange(result, context.profile)),
     timed(() => plausibleGroups(result, context.profile)),
     timed(() => comparisonHasRows(result, context.question)),
+    timed(() => joinDrops(context)),
+    timed(() => unconfirmedMeanings(context)),
   ].filter((check): check is Check => check !== null);
   const started = performance.now();
   const defects = openDefects(context).map((check) => ({ ...check, ms: Math.round(performance.now() - started) }));

@@ -4,14 +4,23 @@ import { startNodeEngine } from "../../test/node-duckdb";
 import type { DuckEngine } from "../duck/client";
 import { describeTable } from "../duck/load";
 import type { ColumnMeta } from "../types";
-import { buildPlanPayload, buildRepairPayload, payloadType, redactEngineError } from "./payload";
+import {
+  buildMeaningsPayload,
+  buildPlanPayload,
+  buildRepairPayload,
+  payloadType,
+  redactEngineError,
+  type PayloadContext,
+} from "./payload";
 import { AskRequest } from "./schema";
 
 // Rule 3, the project's central claim: no row value ever enters a model request.
 const csv = readFileSync("test/fixtures/dirty-prices.csv", "utf8");
+const people = readFileSync("test/fixtures/district-population.csv", "utf8");
 
 let engine: DuckEngine;
 let columns: { name: string; type: string }[];
+let peopleColumns: { name: string; type: string }[];
 let values: string[];
 
 /** Every distinct cell in the file, as text, not a sample. */
@@ -38,20 +47,45 @@ async function engineError(sql: string) {
   throw new Error(`Expected this SQL to fail: ${sql}`);
 }
 
+const one = (name: string, cols: readonly { name: string; type: string }[]): PayloadContext => ({
+  tables: [{ name, columns: cols }],
+  join: null,
+  semantics: {},
+});
+
 beforeAll(async () => {
-  engine = await startNodeEngine({ "dirty.csv": csv }, [
+  engine = await startNodeEngine({ "dirty.csv": csv, "people.csv": people }, [
     "CREATE TABLE prices AS SELECT * FROM read_csv('dirty.csv')",
     "CREATE TABLE enums AS SELECT CAST(unit AS ENUM('KG', 'kg', 'Kg')) AS unit FROM prices",
+    "CREATE TABLE people AS SELECT * FROM read_csv('people.csv')",
   ]);
   columns = await describeTable(engine, "prices");
-  values = await distinctValues("prices", columns.map(({ name }) => name));
+  peopleColumns = await describeTable(engine, "people");
+  values = [
+    ...(await distinctValues("prices", columns.map(({ name }) => name))),
+    ...(await distinctValues("people", peopleColumns.map(({ name }) => name))),
+  ];
 }, 60_000);
 
 describe("the plan payload", () => {
   it("never includes a row value", () => {
-    const json = buildPlanPayload("which district rose fastest?", "prices", columns);
+    const json = buildPlanPayload("which district rose fastest?", one("prices", columns));
     expect(values.length).toBeGreaterThan(20);
     expectNoValue(json);
+  });
+
+  it("never includes a row value with two tables and a join key", () => {
+    const json = buildPlanPayload("price per person by district?", {
+      tables: [
+        { name: "prices", columns },
+        { name: "people", columns: peopleColumns },
+      ],
+      join: { left_table: "prices", left_column: "district", right_table: "people", right_column: "province" },
+      semantics: { price: "Retail price per kilo" },
+    });
+    expectNoValue(json);
+    const body = AskRequest.parse(JSON.parse(json));
+    expect(body.purpose === "plan" && body.tables.map(({ table }) => table)).toEqual(["prices", "people"]);
   });
 
   it("does not read the sample values the profile carries", () => {
@@ -62,16 +96,16 @@ describe("the plan payload", () => {
       distinct: 1,
       sample: "Davao",
     }));
-    expect(buildPlanPayload("which unit?", "prices", profiled)).not.toContain("Davao");
+    expect(buildPlanPayload("which unit?", one("prices", profiled))).not.toContain("Davao");
   });
 
   it("sends names, types and the question, and declares zero rows", () => {
-    const body = JSON.parse(buildPlanPayload("  Average price by unit  ", "prices", columns));
+    const body = JSON.parse(buildPlanPayload("  Average price by unit  ", one("prices", columns)));
     expect(body).toEqual({
       purpose: "plan",
       question: "Average price by unit",
-      table: "prices",
-      schema: columns.map(({ name, type }) => ({ column: name, type })),
+      tables: [{ table: "prices", schema: columns.map(({ name, type }) => ({ column: name, type })) }],
+      join: null,
       semantics: {},
       rows_included: 0,
     });
@@ -81,10 +115,23 @@ describe("the plan payload", () => {
   it("keeps the values out of an ENUM type", async () => {
     const enumColumns = await describeTable(engine, "enums");
     expect(enumColumns[0].type).toContain("'KG'");
-    const json = buildPlanPayload("units?", "enums", enumColumns);
+    const json = buildPlanPayload("units?", one("enums", enumColumns));
     expect(json).toContain('"type": "ENUM"');
     expect(json).not.toContain("KG");
     expect(payloadType("DECIMAL(18,3)")).toBe("DECIMAL(18,3)");
+  });
+});
+
+describe("the meanings payload", () => {
+  it("sends one table's names and types and nothing else", () => {
+    const json = buildMeaningsPayload({ name: "prices", columns });
+    expectNoValue(json);
+    expect(JSON.parse(json)).toEqual({
+      purpose: "meanings",
+      tables: [{ table: "prices", schema: columns.map(({ name, type }) => ({ column: name, type })) }],
+      rows_included: 0,
+    });
+    expect(AskRequest.safeParse(JSON.parse(json)).success).toBe(true);
   });
 });
 
@@ -95,9 +142,10 @@ describe("the repair payload", () => {
     'SELECT CAST("price_dt" AS DATE) FROM prices',
     'SELECT CAST("stock" AS UTINYINT) FROM prices',
     "SELECT \"region_name\" FROM prices",
+    'SELECT * FROM prices JOIN people ON CAST(prices."district" AS INTEGER) = people."population"',
   ])("never includes a row value, even from the engine error of: %s", async (sql) => {
     const error = await engineError(sql);
-    const json = buildRepairPayload("which district rose fastest?", "prices", columns, { sql, error, attempt: 1 });
+    const json = buildRepairPayload("which district rose fastest?", one("prices", columns), { sql, error, attempt: 1 });
     expectNoValue(json);
     const body = AskRequest.parse(JSON.parse(json));
     expect(body.purpose).toBe("repair");
@@ -117,21 +165,31 @@ describe("the repair payload", () => {
 });
 
 describe("what the route accepts", () => {
-  const valid = () => JSON.parse(buildPlanPayload("q", "prices", columns));
+  const valid = () => JSON.parse(buildPlanPayload("q", one("prices", columns)));
 
   it("refuses a body that carries rows", () => {
     expect(AskRequest.safeParse({ ...valid(), rows: [["Manila", 48.2]] }).success).toBe(false);
     expect(AskRequest.safeParse({ ...valid(), rows_included: 5 }).success).toBe(false);
   });
 
-  it("refuses unknown purposes and empty questions", () => {
+  it("refuses unknown purposes, empty questions and three tables", () => {
     expect(AskRequest.safeParse({ ...valid(), purpose: "explain" }).success).toBe(false);
     expect(AskRequest.safeParse({ ...valid(), question: "   " }).success).toBe(false);
+    const body = valid();
+    expect(AskRequest.safeParse({ ...body, tables: [...body.tables, ...body.tables, ...body.tables] }).success).toBe(false);
   });
 
-  it("refuses extra fields inside the schema", () => {
+  it("refuses extra fields inside the schema or the join", () => {
     const body = valid();
-    body.schema[0].sample = "Manila";
+    body.tables[0].schema[0].sample = "Manila";
     expect(AskRequest.safeParse(body).success).toBe(false);
+    const join = { left_table: "a", left_column: "b", right_table: "c", right_column: "d", values: ["Manila"] };
+    expect(AskRequest.safeParse({ ...valid(), join }).success).toBe(false);
+  });
+
+  it("refuses a meanings request with a question or rows", () => {
+    const meanings = JSON.parse(buildMeaningsPayload({ name: "prices", columns }));
+    expect(AskRequest.safeParse({ ...meanings, question: "q" }).success).toBe(false);
+    expect(AskRequest.safeParse({ ...meanings, rows: [] }).success).toBe(false);
   });
 });

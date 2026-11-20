@@ -1,7 +1,15 @@
-import type { AskRequest } from "./schema";
+import type { AskRequest, JoinKey } from "./schema";
 
 export type SchemaSource = { name: string; type: string };
 export type Semantics = Record<string, string>;
+export type TableSource = { name: string; columns: readonly SchemaSource[] };
+
+/** Everything a request may describe. Names, types, a key and meanings: never a row value. */
+export type PayloadContext = {
+  tables: readonly TableSource[];
+  join: JoinKey | null;
+  semantics: Semantics;
+};
 
 /** A type string can carry values, as in ENUM('KG', 'kg'), so only its name is sent. */
 export function payloadType(type: string) {
@@ -13,12 +21,18 @@ export function payloadType(type: string) {
  * Takes only names and types. `ColumnMeta` also carries sample values for the profile, and
  * this function must never read them: the type of `columns` is narrowed to stop that.
  */
-function common(question: string, table: string, columns: readonly SchemaSource[], semantics: Semantics) {
+const describeTables = (tables: readonly TableSource[]) =>
+  tables.map(({ name, columns }) => ({
+    table: name,
+    schema: columns.map((column) => ({ column: column.name, type: payloadType(column.type) })),
+  }));
+
+function common(question: string, context: PayloadContext) {
   return {
     question: question.trim(),
-    table,
-    schema: columns.map(({ name, type }) => ({ column: name, type: payloadType(type) })),
-    semantics,
+    tables: describeTables(context.tables),
+    join: context.join,
+    semantics: context.semantics,
     rows_included: 0 as const,
   };
 }
@@ -26,30 +40,28 @@ function common(question: string, table: string, columns: readonly SchemaSource[
 /** Serialised once. This exact string is sent, stored and shown in the Sent tab. */
 const serialise = (body: AskRequest) => JSON.stringify(body, null, 2);
 
-export function buildPlanPayload(
-  question: string,
-  table: string,
-  columns: readonly SchemaSource[],
-  semantics: Semantics = {},
-) {
-  return serialise({ purpose: "plan", ...common(question, table, columns, semantics) });
+export function buildPlanPayload(question: string, context: PayloadContext) {
+  return serialise({ purpose: "plan", ...common(question, context) });
 }
 
 export function buildRepairPayload(
   question: string,
-  table: string,
-  columns: readonly SchemaSource[],
+  context: PayloadContext,
   failure: { sql: string; error: string; attempt: number },
-  semantics: Semantics = {},
 ) {
-  const names = [table, ...columns.map(({ name }) => name)];
+  const names = context.tables.flatMap(({ name, columns }) => [name, ...columns.map((column) => column.name)]);
   return serialise({
     purpose: "repair",
-    ...common(question, table, columns, semantics),
+    ...common(question, context),
     attempt: failure.attempt,
     failed_sql: failure.sql,
     engine_error: redactEngineError(failure.error, failure.sql, names),
   });
+}
+
+/** Asks for a suggested meaning per column, from names and types alone. */
+export function buildMeaningsPayload(table: TableSource) {
+  return serialise({ purpose: "meanings", tables: describeTables([table]), rows_included: 0 });
 }
 
 /**
@@ -72,8 +84,9 @@ export function redactEngineError(message: string, sql: string, names: readonly 
 export const byteLength = (text: string) => new TextEncoder().encode(text).byteLength;
 
 /**
- * Values from a result that appear in a sent body, outside the question the user typed.
- * Should never find anything; if it does, the Sent tab shows it as a bug (BUILD.md §11).
+ * Values from a result that appear in a sent body, outside the question the user typed and
+ * the names it describes. Should never find anything; if it does, the Sent tab shows it as a
+ * bug (BUILD.md §11).
  */
 export function valuesInBody(body: string, values: Iterable<unknown>) {
   let parsed: Record<string, unknown>;
@@ -82,13 +95,17 @@ export function valuesInBody(body: string, values: Iterable<unknown>) {
   } catch {
     return [];
   }
+  const tables = Array.isArray(parsed.tables) ? (parsed.tables as { table?: unknown; schema?: unknown }[]) : [];
+  const names = new Set(
+    tables.flatMap(({ table, schema }) => [
+      String(table ?? ""),
+      ...(Array.isArray(schema) ? schema.map((column) => String((column as { column?: unknown }).column ?? "")) : []),
+    ]),
+  );
   // The question is the user's own words, so a value they typed is not a leak.
-  const rest = Object.fromEntries(Object.entries(parsed).filter(([key]) => key !== "question" && key !== "schema" && key !== "table"));
-  const { schema, table } = parsed;
-  const names = new Set([
-    String(table ?? ""),
-    ...(Array.isArray(schema) ? schema.map((column) => String((column as { column?: unknown }).column ?? "")) : []),
-  ]);
+  const rest = Object.fromEntries(
+    Object.entries(parsed).filter(([key]) => !["question", "tables", "join", "semantics"].includes(key)),
+  );
   const text = JSON.stringify(rest);
   const found = new Set<string>();
   for (const value of values) {

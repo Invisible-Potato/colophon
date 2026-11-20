@@ -5,8 +5,8 @@ import { formatCount } from "../format";
 import type { AgentStep, Analysis, Check, ColumnMeta, Fix, ResultTable, SentRecord, VegaLiteSpec } from "../types";
 import { toAnalysis } from "./analysis";
 import { writeAnswer, type WrittenAnswer } from "./answer";
-import { runChecks, tally, worstKind } from "./checks";
-import { buildPlanPayload, buildRepairPayload, byteLength, type SchemaSource } from "./payload";
+import { mentions, runChecks, tally, worstKind, type JoinStats } from "./checks";
+import { buildPlanPayload, buildRepairPayload, byteLength, type PayloadContext } from "./payload";
 import { MAX_REPAIRS, type AskResponse, type PlanReply } from "./schema";
 
 export type TimelineStep = AgentStep & {
@@ -20,7 +20,10 @@ export type Attempt = { sql: string; status: GuardedResult["status"]; error: str
 export type AgentRun = {
   id: string;
   question: string;
+  /** The first table, which the cleaning and the meanings belong to. */
   table: string;
+  /** The tables the answer read: one, or two when it joined them. */
+  tablesUsed: string[];
   status: "running" | "answered" | "clarify" | "unanswerable" | "failed";
   steps: TimelineStep[];
   /** Every request, in order, as the exact text that left this tab. */
@@ -47,13 +50,12 @@ export type AgentRun = {
   at: string;
 };
 
-export type AskContext = {
-  table: string;
-  /** Names and types: all the payload builder is given. */
-  columns: readonly SchemaSource[];
-  /** The profile and the fixes, for the checks. They stay in this tab. */
+export type AskContext = PayloadContext & {
+  /** The profile, the fixes, unconfirmed columns and join counts, for the checks. They stay in this tab. */
   profile?: readonly ColumnMeta[];
   fixes?: readonly Fix[];
+  unconfirmed?: readonly string[];
+  joinStats?: JoinStats | null;
   datasetHash: string | null;
   recipeId: string | null;
   fixesApplied: number;
@@ -94,7 +96,8 @@ export async function askQuestion(
   const run: AgentRun = {
     id: crypto.randomUUID(),
     question: question.trim(),
-    table: context.table,
+    table: context.tables[0]?.name ?? "",
+    tablesUsed: [],
     status: "running",
     steps: [],
     sent: [],
@@ -157,7 +160,14 @@ export async function askQuestion(
   /** Steps 5 and 6 run here, on the result, with nothing sent anywhere. */
   async function conclude(result: ResultTable, sql: string, reply: PlanReply) {
     const checkStarted = now();
-    run.checks = runChecks(result, { question: run.question, sql, profile: context.profile ?? [], fixes: context.fixes ?? [] });
+    run.checks = runChecks(result, {
+      question: run.question,
+      sql,
+      profile: context.profile ?? [],
+      fixes: context.fixes ?? [],
+      unconfirmed: context.unconfirmed ?? [],
+      joinStats: context.joinStats ?? null,
+    });
     const { passed, caveats } = tally(run.checks);
     const firstCaveat = run.checks.find(({ kind }) => kind !== "good");
     setStep({
@@ -184,7 +194,7 @@ export async function askQuestion(
       question: run.question,
       reply,
       sql,
-      table: context.table,
+      table: run.table,
       result,
       checks: run.checks,
       sent: run.sent,
@@ -201,7 +211,7 @@ export async function askQuestion(
     });
   }
 
-  const plan = await call(buildPlanPayload(run.question, context.table, context.columns), "plan");
+  const plan = await call(buildPlanPayload(run.question, context), "plan");
   if (!plan.response.ok) {
     setStep({ n: "1", label: "Understand", detail: plan.response.error, ms: plan.ms, status: "critical" });
     return finish("failed", plan.response.error);
@@ -234,6 +244,8 @@ export async function askQuestion(
   let repairMs = 0;
   for (let repairs = 0; ; ) {
     run.sql = sql;
+    const named = context.tables.map(({ name }) => name).filter((name) => mentions(sql, name));
+    run.tablesUsed = named.length > 0 ? named : [run.table];
     const { outcome, ms } = await deps.run(sql);
     const error = failureText(outcome);
     run.attempts.push({ sql, status: outcome.status, error, ms });
@@ -241,7 +253,7 @@ export async function askQuestion(
     if (outcome.status === "ok") {
       run.result = outcome.result;
       if (repairs === 0) {
-        setStep({ n: "4", label: "Run", detail: `${rowsText(outcome.result)} from ${context.table}`, ms });
+        setStep({ n: "4", label: "Run", detail: `${rowsText(outcome.result)} from ${run.tablesUsed.join(" joined with ")}`, ms });
       } else {
         // The failed run keeps its step: a failure that disappears once fixed is not evidence.
         setStep({
@@ -280,7 +292,7 @@ export async function askQuestion(
       status: "serious",
     });
     const repair = await call(
-      buildRepairPayload(run.question, context.table, context.columns, { sql, error: error ?? "", attempt: repairs }),
+      buildRepairPayload(run.question, context, { sql, error: error ?? "", attempt: repairs }),
       "repair",
     );
     repairMs += repair.ms;
