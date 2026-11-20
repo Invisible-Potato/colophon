@@ -1,7 +1,11 @@
+import { buildChartSpec } from "../chart";
 import type { GuardedResult } from "../duck/client";
 import { RESULT_ROW_LIMIT } from "../duck/client";
 import { formatCount } from "../format";
-import type { AgentStep, ResultTable, SentRecord } from "../types";
+import type { AgentStep, Analysis, Check, ColumnMeta, Fix, ResultTable, SentRecord, VegaLiteSpec } from "../types";
+import { toAnalysis } from "./analysis";
+import { writeAnswer, type WrittenAnswer } from "./answer";
+import { runChecks, tally, worstKind } from "./checks";
 import { buildPlanPayload, buildRepairPayload, byteLength, type SchemaSource } from "./payload";
 import { MAX_REPAIRS, type AskResponse, type PlanReply } from "./schema";
 
@@ -26,6 +30,11 @@ export type AgentRun = {
   reply: PlanReply | null;
   sql: string | null;
   result: ResultTable | null;
+  checks: Check[];
+  answer: WrittenAnswer | null;
+  chart: VegaLiteSpec | null;
+  /** The finished record, once the question is answered. */
+  analysis: Analysis | null;
   error: string | null;
   model: string | null;
   tokens: number;
@@ -40,7 +49,11 @@ export type AgentRun = {
 
 export type AskContext = {
   table: string;
+  /** Names and types: all the payload builder is given. */
   columns: readonly SchemaSource[];
+  /** The profile and the fixes, for the checks. They stay in this tab. */
+  profile?: readonly ColumnMeta[];
+  fixes?: readonly Fix[];
   datasetHash: string | null;
   recipeId: string | null;
   fixesApplied: number;
@@ -89,6 +102,10 @@ export async function askQuestion(
     reply: null,
     sql: null,
     result: null,
+    checks: [],
+    answer: null,
+    chart: null,
+    analysis: null,
     error: null,
     model: null,
     tokens: 0,
@@ -103,7 +120,7 @@ export async function askQuestion(
 
   const publish = () => {
     run.ms = Math.round(now() - startedAt);
-    onUpdate({ ...run, steps: [...run.steps], sent: [...run.sent], attempts: [...run.attempts] });
+    onUpdate({ ...run, steps: [...run.steps], sent: [...run.sent], attempts: [...run.attempts], checks: [...run.checks] });
   };
   const setStep = (step: TimelineStep) => {
     const index = run.steps.findIndex((item) => item.n === step.n);
@@ -135,6 +152,53 @@ export async function askQuestion(
       run.remaining = response.remaining;
     }
     return { response, ms: Math.round(now() - started) };
+  }
+
+  /** Steps 5 and 6 run here, on the result, with nothing sent anywhere. */
+  async function conclude(result: ResultTable, sql: string, reply: PlanReply) {
+    const checkStarted = now();
+    run.checks = runChecks(result, { question: run.question, sql, profile: context.profile ?? [], fixes: context.fixes ?? [] });
+    const { passed, caveats } = tally(run.checks);
+    const firstCaveat = run.checks.find(({ kind }) => kind !== "good");
+    setStep({
+      n: "5",
+      label: "Check",
+      detail: `${passed} passed${caveats > 0 ? ` · ${caveats} to note${firstCaveat ? `: ${firstCaveat.detail}` : ""}` : ""}`,
+      ms: Math.round(now() - checkStarted),
+      status: worstKind(run.checks),
+    });
+
+    const explainStarted = now();
+    run.answer = writeAnswer(result);
+    run.chart = buildChartSpec(reply.chart, result, run.question);
+    setStep({
+      n: "6",
+      label: "Explain",
+      detail: "Written in this tab from the result. Nothing was sent",
+      ms: Math.round(now() - explainStarted),
+    });
+
+    run.ms = Math.round(now() - startedAt);
+    run.analysis = await toAnalysis({
+      id: run.id,
+      question: run.question,
+      reply,
+      sql,
+      table: context.table,
+      result,
+      checks: run.checks,
+      sent: run.sent,
+      chart: run.chart,
+      answer: run.answer.text,
+      ms: run.ms,
+      tokens: run.tokens,
+      model: run.model,
+      promptVersion: run.promptVersion,
+      datasetHash: context.datasetHash,
+      recipeId: context.recipeId,
+      fixesApplied: context.fixesApplied,
+      at: run.at,
+    });
   }
 
   const plan = await call(buildPlanPayload(run.question, context.table, context.columns), "plan");
@@ -188,6 +252,7 @@ export async function askQuestion(
           status: "serious",
         });
       }
+      await conclude(outcome.result, sql, reply);
       return finish("answered");
     }
 

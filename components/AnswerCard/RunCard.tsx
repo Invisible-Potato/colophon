@@ -1,34 +1,97 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { AgentTimeline } from "@/components/AgentTimeline/AgentTimeline";
 import { ResultRows } from "@/components/Screen/ResultRows";
 import { compactMuted, GlyphLine, smallText } from "@/components/Screen/parts";
+import { tally } from "@/lib/agent/checks";
+import { valuesInBody } from "@/lib/agent/payload";
 import type { AgentRun } from "@/lib/agent/run";
 import { SYSTEM_INSTRUCTIONS } from "@/lib/agent/schema";
 import { formatBytes, formatCount, formatDuration } from "@/lib/format";
+import { statusGlyph } from "@/lib/status";
+import type { Check } from "@/lib/types";
+import { AnswerChart } from "./Chart";
 
-type TabId = "sql" | "rows" | "sent";
+type TabId = "answer" | "sql" | "rows" | "sent" | "checks";
 
 const codeWell =
   "type-mono-code max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-sm border border-rule bg-surface-sunk p-16 text-ink";
+const indented = "p-24 gutter:pl-[calc(var(--space-24)+var(--gutter-width)+var(--space-16))]";
 
-const attemptWord = { ok: "Ran", failed: "Failed in the engine", refused: "Refused by the guard", "too-large": "Too many rows", "timed-out": "Stopped after 10 s" } as const;
+const attemptWord = {
+  ok: "Ran",
+  failed: "Failed in the engine",
+  refused: "Refused by the guard",
+  "too-large": "Too many rows",
+  "timed-out": "Stopped after 10 s",
+} as const;
 
-function Summary({ run }: { run: AgentRun }) {
+const checkWord: Record<Check["kind"], string> = {
+  good: "Passed",
+  warning: "Caveat",
+  serious: "Problem",
+  critical: "Failed",
+};
+
+const glyphColor: Record<Check["kind"], string> = {
+  good: "text-good",
+  warning: "text-warning",
+  serious: "text-serious",
+  critical: "text-critical",
+};
+
+function Answer({ run, onPickRow }: { run: AgentRun; onPickRow: (row: number) => void }) {
+  if (!run.answer) return null;
+  const fixes = run.fixesApplied;
+  const chartTitle = run.reply?.chart ? `${run.reply.chart.y} by ${run.reply.chart.x}` : "";
+  return (
+    <div className={`grid gap-32 ${run.chart ? "gutter:grid-cols-2" : ""}`}>
+      <div className="flex min-w-0 flex-col gap-12">
+        <p className="type-display-answer max-w-measure-prose break-words">
+          {run.answer.parts.map((part, index) =>
+            typeof part === "string" ? (
+              <span key={index}>{part}</span>
+            ) : (
+              <button
+                key={index}
+                type="button"
+                onClick={() => onPickRow(part.row)}
+                aria-label={`${part.figure}, show the row behind this figure`}
+                className="cursor-pointer border-b-2 border-accent"
+              >
+                {part.figure}
+              </button>
+            ),
+          )}
+        </p>
+        <p className={compactMuted}>{run.answer.detail}</p>
+        <p className="type-mono-figure text-ink-faint tabular-nums">
+          {formatDuration(run.ms)} · {formatCount(run.tokens)} tokens · free tier{run.model ? ` · ${run.model}` : ""}
+        </p>
+        <div className="border-t border-rule pt-12">
+          <GlyphLine status={fixes > 0 ? "good" : "warning"}>
+            {fixes > 0
+              ? `Computed after ${fixes} ${fixes === 1 ? "fix" : "fixes"}.`
+              : "Computed on the values as loaded, with no fixes applied."}{" "}
+            <Link href="/dataset" className="underline">
+              {fixes > 0 ? "See them" : "See the dataset"}
+            </Link>
+          </GlyphLine>
+        </div>
+      </div>
+      {run.chart && <AnswerChart spec={run.chart} title={chartTitle} onPickRow={onPickRow} />}
+    </div>
+  );
+}
+
+function Stopped({ run }: { run: AgentRun }) {
   if (run.status === "running") {
     return (
       <p role="status" className={compactMuted}>
         Working… A free-tier model request can take a minute or more when the model is busy.
       </p>
-    );
-  }
-  if (run.status === "failed") {
-    return (
-      <GlyphLine status="critical" className="type-body-compact text-ink-muted">
-        <span className="font-medium text-ink">Not answered.</span> {run.error}
-      </GlyphLine>
     );
   }
   if (run.status === "clarify" && run.reply?.clarify) {
@@ -57,45 +120,44 @@ function Summary({ run }: { run: AgentRun }) {
       </div>
     );
   }
-  const rows = run.result?.rows.length ?? 0;
   return (
-    <div className="flex flex-col gap-8">
-      <GlyphLine status="good" className="type-body-compact text-ink">
-        {formatCount(rows)} {rows === 1 ? "row" : "rows"} from <span className="type-mono-figure">{run.table}</span>,
-        computed{" "}
-        {run.fixesApplied === 0
-          ? "on the values as loaded, with no fixes applied"
-          : `after ${run.fixesApplied} ${run.fixesApplied === 1 ? "fix" : "fixes"}`}
-        .{" "}
-        <Link href="/dataset" className="underline">
-          See the dataset
-        </Link>
-      </GlyphLine>
-      <p className={smallText}>The written answer, its checks and a chart are not built yet. The rows below are the result.</p>
-    </div>
+    <GlyphLine status="critical" className="type-body-compact text-ink-muted">
+      <span className="font-medium text-ink">Not answered.</span> {run.error}
+    </GlyphLine>
   );
 }
 
 function SentPanel({ run }: { run: AgentRun }) {
+  const resultValues = run.result?.rows.flat() ?? [];
   return (
     <div className="flex flex-col gap-16">
       <p className={compactMuted}>
         Column names and types go out. No row values do. Each body below is the exact text this tab sent.
       </p>
-      {run.sent.map((record, index) => (
-        <section key={record.at + index} className="flex flex-col gap-8">
-          <h3 className="type-label text-ink-muted">
-            Request {index + 1} of {run.sent.length} · {record.purpose} ·{" "}
-            <span className="type-mono-figure text-ink tabular-nums">{formatCount(record.bytes)} bytes</span>
-          </h3>
-          <pre tabIndex={0} className={codeWell}>
-            {String(record.body)}
-          </pre>
-        </section>
-      ))}
+      {run.sent.map((record, index) => {
+        const leaked = valuesInBody(String(record.body), resultValues);
+        return (
+          <section key={record.at + index} className="flex flex-col gap-8">
+            <h3 className="type-label text-ink-muted">
+              Request {index + 1} of {run.sent.length} · {record.purpose} ·{" "}
+              <span className="type-mono-figure text-ink tabular-nums">{formatCount(record.bytes)} bytes</span>
+            </h3>
+            {leaked.length > 0 && (
+              <GlyphLine status="critical" className="type-body-compact text-ink">
+                This request contains values from the data: {leaked.join(", ")}. That is a bug, and it should
+                be reported.
+              </GlyphLine>
+            )}
+            <pre tabIndex={0} className={codeWell}>
+              {String(record.body)}
+            </pre>
+          </section>
+        );
+      })}
       <p className={smallText}>
         Our server forwards each body unchanged as the user message to {run.model ?? "the model"}, with fixed
-        instructions ({run.promptVersion ?? "plan-v1"}) as a separate system message.
+        instructions ({run.promptVersion ?? "plan-v1"}) as a separate system message. The written answer is made
+        in this tab, so no request carries the result.
       </p>
       <details className="flex flex-col gap-8">
         <summary className="type-label cursor-pointer text-ink-muted">Show the instructions</summary>
@@ -130,15 +192,64 @@ function SqlPanel({ run }: { run: AgentRun }) {
   );
 }
 
+function ChecksPanel({ checks }: { checks: readonly Check[] }) {
+  return (
+    <ul className="flex flex-col gap-8">
+      {checks.map((check, index) => (
+        <li key={`${check.label}-${index}`}>
+          <GlyphLine status={check.kind} className="type-body-compact">
+            <span className="font-medium text-ink-muted">{checkWord[check.kind]}</span>{" "}
+            <span className="text-ink">{check.label}.</span> <span className="text-ink-muted">{check.detail}</span>
+          </GlyphLine>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ChecksLabel({ checks }: { checks: readonly Check[] }) {
+  const { passed, caveats } = tally(checks);
+  const worst = checks.find(({ kind }) => kind !== "good")?.kind ?? "warning";
+  return (
+    <>
+      Checks {passed}
+      <span aria-hidden="true" className="text-good">
+        {statusGlyph.good}
+      </span>
+      <span className="sr-only"> passed</span>
+      {caveats > 0 && (
+        <>
+          {" "}
+          {caveats}
+          <span aria-hidden="true" className={glyphColor[worst]}>
+            {statusGlyph[worst]}
+          </span>
+          <span className="sr-only"> to note</span>
+        </>
+      )}
+    </>
+  );
+}
+
 export function RunCard({ run }: { run: AgentRun }) {
   const id = useId();
-  const tabs: { id: TabId; label: string }[] = [
+  const answered = run.status === "answered";
+  const sentBytes = run.sent.reduce((sum, record) => sum + record.bytes, 0);
+  const tabs: { id: TabId; label: ReactNode }[] = [
+    ...(answered ? [{ id: "answer" as const, label: "Answer" }] : []),
     { id: "sql", label: run.attempts.length > 1 ? `SQL ${run.attempts.length} attempts` : "SQL" },
     ...(run.result ? [{ id: "rows" as const, label: `Rows ${formatCount(run.result.rows.length)}` }] : []),
-    { id: "sent", label: `Sent ${formatBytes(run.sent.reduce((sum, record) => sum + record.bytes, 0))}` },
+    { id: "sent", label: `Sent ${formatBytes(sentBytes)}` },
+    ...(answered ? [{ id: "checks" as const, label: <ChecksLabel checks={run.checks} /> }] : []),
   ];
-  const [chosen, setChosen] = useState<TabId>("sql");
-  const tab = tabs.some((item) => item.id === chosen) ? chosen : "sql";
+  const [chosen, setChosen] = useState<TabId>("answer");
+  const [currentRow, setCurrentRow] = useState<number | null>(null);
+  const tab = tabs.some((item) => item.id === chosen) ? chosen : (tabs[0]?.id ?? "sql");
+
+  const pickRow = (row: number) => {
+    setCurrentRow(row);
+    setChosen("rows");
+  };
 
   return (
     <article aria-label={run.question} className="overflow-hidden rounded-card border border-rule bg-surface shadow-card">
@@ -151,9 +262,7 @@ export function RunCard({ run }: { run: AgentRun }) {
 
       {run.steps.length > 0 && <AgentTimeline steps={run.steps} />}
 
-      <div className="p-24 gutter:pl-[calc(var(--space-24)+var(--gutter-width)+var(--space-16))]">
-        <Summary run={run} />
-      </div>
+      <div className={indented}>{answered ? <Answer run={run} onPickRow={pickRow} /> : <Stopped run={run} />}</div>
 
       {run.status !== "running" && (
         <>
@@ -178,15 +287,19 @@ export function RunCard({ run }: { run: AgentRun }) {
               );
             })}
           </div>
-          <div
-            id={`${id}-panel`}
-            role="tabpanel"
-            aria-labelledby={`${id}-tab-${tab}`}
-            className="p-24 gutter:pl-[calc(var(--space-24)+var(--gutter-width)+var(--space-16))]"
-          >
+          <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`} className={indented}>
+            {tab === "answer" && (
+              <p className={`max-w-measure-prose ${compactMuted}`}>
+                Click any underlined figure to jump to the row behind it. The checks that ran on this result are
+                under Checks, and every request this question sent is under Sent.
+              </p>
+            )}
             {tab === "sql" && <SqlPanel run={run} />}
-            {tab === "rows" && run.result && <ResultRows result={run.result} label="Rows behind the answer" />}
+            {tab === "rows" && run.result && (
+              <ResultRows result={run.result} label="Rows behind the answer" currentRow={currentRow} />
+            )}
             {tab === "sent" && <SentPanel run={run} />}
+            {tab === "checks" && <ChecksPanel checks={run.checks} />}
           </div>
         </>
       )}

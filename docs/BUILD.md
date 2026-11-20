@@ -31,7 +31,8 @@
 - **Phase 2: done.** Dataset detects six kinds of defect in the loaded file. Each fix is a view step that can be undone, and a recipe tied to the file's bytes replays when the same file is opened again. See §7.
 - **Phase 3: done.** The Analyst asks the model through `/api/ask`, behind a rate limit shared across server instances. The browser runs the SQL through the guard, repairs a failure at most twice, and keeps every step and every request in the record, which the Sent tab prints byte for byte. See §9.
 - **The SQL guard: built, tested and connected**, under Node (`lib/duck/guard.engine.test.ts`) and in a real browser (`e2e/engine.spec.ts`).
-- **Not real yet:** the written answer, its checks and chart (phase 4), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Phase 4: done.** Each answer has a sentence written in the browser from the result, figures that open their rows, five checks plus open-defect warnings, a chart from the model's suggestion, *computed after N fixes*, and all five receipt tabs. See §12.
+- **Not real yet:** clarify choices and the second table (phase 5), Dashboard and Pivot (phase 6), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 **The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
@@ -130,7 +131,7 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ landing.ts  accuracy-sample.ts  example content for those two pages
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · arrow · config
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · byok
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · byok
 │  ├─ ocr/      worker · deskew · table
 │  ├─ sync/     crypto · envelope · store
 │  ├─ sources/  wire.ts
@@ -720,6 +721,20 @@ The tab label shows the tally in mono (`Checks 4✓ 1⚠`). Paint the glyph in t
 
 **Two additions for the new scope.** A result computed from a table with an **open** (unfixed) defect raises a `warning` naming it — Reports reads the same signal. And a result drawn from an OCR table that still has uncorrected low-confidence cells raises a `warning` too, because a figure read from a crease is a different kind of number.
 
+### As built in phase 4
+
+**Checks** (`lib/agent/checks.ts`) run in the browser on the result. A check that does not apply is **left out, not counted as passed**: no date column means no date check. The date check compares against each date column's minimum and maximum, which the profile now records. The group check compares a text column in the result with the same-named column's distinct count, allowing 10% for the estimate. The comparison check fires on question words such as *which*, *most*, *each* or *per*. An open defect warns when the SQL names its column, or, for a total row, when the SQL aggregates. Step 5 shows the tally and the first caveat, in the worst status found.
+
+**The written answer** (`lib/agent/answer.ts`) states only what the rows show: no rows; a single row column by column; a date series as first to last with the change; otherwise the highest and lowest of the first numeric column, or the first values when nothing is numeric. Each figure carries the index of its row, and clicking it opens the Rows tab with that row marked. The card says it was written in the tab and that nothing was sent to write it.
+
+**Charts** (`lib/chart.ts`): the model's suggestion becomes a Vega-Lite spec only if its columns exist in the result and its y column is numeric. Bar charts of up to 30 bars are drawn with the board's own bar list, and their figures open rows too. Line and point charts are drawn by Vega, loaded only when one is shown, with colours and type from the tokens, and drawn again when the theme changes. A third text column becomes the series. **Past four series, the largest three are kept and the rest fold into "Other (mean of N)"**, so no fifth hue is ever generated.
+
+**The record**: a finished answer produces a full `Analysis`, including `resultHash`, a SHA-256 over the column names and the sorted rows, so row order does not change it. Cost is recorded as $0, because the free tier has no per-request price. The record is not stored yet.
+
+**Not built yet:** editing the SQL and re-running (which sets `editedByUser`), and *Pin chart*, which belongs with the Dashboard in phase 6.
+
+**Phase 4 proof:** the payload-leak and phrase-claim tests run in CI on every push and passed on the phase 3 commit. `lib/agent/answer.test.ts` covers the sentences, the checks, the chart cap and the hash. `e2e/analyst.spec.ts` covers a written answer, a figure opening its row, the checks tab with an open-defect caveat, a bar chart, and a line chart redrawn on a theme switch, with axe clean in both themes.
+
 ---
 
 ## 13. Reproducible analyses
@@ -1079,7 +1094,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 1 | DuckDB worker, **self-hosted extensions (§8)**, file load with progress, profile, SQL Lab (all three states) | **DONE.** 1M-row Parquet loads and queries without freezing the tab; the guard runs in a real browser against a same-origin extension |
 | 2 | Cleaning engine: detectors, view builder, undo, recipe | **DONE.** A defect is detected, fixed, undone, and the recipe replays on reload |
 | 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | **DONE.** A failed query repairs itself, both steps stay in the record, and the limiter holds across two local instances |
-| 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, *computed after N fixes* | The payload-leak and phrase tests both pass in CI |
+| 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, *computed after N fixes* | **DONE.** The payload-leak and phrase tests both pass in CI |
 | 5 | Clarify and unanswerable paths, meanings strip, second table + join key | All three outcomes reachable from the chips; a two-table question answers |
 | 6 | Dashboard and Pivot Tables | Both render from the loaded file's columns alone, and a pivot cell opens its rows |
 | 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | 40+ questions with reference SQL, split recorded |
@@ -1092,7 +1107,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Phase 4 is next**, and §11–12 are its spec. Its written answer is composed in the browser, with no model call (§9, as built).
+**Phase 5 is next**: the clarify and unanswerable paths, the meanings strip, and a second table with a join key.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 

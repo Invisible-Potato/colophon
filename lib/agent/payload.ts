@@ -70,3 +70,31 @@ export function redactEngineError(message: string, sql: string, names: readonly 
 }
 
 export const byteLength = (text: string) => new TextEncoder().encode(text).byteLength;
+
+/**
+ * Values from a result that appear in a sent body, outside the question the user typed.
+ * Should never find anything; if it does, the Sent tab shows it as a bug (BUILD.md §11).
+ */
+export function valuesInBody(body: string, values: Iterable<unknown>) {
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(body) as Record<string, unknown>;
+  } catch {
+    return [];
+  }
+  // The question is the user's own words, so a value they typed is not a leak.
+  const rest = Object.fromEntries(Object.entries(parsed).filter(([key]) => key !== "question" && key !== "schema" && key !== "table"));
+  const { schema, table } = parsed;
+  const names = new Set([
+    String(table ?? ""),
+    ...(Array.isArray(schema) ? schema.map((column) => String((column as { column?: unknown }).column ?? "")) : []),
+  ]);
+  const text = JSON.stringify(rest);
+  const found = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const candidate = value.trim();
+    if (candidate.length >= 3 && !names.has(candidate) && text.includes(candidate)) found.add(candidate);
+  }
+  return [...found];
+}

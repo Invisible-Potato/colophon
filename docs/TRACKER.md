@@ -13,18 +13,18 @@
 
 **Docs: current.** All seven rewritten or revised; `CLAUDE.md` is the coding agent's entry point and lives at the repo root.
 
-**Code: phases 0–3 and a frontend stage done. Phase 4 next.**
+**Code: phases 0–4 and a frontend stage done. Phase 5 next.**
 
 | | State |
 |---|---|
 | Surfaces drawn | 12 of 12 |
 | Screens built on real tokens | 22 boards, both themes, with no-data states |
-| Phases complete | 0–3, plus the frontend stage |
+| Phases complete | 0–4, plus the frontend stage |
 | Deployed | No — deliberately after phase 13 |
 
-**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
+**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes, and the answer card: a sentence written in the browser, figures that open their rows, checks, a chart and five receipt tabs**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** no written answer, checks or chart yet, and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
+**What is not:** clarify choices, meanings and a second table (phase 5), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
 
 ---
 
@@ -38,7 +38,7 @@ All twelve drawn; all 22 screen boards built as frontend. Behaviour arrives per 
 | Public | Sign in / Create account | ✅ | ✅ 3 steps | Phase 10 |
 | Public | How often is this right? | ✅ | ✅ | Phase 8 |
 | Analysis | 1 Dataset | ✅ + empty | ✅ | Load, profile and cleaning real (phases 1–2). Meanings and the second table in phase 5 |
-| Analysis | 2 Analyst | ✅ + empty | ✅ | Asking, repair, timeline and Sent real (phase 3). Answer card in phase 4 |
+| Analysis | 2 Analyst | ✅ + empty | ✅ | Asking, repair and the full answer card real (phases 3–4). Clarify choices and two tables in phase 5 |
 | Analysis | 3 Dashboard | ✅ + empty | ✅ | Phase 6 |
 | Analysis | 4 Reports | ✅ + empty | ✅ | Phase 11 |
 | Tools | Pivot Tables | ✅ + empty | ✅ | Phase 6 |
@@ -109,7 +109,7 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 
 ## Next
 
-1. **Phase 4**, the answer card, with the written answer composed in the browser.
+1. **Phase 5**: clarify and unanswerable paths with working choices, the meanings strip, and a second table with a join key.
 2. **Rotate the model key and the Upstash token.** Both were pasted into a chat on 2026-11-20. Neither can bill while billing is off, but replace them before the deploy step.
 3. **One throwaway preview deploy**, still recommended. It should now also confirm that a model request, which can take over a minute on the free tier, fits Vercel's function time limit.
 4. **A real public sample dataset.** `public/datasets` is empty, and the first-visit preload needs one before phase 3 can be demonstrated from a cold start.

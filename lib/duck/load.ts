@@ -76,13 +76,20 @@ export async function describeTable(engine: Pick<DuckEngine, "query">, table: st
   return rows.map(([name, type]) => ({ name: String(name), type: String(type) }));
 }
 
-export function profileSql(table: string, columns: readonly { name: string }[]) {
-  const parts = columns.flatMap(({ name }, index) => {
+const PROFILE_STRIDE = 5;
+const isDateType = (type: string) => /^(DATE|TIMESTAMP)/i.test(type);
+
+export function profileSql(table: string, columns: readonly { name: string; type?: string }[]) {
+  const parts = columns.flatMap(({ name, type = "" }, index) => {
     const column = quoteIdentifier(name);
+    const dated = isDateType(type);
     return [
       `count(${column}) AS c${index}_present`,
       `approx_count_distinct(${column}) AS c${index}_distinct`,
       `CAST(any_value(${column}) AS VARCHAR) AS c${index}_sample`,
+      // The date-range check compares a result's dates with these.
+      dated ? `CAST(min(${column}) AS VARCHAR) AS c${index}_min` : `NULL AS c${index}_min`,
+      dated ? `CAST(max(${column}) AS VARCHAR) AS c${index}_max` : `NULL AS c${index}_max`,
     ];
   });
   return `SELECT ${["count(*) AS row_count", ...parts].join(", ")} FROM ${quoteIdentifier(table)}`;
@@ -94,22 +101,32 @@ export function readProfile(
   outcome: GuardedResult,
   columns: readonly { name: string; type: string }[],
 ): DatasetProfile {
-  const blank = columns.map((column) => ({ ...column, missing: null, distinct: null, sample: null }));
+  const blank = columns.map((column) => ({
+    ...column,
+    missing: null,
+    distinct: null,
+    sample: null,
+    min: null,
+    max: null,
+  }));
   if (outcome.status !== "ok") return { rows: null, columns: blank };
 
   const row = outcome.result.rows[0] ?? [];
   const rows = Number(row[0] ?? 0);
+  const text = (value: unknown) => (value === null || value === undefined ? null : String(value));
   return {
     rows,
     columns: columns.map((column, index) => {
-      const present = Number(row[1 + index * 3] ?? 0);
-      const sample = row[3 + index * 3];
+      const at = 1 + index * PROFILE_STRIDE;
+      const present = Number(row[at] ?? 0);
       return {
         ...column,
         missing: rows === 0 ? 0 : (rows - present) / rows,
         // The estimate can overshoot; a column cannot hold more values than it has cells.
-        distinct: Math.min(Number(row[2 + index * 3] ?? 0), present),
-        sample: sample === null || sample === undefined ? null : String(sample),
+        distinct: Math.min(Number(row[at + 1] ?? 0), present),
+        sample: text(row[at + 2]),
+        min: text(row[at + 3]),
+        max: text(row[at + 4]),
       };
     }),
   };

@@ -67,7 +67,20 @@ describe("the agent loop", () => {
     const { deps, bodies } = scripted([answer(plan())], [ok]);
     const run = await askQuestion("Average price by district?", context, deps);
     expect(run.status).toBe("answered");
-    expect(run.steps.map(({ n }) => n)).toEqual(["1", "2", "3", "4"]);
+    expect(run.steps.map(({ n }) => n)).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(run.steps.find(({ n }) => n === "6")?.detail).toContain("Nothing was sent");
+    expect(run.answer?.text).toBe("A, B.");
+    expect(run.checks.length).toBeGreaterThan(0);
+    expect(run.analysis).toMatchObject({
+      question: "Average price by district?",
+      sql: plan().sql,
+      plan: plan().plan,
+      fixesApplied: 2,
+      recipeId: "recipe-1",
+      datasetOrigin: "file",
+      editedByUser: false,
+    });
+    expect(run.analysis?.resultHash).toMatch(/^[0-9a-f]{64}$/);
     expect(run.sent).toHaveLength(1);
     expect(run.sent[0].body).toBe(bodies[0]);
     expect(run.sent[0].bytes).toBe(new TextEncoder().encode(bodies[0]).byteLength);

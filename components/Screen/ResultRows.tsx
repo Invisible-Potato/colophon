@@ -5,7 +5,18 @@ import type { ResultTable } from "@/lib/types";
 
 type Row = { index: number; cells: unknown[] };
 
-export function ResultRows({ result, label, limit = 200 }: { result: ResultTable; label: string; limit?: number }) {
+export function ResultRows({
+  result,
+  label,
+  limit = 200,
+  currentRow = null,
+}: {
+  result: ResultTable;
+  label: string;
+  limit?: number;
+  /** The row a clicked figure came from, marked so it can be found. */
+  currentRow?: number | null;
+}) {
   const columns = useMemo<readonly TableColumn<Row>[]>(
     () =>
       result.columns.map((column, index) => ({
@@ -20,7 +31,12 @@ export function ResultRows({ result, label, limit = 200 }: { result: ResultTable
     [result],
   );
   const total = result.rows.length;
-  const rows = result.rows.slice(0, limit).map((cells, index) => ({ index, cells }));
+  const shown = result.rows.slice(0, limit).map((cells, index) => ({ index, cells }));
+  // A figure can point past the first rows shown, so its row is always included.
+  const rows =
+    currentRow !== null && currentRow >= limit && currentRow < total
+      ? [...shown, { index: currentRow, cells: result.rows[currentRow] }]
+      : shown;
   return (
     <div className="flex flex-col gap-8">
       {total > limit && (
@@ -33,6 +49,7 @@ export function ResultRows({ result, label, limit = 200 }: { result: ResultTable
         columns={columns}
         rows={rows}
         rowKey={(row) => `${row.index}`}
+        isRowCurrent={(row) => row.index === currentRow}
         emptyMessage="The query ran and returned no rows."
       />
     </div>

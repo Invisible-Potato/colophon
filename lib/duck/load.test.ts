@@ -28,17 +28,31 @@ describe("profiling", () => {
 
   it("reads gaps, distinct counts and samples", () => {
     const profile = readProfile(
-      { status: "ok", result: { columns: [], rows: [[4, 3, 2, "x", 4, 4, 1.5]] } },
+      { status: "ok", result: { columns: [], rows: [[4, 3, 2, "x", null, null, 4, 4, 1.5, null, null]] } },
       columns,
     );
     expect(profile.rows).toBe(4);
-    expect(profile.columns[0]).toMatchObject({ missing: 0.25, distinct: 2, sample: "x" });
+    expect(profile.columns[0]).toMatchObject({ missing: 0.25, distinct: 2, sample: "x", min: null });
     expect(profile.columns[1]).toMatchObject({ missing: 0, sample: "1.5" });
+  });
+
+  it("asks for a date range only on date columns", () => {
+    const sql = profileSql("prices", [...columns, { name: "day", type: "DATE" }]);
+    expect(sql).toContain('CAST(min("day") AS VARCHAR) AS c2_min');
+    expect(sql).toContain("NULL AS c0_min");
+    const profile = readProfile(
+      {
+        status: "ok",
+        result: { columns: [], rows: [[2, 2, 2, "x", null, null, 2, 2, 1, null, null, 2, 2, "2023-01-01", "2023-01-01", "2023-02-01"]] },
+      },
+      [...columns, { name: "day", type: "DATE" }],
+    );
+    expect(profile.columns[2]).toMatchObject({ min: "2023-01-01", max: "2023-02-01" });
   });
 
   it("never reports more distinct values than filled cells", () => {
     const profile = readProfile(
-      { status: "ok", result: { columns: [], rows: [[240, 240, 263, "x", 200, 210, 1.5]] } },
+      { status: "ok", result: { columns: [], rows: [[240, 240, 263, "x", null, null, 200, 210, 1.5, null, null]] } },
       columns,
     );
     expect(profile.columns[0]?.distinct).toBe(240);

@@ -23,7 +23,10 @@ function Ask({ file }: { file: LoadedFile }) {
     const fixesApplied = file.cleaning.fixes.filter((fix) => fix.state === "applied").length;
     const context = {
       table: file.tableName,
+      // Only names and types reach the payload builder. The profile and fixes stay for the checks.
       columns: file.columns.map(({ name, type }) => ({ name, type })),
+      profile: file.columns,
+      fixes: file.cleaning.fixes,
       datasetHash: file.datasetHash,
       recipeId: fixesApplied > 0 ? file.cleaning.recipeId : null,
       fixesApplied,

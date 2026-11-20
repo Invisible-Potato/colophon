@@ -65,16 +65,16 @@ test("a failed query repairs itself and both steps stay in the record", async ({
   const card = page.getByRole("article", { name: "How many rows does each unit have?" });
   const steps = card.getByRole("list", { name: "Agent steps" });
   // KG, once the spellings are merged, plus the empty unit on the total row.
-  await expect(card.getByText("2 rows from dirty_prices", { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText("2 rows. Written in this tab from the result.", { exact: false })).toBeVisible({ timeout: 30_000 });
 
   // Step 4 keeps its failure, and the repair sits beside it.
   const step = (label: string) => steps.getByRole("listitem").filter({ has: page.getByText(label, { exact: true }) });
   await expect(step("Run")).toContainText('"region"');
   await expect(step("Repair")).toContainText("Re-ran clean after 1 repair");
-  await expect(card.getByText("computed after 1 fix", { exact: false })).toBeVisible();
+  await expect(card.getByText("Computed after 1 fix.", { exact: false })).toBeVisible();
 
   // Both statements are in the record, the failed one first.
-  await expect(card.getByRole("tab", { name: "SQL 2 attempts" })).toBeVisible();
+  await card.getByRole("tab", { name: "SQL 2 attempts" }).click();
   await expect(card.getByText("Attempt 1: Failed in the engine", { exact: false })).toBeVisible();
   await expect(card.getByText("Attempt 2: Ran", { exact: false })).toBeVisible();
 
@@ -101,6 +101,77 @@ test("a failed query repairs itself and both steps stay in the record", async ({
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
+});
+
+test("the answer card: a written answer, figures that open their rows, checks and a bar chart", async ({ page }) => {
+  test.setTimeout(60_000);
+  await openFixture(page);
+  await page.getByRole("button", { name: "Merge spellings", exact: true }).click();
+  await expect(page.getByText("Updating the cleaned table…")).toHaveCount(0);
+  await scriptModel(page, [
+    reply(FIXED, { chart: { mark: "bar", x: "unit", y: "n", rationale: "compare units" } }),
+  ]);
+  await ask(page, "How many rows does each unit have?");
+  const card = page.getByRole("article", { name: "How many rows does each unit have?" });
+
+  // Written here from the result: the merged KG has 8 rows, and the total row's empty unit has 1.
+  const answer = card.locator("p").filter({ hasText: "Highest n:" });
+  await expect(answer).toBeVisible({ timeout: 30_000 });
+  await expect(answer).toHaveText("Highest n: KG at 8. Lowest: (empty) at 1.");
+  const steps = card.getByRole("list", { name: "Agent steps" });
+  await expect(steps).toContainText("Written in this tab from the result. Nothing was sent");
+
+  // A figure in the sentence opens the Rows tab with its row marked.
+  await card.getByRole("button", { name: "1, show the row behind this figure" }).first().click();
+  const rows = card.getByRole("table", { name: "Rows behind the answer" });
+  await expect(rows.locator('tr[aria-current="true"]')).toHaveCount(1);
+  await expect(rows.locator('tr[aria-current="true"]')).toContainText("NULL");
+
+  // The bar chart is the board's bar list, and its figures open rows too.
+  await card.getByRole("tab", { name: "Answer" }).click();
+  await expect(card.getByRole("figure")).toContainText("n by unit");
+  await card.getByRole("button", { name: "KG: 8, show the row behind this figure" }).click();
+  await expect(rows.locator('tr[aria-current="true"]')).toContainText("KG");
+
+  // The checks ran, and the open total-row defect is a caveat on a count.
+  await card.getByRole("tab", { name: /^Checks/ }).click();
+  const panel = card.getByRole("tabpanel");
+  await expect(panel).toContainText("Result is non-empty");
+  await expect(panel).toContainText("Open defect in all rows");
+  await expect(card.getByRole("tab", { name: /^Checks \d+✓? passed/ })).toBeVisible();
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  }
+});
+
+test("a date series reads as a change and draws as a line", async ({ page }) => {
+  test.setTimeout(60_000);
+  await openFixture(page);
+  await page.getByRole("button", { name: "Reparse dates", exact: true }).click();
+  await expect(page.getByText("Updating the cleaned table…")).toHaveCount(0);
+  const series = 'SELECT "price_dt", count(*) AS n FROM "dirty_prices" WHERE "price_dt" IS NOT NULL GROUP BY 1 ORDER BY 1';
+  await scriptModel(page, [reply(series, { chart: { mark: "line", x: "price_dt", y: "n", rationale: "rows over time" } })]);
+  await ask(page, "How many prices were recorded each day?");
+  const card = page.getByRole("article", { name: "How many prices were recorded each day?" });
+
+  await expect(card.locator("p").filter({ hasText: "n went from" })).toHaveText(
+    "n went from 2 on 2023-04-15 to 1 on 2023-04-19, down 50.0%.",
+    { timeout: 30_000 },
+  );
+  const chart = card.getByRole("img", { name: "n by price_dt" });
+  await expect(chart).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByRole("tabpanel")).toBeVisible();
+
+  // Switching theme draws the chart again with that theme's colours.
+  const before = await chart.innerHTML();
+  await page.getByRole("button", { name: /^Switch to (light|dark) theme$/i }).click();
+  await expect.poll(async () => chart.innerHTML()).not.toBe(before);
+  await expect(card.getByRole("tab", { name: /^Checks/ })).toBeVisible();
+  await card.getByRole("tab", { name: /^Checks/ }).click();
+  await expect(card.getByRole("tabpanel")).toContainText("Dates fall inside the data");
 });
 
 test("a guard refusal is repaired like an engine error", async ({ page }) => {

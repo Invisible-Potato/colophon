@@ -16,6 +16,9 @@ export type ColumnMeta = {
   missing: number | null;
   distinct: number | null;
   sample: string | null;
+  /** Earliest and latest value, for date and timestamp columns only. */
+  min?: string | null;
+  max?: string | null;
 };
 
 export type Analysis = {
