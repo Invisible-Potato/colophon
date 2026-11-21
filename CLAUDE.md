@@ -16,10 +16,10 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 
 - **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
-- **Code: phases 0–5 and the frontend are done. Phase 6 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
-- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent. Each answer is written in the browser from the result, with figures that open their rows, checks, a chart and all five receipt tabs. Clarify options and the nearest answerable question re-ask, starters are built from the columns, meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values.
+- **Code: phases 0–6 and the frontend are done. Phase 7 is next.** All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
+- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent. Each answer is written in the browser from the result, with figures that open their rows, checks, a chart and all five receipt tabs. Clarify options and the nearest answerable question re-ask, starters are built from the columns, meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. Pivot Tables and the Dashboard are built from the loaded file's columns, a pivot cell opens its rows, and pinned charts re-run on the loaded data.
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
-- **Not real yet:** Dashboard and Pivot (phase 6), the evaluation (phases 7–9), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
+- **Not real yet:** the evaluation (phases 7–9), Reports and OCR (phase 11), and nothing syncs. Reports still shows labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -89,7 +89,8 @@ colophon/
 │  ├─ sample/  sample-state.ts    labelled board content, replaced as each phase connects real data
 │  ├─ landing.ts  accuracy-sample.ts   example content for those two pages
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · join · arrow · config
-│  ├─ store.ts  this browser's IndexedDB: recipes and meanings, by file hash
+│  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
+│  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
 │  ├─ clean/    detect · apply (view builder) · recipe
 │  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · meanings · starters · byok
 │  ├─ ocr/      worker · deskew · table
@@ -324,7 +325,7 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL signed out, and the acceptance lines for phases 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Progress: phases 0–5 and the frontend stage are done. Phase 6, Dashboard and Pivot Tables, is next.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
+**Progress: phases 0–6 and the frontend stage are done. Phase 7, the gold set, is next, and `docs/BUILD.md` §14 is its spec. It needs the bundled dataset chosen first.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
 
 **The frontend came first, by the owner's decision.** Until the phases above connect them, screens run no real SQL, model calls or persistence. Sample content stays visibly sample: never present an invented accuracy figure or result as real, and replace every sample figure before deployment.
 

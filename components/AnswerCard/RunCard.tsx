@@ -10,7 +10,9 @@ import { valuesInBody } from "@/lib/agent/payload";
 import type { AgentRun } from "@/lib/agent/run";
 import { SYSTEM_INSTRUCTIONS } from "@/lib/agent/schema";
 import { withReading } from "@/lib/agent/starters";
+import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { addPin } from "@/lib/pins";
 import { formatBytes, formatCount, formatDuration } from "@/lib/format";
 import { statusGlyph } from "@/lib/status";
 import type { Check } from "@/lib/types";
@@ -246,6 +248,12 @@ function ChecksLabel({ checks }: { checks: readonly Check[] }) {
 
 export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: string) => void }) {
   const id = useId();
+  const [pinned, setPinned] = useState(false);
+  const pinnable = run.status === "answered" && run.chart && run.reply?.chart && run.sql && run.datasetHash;
+  const pin = async () => {
+    if (!run.reply?.chart || !run.sql || !run.datasetHash) return;
+    setPinned(await addPin(run.datasetHash, { question: run.question, sql: run.sql, chart: run.reply.chart, source: "analyst" }));
+  };
   const answered = run.status === "answered";
   const sentBytes = run.sent.reduce((sum, record) => sum + record.bytes, 0);
   const tabs: { id: TabId; label: ReactNode }[] = [
@@ -268,9 +276,16 @@ export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: stri
     <article aria-label={run.question} className="overflow-hidden rounded-card border border-rule bg-surface shadow-card">
       <div className="flex flex-wrap items-baseline justify-between gap-x-24 gap-y-8 border-b border-rule px-16 py-16 gutter:px-24">
         <h2 className={`min-w-0 break-words ${compactMuted}`}>{run.question}</h2>
-        <span className="type-mono-figure text-ink-faint tabular-nums">
-          {formatDuration(run.ms)} · {formatCount(run.tokens)} tokens{run.model ? ` · ${run.model}` : ""}
-        </span>
+        <div className="flex flex-wrap items-center gap-16">
+          <span className="type-mono-figure text-ink-faint tabular-nums">
+            {formatDuration(run.ms)} · {formatCount(run.tokens)} tokens{run.model ? ` · ${run.model}` : ""}
+          </span>
+          {pinnable && (
+            <Button size="sm" aria-pressed={pinned} onClick={() => void pin()}>
+              {pinned ? "Pinned" : "Pin chart"}
+            </Button>
+          )}
+        </div>
       </div>
 
       {run.steps.length > 0 && <AgentTimeline steps={run.steps} />}

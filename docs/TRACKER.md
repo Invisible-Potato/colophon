@@ -13,18 +13,18 @@
 
 **Docs: current.** All seven rewritten or revised; `CLAUDE.md` is the coding agent's entry point and lives at the repo root.
 
-**Code: phases 0–5 and a frontend stage done. Phase 6 next.**
+**Code: phases 0–6 and a frontend stage done. Phase 7 next, after the bundled dataset is chosen.**
 
 | | State |
 |---|---|
 | Surfaces drawn | 12 of 12 |
 | Screens built on real tokens | 22 boards, both themes, with no-data states |
-| Phases complete | 0–5, plus the frontend stage |
+| Phases complete | 0–6, plus the frontend stage |
 | Deployed | No — deliberately after phase 13 |
 
-**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes, and the answer card: a sentence written in the browser, figures that open their rows, checks, a chart and five receipt tabs, plus clarify and unanswerable paths that re-ask, starter chips, confirmed column meanings and a second table joined on a proposed key**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
+**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes, and the answer card: a sentence written in the browser, figures that open their rows, checks, a chart and five receipt tabs, plus clarify and unanswerable paths that re-ask, starter chips, confirmed column meanings and a second table joined on a proposed key, and Pivot Tables and a Dashboard built from the loaded columns, with pins that re-run**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** Dashboard and Pivot (phase 6), the evaluation (phases 7–9), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
+**What is not:** the evaluation (phases 7–9), Reports and OCR (phase 11), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
 
 ---
 
@@ -39,9 +39,9 @@ All twelve drawn; all 22 screen boards built as frontend. Behaviour arrives per 
 | Public | How often is this right? | ✅ | ✅ | Phase 8 |
 | Analysis | 1 Dataset | ✅ + empty | ✅ | Load, profile, cleaning, meanings and the second table real (phases 1, 2, 5) |
 | Analysis | 2 Analyst | ✅ + empty | ✅ | Asking, repair, the answer card, chips, clarify and two tables real (phases 3–5) |
-| Analysis | 3 Dashboard | ✅ + empty | ✅ | Phase 6 |
+| Analysis | 3 Dashboard | ✅ + empty | ✅ | Real: figures and charts from the columns, pins that re-run (phase 6) |
 | Analysis | 4 Reports | ✅ + empty | ✅ | Phase 11 |
-| Tools | Pivot Tables | ✅ + empty | ✅ | Phase 6 |
+| Tools | Pivot Tables | ✅ + empty | ✅ | Real: rows, columns, values, a filter, true totals, drill-down, CSV (phase 6) |
 | Tools | SQL Lab | ✅ + empty | ✅ | Real with a loaded file (phase 1) |
 | Tools | OCR Center | ✅ + start | ✅ | Phase 11 |
 | Tools | Data Sources | ✅ + start | ✅ | Phase 12 |
@@ -110,10 +110,10 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 
 ## Next
 
-1. **Phase 6**: Dashboard and Pivot Tables from the loaded file's columns, with a pivot cell that opens its rows.
+1. **Choose the bundled public dataset**, then phase 7, the gold set. The questions and their reference SQL are written against that dataset, so it has to come first.
 2. **Rotate the model key and the Upstash token.** Both were pasted into a chat on 2026-11-20. Neither can bill while billing is off, but replace them before the deploy step.
 3. **One throwaway preview deploy**, still recommended. It should now also confirm that a model request, which can take over a minute on the free tier, fits Vercel's function time limit.
-4. **A real public sample dataset.** `public/datasets` is empty, and the first-visit preload needs one before phase 3 can be demonstrated from a cold start.
+4. **Wire up the first-visit preload** once the dataset is chosen: `public/datasets` is still empty, so the workspace opens on labelled sample content rather than real data.
 5. **A second security review** covering the relay, the account and the sync store, before phase 12.
 6. **The `README-06` correction** above, on its next edit.
 7. **Report formats**, before phase 11 scopes itself.

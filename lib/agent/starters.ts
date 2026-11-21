@@ -1,16 +1,9 @@
+import { columnRoles, words } from "../columns";
 import type { ColumnMeta } from "../types";
 
 /** What a starter is meant to show. Whether the model actually does that is what gets measured. */
 export type StarterIntent = "answer" | "clarify" | "unanswerable";
 export type Starter = { text: string; intent: StarterIntent };
-
-const isNumber = (type: string) => /^(U?TINYINT|U?SMALLINT|U?INTEGER|U?BIGINT|U?HUGEINT|FLOAT|DOUBLE|DECIMAL)/i.test(type);
-const isText = (type: string) => /^VARCHAR/i.test(type);
-const isDate = (type: string) => /^(DATE|TIMESTAMP)/i.test(type);
-const looksLikeId = (name: string) => /(^|_)(id|key|code|zip|postcode)$/i.test(name);
-// A date still stored as text is not a category, so it is not offered as a grouping.
-const looksLikeDate = (name: string) => /(^|_)(date|dt|day|month|year|time|timestamp)$|^(date|time)/i.test(name);
-const words = (name: string) => name.replace(/_+/g, " ").trim();
 
 /** Things a table rarely records, used for the question it should not be able to answer. */
 const ABSENT = ["the weather", "rainfall", "customer age", "the price of oil"];
@@ -20,19 +13,15 @@ const ABSENT = ["the weather", "rainfall", "customer age", "the price of oil"];
  * three the data should answer, one that should make the agent ask, one it should refuse.
  */
 export function buildStarters(columns: readonly ColumnMeta[], second?: { numeric: string | null; key: string } | null): Starter[] {
-  const measure = columns.find(({ name, type }) => isNumber(type) && !looksLikeId(name))?.name ?? null;
-  const texts = columns.filter(({ name, type }) => isText(type) && !looksLikeDate(name));
-  const groups = texts.filter(({ distinct }) => distinct === null || (distinct >= 2 && distinct <= 200));
-  const group = groups[0]?.name ?? texts[0]?.name ?? columns.find(({ type }) => isText(type))?.name ?? null;
-  const date = columns.find(({ type }) => isDate(type))?.name ?? null;
-  const m = measure ? words(measure) : null;
-  const g = group ? words(group) : null;
+  const roles = columnRoles(columns);
+  const m = roles.measure ? words(roles.measure) : null;
+  const g = roles.group ? words(roles.group) : null;
 
   const answers: string[] = [];
   if (m && g) answers.push(`Average ${m} by ${g}`);
   else if (g) answers.push(`How many rows does each ${g} have?`);
   else answers.push("How many rows are there?");
-  if (date && m) answers.push(`How did ${m} change over ${words(date)}?`);
+  if (roles.date && m) answers.push(`How did ${m} change over ${words(roles.date)}?`);
   else if (g) answers.push(`Which ${g} appears most often?`);
   if (second?.numeric && m) answers.push(`Compare ${m} with ${words(second.numeric)} for each ${words(second.key)}`);
   else if (m) answers.push(`What are the highest and lowest ${m}?`);

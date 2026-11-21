@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { peekDraft, takeDraft } from "@/lib/handoff";
 import { RunCard } from "@/components/AnswerCard/RunCard";
 import { Rail, smallText } from "@/components/Screen/parts";
 import { useDataSession } from "@/components/Screen/SampleState";
@@ -40,7 +41,11 @@ function contextFor(file: LoadedFile): AskContext {
 const intentMark = { clarify: { mark: "⚠", tone: "text-warning", word: "should ask" }, unanswerable: { mark: "✕", tone: "text-critical", word: "should refuse" } } as const;
 
 function Ask({ file }: { file: LoadedFile }) {
-  const [question, setQuestion] = useState("");
+  // A question handed over from the Pivot page waits here, unsent, until the user asks.
+  const [question, setQuestion] = useState(() => peekDraft("question")?.text ?? "");
+  useEffect(() => {
+    takeDraft("question");
+  }, []);
   const [runs, setRuns] = useState<AgentRun[]>([]);
   const busy = runs[0]?.status === "running";
   const remaining = runs.find((run) => run.remaining !== null)?.remaining ?? null;

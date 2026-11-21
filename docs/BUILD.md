@@ -33,7 +33,8 @@
 - **The SQL guard: built, tested and connected**, under Node (`lib/duck/guard.engine.test.ts`) and in a real browser (`e2e/engine.spec.ts`).
 - **Phase 4: done.** Each answer has a sentence written in the browser from the result, figures that open their rows, five checks plus open-defect warnings, a chart from the model's suggestion, *computed after N fixes*, and all five receipt tabs. See §12.
 - **Phase 5: done.** Clarify options and the nearest answerable question re-ask, starter chips are built from the columns, column meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. See §9.
-- **Not real yet:** Dashboard and Pivot (phase 6), the evaluation (phases 7–9), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Phase 6: done.** Pivot Tables and the Dashboard are built from the loaded file's columns, every pivot cell opens its rows, and pinned charts re-run on the loaded data. See §12b.
+- **Not real yet:** the evaluation (phases 7–9), Reports and OCR (phase 11), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 **The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
@@ -131,7 +132,8 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ sample/  sample-state.ts      labelled board content, replaced as each phase lands
 │  ├─ landing.ts  accuracy-sample.ts  example content for those two pages
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · join · arrow · config
-│  ├─ store.ts  this browser's IndexedDB: recipes and meanings, by file hash
+│  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
+│  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
 │  ├─ clean/    detect · apply (view builder) · recipe
 │  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · meanings · starters · byok
 │  ├─ ocr/      worker · deskew · table
@@ -763,6 +765,32 @@ The tab label shows the tally in mono (`Checks 4✓ 1⚠`). Paint the glyph in t
 
 ---
 
+## 12b. Dashboard and Pivot Tables — as built in phase 6
+
+Neither page calls the model. Both are built from the loaded file's column types, and every statement runs through `runGuarded`.
+
+**Pivot Tables** (`lib/pivot.ts`). A pivot is a structured choice: rows, optional columns, a value, Sum, Average or Count, and one optional filter. It becomes SQL only after every name is checked against the table's columns and every function comes from a fixed list. A date axis can be bucketed by year, quarter or month. **One statement computes the whole grid with `GROUPING SETS`**, so every total is combined from the rows themselves: the total of an average is a true average, not an average of averages. Values are cast to `DOUBLE`, because a sum of decimals or big integers otherwise arrives as a 38-digit number Arrow will not hand over as a plain number. Up to 20 rows and 12 columns are shown, the most frequent rows and the latest periods; the totals include everything, and the page says so.
+
+**Every cell, total and the grand total opens its rows**: a guarded `SELECT *` with `IS NOT DISTINCT FROM` on each key, so an empty key works, limited to 50 rows, with an exact count beside it and *See all rows in SQL Lab*. **Export CSV** downloads the grid as shown. **Ask about this cell** puts a question in the Analyst's box and sends nothing until the user presses Ask; if they do, the cell's labels go out as part of their own question. **Pin to Dashboard** pins the row totals as a bar chart.
+
+**Picking columns, not dragging them.** The board's hint says to drag columns into the boxes. Each box has a column picker instead, inside the same dashed box, because dragging alone fails WCAG 2.5.7, which asks for a non-dragging alternative.
+
+**Dashboard** (`lib/dashboard.ts`). Key figures: rows, the average of the first numeric column that is not an id, the number of distinct values of the first sensible text column, and the date range. Charts: that measure by month as a line, and by group as a bar of the largest eight. A chart that would have fewer than two points says *too few values to chart* rather than drawing one. **See the query** opens SQL Lab with the statement and does not run it; **See the rows** runs it.
+
+**Pins** (`lib/pins.ts`). *Pin chart* on an Analyst answer, or *Pin to Dashboard* on a pivot, keeps the question, the SQL and the chart choice, never the rows, in IndexedDB (database version 3, store `pins`) by `datasetHash`. Each pin re-runs on the loaded data, through the guard, every time the Dashboard opens. Stored pins are validated when read, and a pin that no longer runs says why instead of disappearing.
+
+**Handing work between pages** (`lib/handoff.ts`) happens in memory, never in the URL, because a draft can hold values from the data and a URL reaches the server, history and logs.
+
+### Phase 6 proof
+
+| Claim | Evidence |
+|---|---|
+| Both render from the loaded file's columns alone | `e2e/phase6.spec.ts`: the pivot defaults to district by quarter of `price_dt`, averaging `price`; the Dashboard's figures and charts come from the same columns. No request leaves the Pivot page |
+| A pivot cell opens its rows | Same file: a cell opens its 2 rows, the grand total its 8. `lib/pivot.engine.test.ts` on real DuckDB covers cells, totals, an empty key and filters |
+| Totals are true totals | Same unit test: a row's average total is 20 from three rows, not 22.5 from two cell averages |
+| Pins persist and re-run | Browser test: pin an answer, reload, reopen the file, and the pin re-runs; unpin removes it |
+| At scale | The 1M-row test now checks the Dashboard counts every row |
+
 ## 13. Reproducible analyses
 
 - `datasetHash` = first 16 hex of sha-256 over the file bytes. For an OCR or relay table, over the canonical serialisation of the imported rows.
@@ -1122,7 +1150,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | **DONE.** A failed query repairs itself, both steps stay in the record, and the limiter holds across two local instances |
 | 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, *computed after N fixes* | **DONE.** The payload-leak and phrase tests both pass in CI |
 | 5 | Clarify and unanswerable paths, meanings strip, second table + join key | **DONE.** All three outcomes reachable from the chips; a two-table question answers |
-| 6 | Dashboard and Pivot Tables | Both render from the loaded file's columns alone, and a pivot cell opens its rows |
+| 6 | Dashboard and Pivot Tables | **DONE.** Both render from the loaded file's columns alone, and a pivot cell opens its rows |
 | 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | 40+ questions with reference SQL, split recorded |
 | 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one |
 | 9 | Experiments, one factor at a time, incl. raw vs cleaned | Configuration table with paired effect sizes; the cleaning gap published |
@@ -1133,7 +1161,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Phase 6 is next**: Dashboard and Pivot Tables, built from the loaded file's columns alone.
+**Phase 7 is next**: the gold set, 40+ questions with reference SQL including two-table, `requires_cleaning` and adversarial ones, with a recorded dev/test split. §14 is its spec, and it needs the bundled dataset chosen first.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 

@@ -51,7 +51,8 @@ export function AnswerChart({
 }: {
   spec: VegaLiteSpec;
   title: string;
-  onPickRow: (row: number) => void;
+  /** When given, each bar's figure opens the row behind it. */
+  onPickRow?: (row: number) => void;
 }) {
   if (chartMark(spec) === "bar") {
     const bars = barsFrom(spec);
@@ -72,14 +73,18 @@ export function AnswerChart({
                 <span aria-hidden="true" className="block">
                   <span style={style} className="grow-bar block h-12 bg-chart-primary" />
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onPickRow(bar.row)}
-                  aria-label={`${bar.label}: ${formatFigure(bar.value)}, show the row behind this figure`}
-                  className="type-mono-figure cursor-pointer text-right tabular-nums underline decoration-rule-strong underline-offset-4 hover:decoration-accent"
-                >
-                  {formatFigure(bar.value)}
-                </button>
+                {onPickRow ? (
+                  <button
+                    type="button"
+                    onClick={() => onPickRow(bar.row)}
+                    aria-label={`${bar.label}: ${formatFigure(bar.value)}, show the row behind this figure`}
+                    className="type-mono-figure cursor-pointer text-right tabular-nums underline decoration-rule-strong underline-offset-4 hover:decoration-accent"
+                  >
+                    {formatFigure(bar.value)}
+                  </button>
+                ) : (
+                  <span className="type-mono-figure text-right tabular-nums">{formatFigure(bar.value)}</span>
+                )}
               </li>
             );
           })}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { cardBox, compactMuted, GlyphLine, Rail, smallText } from "@/components/Screen/parts";
 import { useDataSession } from "@/components/Screen/SampleState";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,7 @@ import { Table, type TableColumn } from "@/components/ui/Table";
 import { RESULT_ROW_LIMIT } from "@/lib/duck/client";
 import { runSql, type LoadedFile, type TimedResult } from "@/lib/duck/session";
 import { quoteIdentifier } from "@/lib/duck/sql-quote";
+import { peekDraft, takeDraft } from "@/lib/handoff";
 import { formatCount, formatDuration } from "@/lib/format";
 import { Outcome } from "./Loaded";
 
@@ -99,20 +100,26 @@ function ResultView({ run }: { run: TimedResult }) {
 }
 
 function Console({ file }: { file: LoadedFile }) {
-  const [example, setExample] = useState<ExampleId>("runs");
-  const [sql, setSql] = useState(() => exampleSql("runs", file.tableName));
+  // A query handed over from the Dashboard or Pivot page replaces the example.
+  const [example, setExample] = useState<ExampleId | null>(() => (peekDraft("sql") ? null : "runs"));
+  const [sql, setSql] = useState(() => peekDraft("sql")?.text ?? exampleSql("runs", file.tableName));
   const [running, setRunning] = useState(false);
   const [run, setRun] = useState<TimedResult | null>(null);
 
-  async function execute() {
+  async function execute(text = sql) {
     if (running) return;
     setRunning(true);
     try {
-      setRun(await runSql(sql));
+      setRun(await runSql(text));
     } finally {
       setRunning(false);
     }
   }
+
+  useEffect(() => {
+    const draft = takeDraft("sql");
+    if (draft?.run) void runSql(draft.text).then(setRun);
+  }, []);
 
   function chooseExample(id: ExampleId) {
     setExample(id);
@@ -144,7 +151,12 @@ function Console({ file }: { file: LoadedFile }) {
           </div>
           <div className="flex flex-wrap items-center gap-12">
             <span className="type-mono-figure text-ink-muted">Try:</span>
-            <Segmented label="Example queries" options={exampleOptions} value={example} onChange={chooseExample} />
+            <Segmented
+              label="Example queries"
+              options={exampleOptions}
+              value={example ?? ("" as ExampleId)}
+              onChange={chooseExample}
+            />
           </div>
         </div>
       </Rail>

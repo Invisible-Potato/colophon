@@ -165,8 +165,15 @@ test.describe.serial("one million rows in a real browser", () => {
     await expect(page.getByRole("table", { name: "Query result rows" })).toContainText("1000000", { timeout: 60_000 });
   });
 
-  test("other screens say they still show sample data", async () => {
+  test("the dashboard runs on all the rows", async () => {
     await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+    const rows = page.getByRole("listitem").filter({ has: page.getByText("Rows", { exact: true }) });
+    await expect(rows).toContainText("1,000,000", { timeout: 30_000 });
+    await expect(page.getByText("Sample data.")).toHaveCount(0);
+  });
+
+  test("screens not yet built on real data say they still show samples", async () => {
+    await page.getByRole("link", { name: "Reports", exact: true }).click();
     await expect(page.getByText("does not use your file yet", { exact: false })).toBeVisible();
     await expect(page.getByRole("complementary").getByText("prices-1m.parquet")).toBeVisible();
   });
