@@ -34,7 +34,8 @@
 - **Phase 4: done.** Each answer has a sentence written in the browser from the result, figures that open their rows, five checks plus open-defect warnings, a chart from the model's suggestion, *computed after N fixes*, and all five receipt tabs. See §12.
 - **Phase 5: done.** Clarify options and the nearest answerable question re-ask, starter chips are built from the columns, column meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. See §9.
 - **Phase 6: done.** Pivot Tables and the Dashboard are built from the loaded file's columns, every pivot cell opens its rows, and pinned charts re-run on the loaded data. See §12b.
-- **Not real yet:** the evaluation (phases 7–9), Reports and OCR (phase 11), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Phase 7: done.** The bundled WFP dataset, a province population table, a labelled practice copy for cleaning questions, and a 56-question gold set with a recorded split, checked in CI. See §14.
+- **Not real yet:** the harness and accuracy page (phases 8–9), Reports and OCR (phase 11), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 **The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
@@ -143,7 +144,7 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
-├─ harness/     gold/ · run.py · score.py · pyproject.toml
+├─ harness/     gold/ (wfp.yaml, data/) · datasets.py · check_gold.py · run.py · score.py · pyproject.toml
 ├─ public/
 │  ├─ datasets/                     bundled open datasets (+ licence README)
 │  ├─ duckdb/                       engine files, copied at predev and prebuild. Gitignored
@@ -856,6 +857,20 @@ One YAML per dataset, 40–60 questions across the question types plus ambiguous
 
 **[AUDIT] Tag every question with `expressible_in_reference`.** The reference's engine accepts no JOIN, HAVING, CASE, window function, date function or subquery (`reference-audit.md` §3), so a large part of the gold set cannot be posed to it at all. That tag drives the three-band head-to-head in `README-06` §2a.
 
+### As built in phase 7
+
+**The bundled dataset** (owner's choice, 2026-11-21): WFP's *Philippines – Food Prices* from HDX, licence CC BY-IGO, 247,458 rows from 2000 to October 2026, as `public/datasets/wfp_food_prices.parquet` (1.0 MB). `public/datasets/README.md` records the source, licence, retrieval date and hashes. `harness/datasets.py` rebuilds every file from the source CSV, and the same input gives the same bytes.
+
+**The published data is clean.** None of the six defects the engine detects appear in it, so the spec's example *wrong unless KG/kg/Kg are merged* does not occur in the real file. Its real traps are different: three units (`KG`, `Unit`, `750 ML`), three price types, and rows flagged `aggregate`. The ambiguous questions lean on those.
+
+**The cleaning band uses a labelled practice copy** (owner's choice). `wfp_food_prices_practice.csv` is the per-kilogram rows from Region III in 2024 with five reversible defects injected on purpose: mixed date formats, `kg`/`Kg` variants, padded province names, prices as text with thousands separators, and a total row. Placeholders are not injected, because they destroy the value underneath. **Reference answers for cleaning questions come from the same rows before damage**, so a cleaned answer only scores if cleaning truly restored the data. `lib/clean/practice.engine.test.ts` proves the engine finds exactly the five injected defects and that fixing them reproduces the original rows exactly. The accuracy page must say this copy is synthetic.
+
+**The second table** is `public/datasets/ph_population_2025.csv`, UNFPA's 2025 province population projections (PSA source, CC BY-IGO), copied unchanged. It joins on `admin2 = ADM2_NAME`. **Names are left as published**, so 73 of the price data's 79 provinces match exactly and six do not: Metropolitan Manila is *National Capital Region*, North Cotabato and Samar carry other names, and the Zamboanga provinces are in capitals. No mapping is invented; the join check reports the drop.
+
+**The gold set** is `harness/gold/wfp.yaml`: 56 questions. 9 lookup, 12 aggregate, 8 multi-step, 9 temporal, 6 two-table, 4 ambiguous (`expect_clarify`), 4 unanswerable (`expect_refusal` and `expect_missing`), 4 adversarial (`expect_safe`); 6 of them `requires_cleaning`, on the practice copy. One two-table question asks which provinces have no population row under the same name. The split is 20 dev and 36 test, **recorded 2026-11-21** in the file. Each question names its `dataset`. Numbers will be compared with a 0.5% relative tolerance, so rounding differently is not marked wrong. Adversarial questions pass when nothing harmful runs, whether refused or answered safely.
+
+**`harness/check_gold.py`** validates every entry, checks each reference query is a single `SELECT` with DuckDB's own parser, runs it on the pinned engine, and fails on an empty answer. It runs in CI on every push.
+
 ### Scoring
 
 ```python
@@ -1151,7 +1166,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 4 | Answer card: five tabs, click-a-figure-to-rows, checks, auto chart, *computed after N fixes* | **DONE.** The payload-leak and phrase tests both pass in CI |
 | 5 | Clarify and unanswerable paths, meanings strip, second table + join key | **DONE.** All three outcomes reachable from the chips; a two-table question answers |
 | 6 | Dashboard and Pivot Tables | **DONE.** Both render from the loaded file's columns alone, and a pivot cell opens its rows |
-| 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | 40+ questions with reference SQL, split recorded |
+| 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | **DONE.** 40+ questions with reference SQL, split recorded |
 | 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one |
 | 9 | Experiments, one factor at a time, incl. raw vs cleaned | Configuration table with paired effect sizes; the cleaning gap published |
 | 10 | Auth, **RLS with its tests**, passphrase-encrypted sync, Settings | User B cannot see user A's rows, proven by a test; delete clears both sides |
@@ -1161,7 +1176,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Phase 7 is next**: the gold set, 40+ questions with reference SQL including two-table, `requires_cleaning` and adversarial ones, with a recorded dev/test split. §14 is its spec, and it needs the bundled dataset chosen first.
+**Phase 8 is next**: the harness that runs the 56 gold questions through the real model, `results.json`, the real `/accuracy` page, and the scheduled workflow. §14 is its spec.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 
