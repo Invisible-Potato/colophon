@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# Bundled data is stored byte for byte, so the hashes in public/datasets/README.md stay true.
+public/datasets/*.csv -text
+harness/gold/data/*.csv -text
+*.parquet binary
