@@ -50,6 +50,10 @@ jobs:
       - name: Gold set check
         run: uv run --project harness python harness/check_gold.py
 
+      # The comparison every published figure rests on: tolerance, column pairing, order, nulls.
+      - name: Scoring rules
+        run: uv run --project harness python harness/test_scoring.py
+
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 

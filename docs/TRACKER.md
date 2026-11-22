@@ -3,7 +3,7 @@
 > **Repo path:** `docs/TRACKER.md`
 > Status lives here. `STYLE.md` §5 keeps the *composition* decisions per page; `BUILD.md` §23 keeps the build order.
 > Canvas: Project-101 — https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
-> Last updated: 2026-11-19
+> Last updated: 2026-11-22
 
 ---
 
@@ -13,7 +13,7 @@
 
 **Docs: current.** All seven rewritten or revised; `CLAUDE.md` is the coding agent's entry point and lives at the repo root.
 
-**Code: phases 0–7 and a frontend stage done. Phase 8 next.**
+**Code: phases 0–7 and a frontend stage done. Phase 8 built, its first test run in progress.**
 
 | | State |
 |---|---|
@@ -22,9 +22,9 @@
 | Phases complete | 0–7, plus the frontend stage |
 | Deployed | No — deliberately after phase 13 |
 
-**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes, and the answer card: a sentence written in the browser, figures that open their rows, checks, a chart and five receipt tabs, plus clarify and unanswerable paths that re-ask, starter chips, confirmed column meanings and a second table joined on a proposed key, and Pivot Tables and a Dashboard built from the loaded columns, with pins that re-run**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
+**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes, and the answer card: a sentence written in the browser, figures that open their rows, checks, a chart and five receipt tabs, plus clarify and unanswerable paths that re-ask, starter chips, confirmed column meanings and a second table joined on a proposed key, and Pivot Tables and a Dashboard built from the loaded columns, with pins that re-run, and the evaluation harness: the gold questions asked through the Analyst's own loop and scored on the same engine**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** the evaluation (phases 7–9), Reports and OCR (phase 11), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
+**What is not:** a published test run (in progress, quota-bound), the experiments (phase 9), Reports and OCR (phase 11), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
 
 ---
 
@@ -36,7 +36,7 @@ All twelve drawn; all 22 screen boards built as frontend. Behaviour arrives per 
 |---|---|---|---|---|
 | Public | Landing | ✅ dark + light | ✅ | Loop replays a cached record — fine as is |
 | Public | Sign in / Create account | ✅ | ✅ 3 steps | Phase 10 |
-| Public | How often is this right? | ✅ | ✅ | Phase 8 |
+| Public | How often is this right? | ✅ | ✅ | Real: renders `results.json`, or names the missing run (phase 8) |
 | Analysis | 1 Dataset | ✅ + empty | ✅ | Load, profile, cleaning, meanings and the second table real (phases 1, 2, 5) |
 | Analysis | 2 Analyst | ✅ + empty | ✅ | Asking, repair, the answer card, chips, clarify and two tables real (phases 3–5) |
 | Analysis | 3 Dashboard | ✅ + empty | ✅ | Real: figures and charts from the columns, pins that re-run (phase 6) |
@@ -94,6 +94,7 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 - **Deployment after phase 13** (owner's decision). `BUILD.md` §23 carries the risk and recommends one throwaway preview deploy at the end of phase 1 anyway.
 - **Self-host DuckDB: the engine files and the `json` and `parquet` extensions** (2026-11-19, confirmed in phase 1). The guard depends on `json_serialize_sql`, and Parquet support is also a separate extension. A security control cannot depend on someone else's uptime, and a third-party request on the page that claims local processing is the wrong look. A browser test confirms no request goes to another host while a file loads.
 - **Bundled dataset** (2026-11-21): WFP's *Philippines – Food Prices* from HDX, CC BY-IGO, with UNFPA's 2025 province population (CC BY-IGO) as the second table, names left as published. The published file is clean, so the cleaning band uses a **labelled practice copy** with five reversible defects injected, and reference answers come from the same rows before damage.
+- **The first test run is resumed over three or four days** (owner's choice, 2026-11-22), rather than turning billing on. The free tier allows this model 20 requests a day, shared with the app's own `/api/ask`. Weekly runs stay off until billing is on: the workflow runs by hand, and the page says runs are by hand instead of naming a Monday.
 - **Phase 5 choices** (2026-11-21): column meanings are suggested by the model from names and types only, on a button press; starter chips are templates built from the columns in the browser; the join key is proposed by comparing values in the browser, with nothing sent.
 - **The written answer is composed in the browser** (2026-11-20). Step 6 makes no model call: the sentence is built from the result table, the plan and the checks. A result holds row values, so sending it to be explained would break rule 3. This keeps the central claim free of exceptions and saves one slow request per question.
 - **A cleaning fix is a view expression, never an `UPDATE`.**
@@ -111,10 +112,11 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 
 ## Next
 
-1. **Phase 8**: the harness runs the 56 gold questions through the real model and writes `results.json`; `/accuracy` renders it. On the free tier a full run is about 60–120 model requests, so it needs its own daily budget and will be slow.
-2. **Rotate the model key and the Upstash token.** Both were pasted into a chat on 2026-11-20. Neither can bill while billing is off, but replace them before the deploy step.
-3. **One throwaway preview deploy**, still recommended. It should now also confirm that a model request, which can take over a minute on the free tier, fits Vercel's function time limit.
-4. **Wire up the first-visit preload** once the dataset is chosen: `public/datasets` is still empty, so the workspace opens on labelled sample content rather than real data.
-5. **A second security review** covering the relay, the account and the sync store, before phase 12.
-6. **The `README-06` correction** above, on its next edit.
-7. **Report formats**, before phase 11 scopes itself.
+1. **Finish phase 8**: run `./scripts/eval.ps1` once a day after midnight Pacific until the test run finishes, then commit `public/results.json`. Asking in the app on those days spends the same 20 requests.
+2. **The app's daily cap is above the provider's.** It allows 25 questions per visitor a day; the free tier allows 20 requests a day for the whole site, and a question can take three. Decide before the Deploy step: billing with a hard cap, or a site-wide cap that matches.
+3. **Rotate the model key and the Upstash token.** Both were pasted into a chat on 2026-11-20. Neither can bill while billing is off, but replace them before the deploy step, and before adding the key to GitHub for `evaluate.yml`.
+4. **One throwaway preview deploy**, still recommended. It should now also confirm that a model request, which can take over a minute on the free tier, fits Vercel's function time limit.
+5. **Wire up the first-visit preload** now that `public/datasets` holds the WFP file: the workspace still opens on labelled sample content rather than real data.
+6. **A second security review** covering the relay, the account and the sync store, before phase 12.
+7. **The `README-06` correction** above, on its next edit.
+8. **Report formats**, before phase 11 scopes itself.

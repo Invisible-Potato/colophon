@@ -1,23 +1,31 @@
 "use client";
 
 import { Table, type TableColumn } from "@/components/ui/Table";
-import { sampleConfigs, type SampleConfig } from "@/lib/accuracy-sample";
+import { percent, points, type Results } from "@/lib/results";
 
-const columns: readonly TableColumn<SampleConfig>[] = [
-  { key: "change", header: "What changed", cell: (row) => row.change, font: "text", rowHeader: true },
+type Config = Results["configs"][number];
+
+const columns: readonly TableColumn<Config>[] = [
+  { key: "change", header: "What changed", cell: (row) => row.variable, font: "text", rowHeader: true },
   { key: "setting", header: "Setting", cell: (row) => row.setting, font: "text", tone: "muted" },
-  { key: "accuracy", header: "Accuracy", cell: (row) => row.accuracy, align: "right" },
-  { key: "delta", header: "Change", cell: (row) => row.delta, align: "right" },
-  { key: "range", header: "Range", cell: (row) => row.range, align: "right", tone: "muted" },
+  { key: "accuracy", header: "Accuracy", cell: (row) => percent(row.point), align: "right" },
+  { key: "delta", header: "Change", cell: (row) => points(row.effect), align: "right" },
+  {
+    key: "range",
+    header: "Range",
+    cell: (row) => (row.ci ? `${points(row.ci[0])} to ${points(row.ci[1])}` : "—"),
+    align: "right",
+    tone: "muted",
+  },
 ];
 
-export function ConfigTable() {
+export function ConfigTable({ configs }: { configs: Results["configs"] }) {
   return (
     <Table
-      label="Sample results by configuration"
+      label="Results by configuration"
       columns={columns}
-      rows={sampleConfigs}
-      rowKey={(row) => row.change}
+      rows={configs}
+      rowKey={(row) => `${row.variable}:${row.setting}`}
     />
   );
 }

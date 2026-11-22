@@ -10,3 +10,7 @@ export const BROWSER_EXTENSIONS = ["json", "parquet"] as const;
 
 /** The only place the locked-down engine may read registered browser files from. */
 export const LOCAL_FILE_DIRECTORY = "colophon-files";
+
+/** How results come back as Arrow. The browser and the Node engine both open with this, so tests and the
+ * evaluation see the same cells a user sees. */
+export const ENGINE_QUERY_CONFIG = { castDecimalToDouble: true, castTimestampToDate: true } as const;

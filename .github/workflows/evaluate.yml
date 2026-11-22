@@ -1,0 +1,85 @@
+name: Evaluate
+
+# The run of the 36 held-out gold questions through the real model (BUILD.md §14–15).
+# It opens a pull request with public/results.json rather than pushing to main: a run that collapses
+# should be reviewed, not silently published.
+#
+# Needs, in the repository settings:
+#   Secrets and variables → Actions → secret MODEL_API_KEY and variable MODEL_ID
+#   Actions → General → "Allow GitHub Actions to create and approve pull requests"
+#
+# The Monday schedule is off while the model is on its free tier: 20 requests a day cannot finish a run in
+# one job, so runs are resumed by hand with scripts/eval.ps1. When billing is on, restore the schedule
+# and set WEEKLY_RUNS in lib/results.ts, so the page names the next run and any missed one again.
+on:
+  # schedule:
+  #   - cron: "0 3 * * 1" # Mondays 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evaluate
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run the held-out questions
+    runs-on: ubuntu-24.04
+    # The free tier is slow: about 40 questions, up to three model calls each, a few seconds apart.
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      # Actions are pinned to commits, because a tag can be moved to different code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Install
+        run: npm ci
+
+      - name: Gold set check
+        run: uv run --project harness python harness/check_gold.py
+
+      - name: Ask and score the test split
+        run: uv run --project harness python harness/run.py --split test --out public/results.json
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          MODEL_ID: ${{ vars.MODEL_ID }}
+
+      - name: Check the file the page will render
+        run: uv run --project harness python harness/score.py --check public/results.json
+
+      # The answers and scores of every question, kept for review whether or not the run finished.
+      - name: Keep the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evaluation-run
+          path: harness/runs/
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Open a pull request with the results
+        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        with:
+          add-paths: public/results.json
+          commit-message: "eval: weekly run"
+          branch: eval/weekly
+          delete-branch: true
+          title: Weekly evaluation run
+          body: |
+            The scheduled run of the held-out gold questions. Review the figures in `public/results.json`
+            before merging; the run folder is attached to the workflow run as `evaluation-run`.

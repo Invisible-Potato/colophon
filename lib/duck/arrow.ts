@@ -8,7 +8,9 @@ function replacer(_key: string, value: unknown) {
 export function cellValue(value: unknown, type: DataType): string | number | boolean | null {
   if (value === null || value === undefined) return null;
   if (DataType.isDate(type) && typeof value === "number") {
-    return new Date(value).toISOString().slice(0, 10);
+    // Timestamps arrive as dates in milliseconds (ENGINE_QUERY_CONFIG), so keep a time of day when there is one.
+    const iso = new Date(value).toISOString();
+    return value % 86_400_000 === 0 ? iso.slice(0, 10) : iso.replace("T", " ").replace(/(\.000)?Z$/, "");
   }
   if (DataType.isTimestamp(type) && typeof value === "number") {
     return new Date(value).toISOString().replace("T", " ").replace(".000Z", "");

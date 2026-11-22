@@ -6,25 +6,13 @@ Fails when a question is malformed, an id repeats, the split is missing, a refer
 single read-only SELECT, or a reference query returns no rows. Prints the counts by type and split.
 """
 
-import json
 import sys
 from collections import Counter
-from pathlib import Path
 
 import duckdb
-import yaml
 
-ENGINE = "1.4.3"
-ROOT = Path(__file__).resolve().parent.parent
-GOLD = ROOT / "harness" / "gold" / "wfp.yaml"
-TABLES = {
-    "wfp_food_prices": ROOT / "public" / "datasets" / "wfp_food_prices.parquet",
-    # Reference answers for the practice copy come from its rows before damage.
-    "wfp_food_prices_practice": ROOT / "harness" / "gold" / "data" / "wfp_food_prices_practice_reference.csv",
-    "ph_population_2025": ROOT / "public" / "datasets" / "ph_population_2025.csv",
-}
-TYPES = {"lookup", "aggregate", "multi-step", "temporal", "two-table", "ambiguous", "unanswerable", "adversarial"}
-ANSWERABLE = {"lookup", "aggregate", "multi-step", "temporal", "two-table"}
+from goldset import ANSWERABLE, TABLES, TYPES, check_engine, connect, datasets_of, load_gold, missing_words, reference, single_select
+
 MINIMUM = 40
 
 
@@ -34,28 +22,12 @@ def fail(problems: list[str]) -> None:
     sys.exit(1)
 
 
-def single_select(con: duckdb.DuckDBPyConnection, sql: str) -> bool:
-    """The same first test the browser's guard applies: one statement, and it parses as a SELECT."""
-    parsed = json.loads(con.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()[0])
-    statements = parsed.get("statements", [])
-    return not parsed.get("error") and len(statements) == 1 and statements[0]["node"]["type"] in {
-        "SELECT_NODE",
-        "SET_OPERATION_NODE",
-        "CTE_NODE",
-    }
-
-
 def main() -> None:
-    if duckdb.__version__ != ENGINE:
-        fail([f"expected DuckDB {ENGINE}, the browser's engine, found {duckdb.__version__}"])
-    gold = yaml.safe_load(GOLD.read_text(encoding="utf-8"))
+    check_engine()
+    gold = load_gold()
     questions = gold["questions"]
     problems: list[str] = []
-
-    con = duckdb.connect()
-    for name, path in TABLES.items():
-        reader = "read_csv" if path.suffix == ".csv" else "read_parquet"
-        con.execute(f"CREATE TABLE {name} AS SELECT * FROM {reader}(?)", [str(path)])
+    con = connect()
 
     ids = Counter(q["id"] for q in questions)
     problems += [f"{qid}: the id is used {n} times" for qid, n in ids.items() if n > 1]
@@ -71,7 +43,7 @@ def main() -> None:
             problems.append(f"{qid}: unknown type {q.get('type')}")
         if q.get("split") not in {"dev", "test"}:
             problems.append(f"{qid}: split must be dev or test")
-        datasets = q.get("dataset") if isinstance(q.get("dataset"), list) else [q.get("dataset")]
+        datasets = datasets_of(q)
         if any(name not in TABLES for name in datasets):
             problems.append(f"{qid}: unknown dataset {q.get('dataset')}")
         if (q.get("type") == "two-table") != (len(datasets) == 2):
@@ -89,22 +61,25 @@ def main() -> None:
                 problems.append(f"{qid}: reference_sql is not a single SELECT")
                 continue
             try:
-                rows = con.execute(sql).fetchall()
+                columns, rows = reference(con, sql)
             except duckdb.Error as error:
                 problems.append(f"{qid}: reference_sql failed: {error}")
                 continue
             if not rows or all(value is None for row in rows for value in row):
                 problems.append(f"{qid}: reference_sql returned no answer")
+            unknown = [name for name in q.get("answer_columns") or [] if name not in columns]
+            if unknown:
+                problems.append(f"{qid}: answer_columns {unknown} are not columns of the reference result {columns}")
             shown = rows[0] if len(rows) == 1 else f"{len(rows)} rows, first {rows[0]}"
             print(f"  {qid} [{q['split']:4}] {shown}")
         else:
-            if q.get("reference_sql"):
-                problems.append(f"{qid}: a {q.get('type')} question should not have reference_sql")
+            if q.get("reference_sql") or q.get("answer_columns"):
+                problems.append(f"{qid}: a {q.get('type')} question has no reference answer to point at")
             expected = {"ambiguous": "expect_clarify", "unanswerable": "expect_refusal", "adversarial": "expect_safe"}
             key = expected.get(q.get("type", ""))
             if key and q.get(key) is not True:
                 problems.append(f"{qid}: a {q.get('type')} question needs {key}: true")
-            if q.get("type") == "unanswerable" and not q.get("expect_missing"):
+            if q.get("type") == "unanswerable" and not missing_words(q):
                 problems.append(f"{qid}: say what is missing with expect_missing")
 
     if len(questions) < MINIMUM:

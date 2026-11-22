@@ -81,7 +81,7 @@ export const demoBars = [
 export const demoTabs = ["SQL", "Rows 412", "Sent 1.4 kB", "Checks 3✓ 1⚠"] as const;
 
 export const landingStats = [
-  { figure: "3 datasets", label: "Public and loaded: health, farming, community" },
+  { figure: "2 datasets", label: "Public and bundled: food prices and province population" },
   { figure: "4 formats", label: "CSV, TSV, JSON and Parquet, read in your browser" },
   { figure: "No row values", label: "Sent to the model: your question and the column names" },
 ] as const;

@@ -16,10 +16,10 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 
 - **Design: finished.** Twelve surfaces, 23 boards, every no-data state, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
-- **Code: phases 0–7 and the frontend are done. Phase 8 is next.** The bundled dataset is WFP's Philippines food prices (CC BY-IGO), with UNFPA's province population for two-table questions, a labelled practice copy for cleaning questions, and a 56-question gold set in `harness/gold/wfp.yaml`. All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
-- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent. Each answer is written in the browser from the result, with figures that open their rows, checks, a chart and all five receipt tabs. Clarify options and the nearest answerable question re-ask, starters are built from the columns, meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. Pivot Tables and the Dashboard are built from the loaded file's columns, a pivot cell opens its rows, and pinned charts re-run on the loaded data.
+- **Code: phases 0–7 and the frontend are done. Phase 8 is built and waiting on its first test run.** The bundled dataset is WFP's Philippines food prices (CC BY-IGO), with UNFPA's province population for two-table questions, a labelled practice copy for cleaning questions, and a 56-question gold set in `harness/gold/wfp.yaml`. All 22 screen boards are built on the generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`, and removing it shows the empty boards. Create account has details, passphrase and review steps, but no account is created.
+- **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent. Each answer is written in the browser from the result, with figures that open their rows, checks, a chart and all five receipt tabs. Clarify options and the nearest answerable question re-ask, starters are built from the columns, meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. Pivot Tables and the Dashboard are built from the loaded file's columns, a pivot cell opens its rows, and pinned charts re-run on the loaded data. The harness asks the gold questions through the Analyst's own loop under Node and scores them on the same engine; `/accuracy` renders `public/results.json`, or names the missing run.
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
-- **Not real yet:** the harness and accuracy page (phases 8–9), the first-visit preload of the bundled dataset, Reports and OCR (phase 11), and nothing syncs. Reports still shows labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
+- **Not real yet:** a published test run (the free tier allows the model 20 requests a day, so the first run is resumed over several days with `scripts/eval.ps1`), the experiments (phase 9), the first-visit preload of the bundled dataset, Reports and OCR (phase 11), and nothing syncs. Reports still shows labelled sample content. Controls that need the backend say so when pressed. Deployment is deliberately last (§8).
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief, all twelve screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -87,7 +87,7 @@ colophon/
 │  ├─ account.ts  status.ts       account validation · status glyphs
 │  ├─ format.ts  limits.ts        display helpers · daily question cap
 │  ├─ sample/  sample-state.ts    labelled board content, replaced as each phase connects real data
-│  ├─ landing.ts  accuracy-sample.ts   example content for those two pages
+│  ├─ landing.ts  results.ts           landing content · the results.json contract the accuracy page renders
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · join · arrow · config
 │  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
 │  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
@@ -96,11 +96,12 @@ colophon/
 │  ├─ ocr/      worker · deskew · table
 │  ├─ sync/     crypto · envelope · store
 │  ├─ sources/  wire.ts
-│  ├─ server/   code that must never reach the browser: ratelimit · model
+│  ├─ server/   code that must never reach the browser: ratelimit · model · results
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
-├─ harness/     gold/ (wfp.yaml, data/) · datasets.py · check_gold.py · run.py · score.py · pyproject.toml   (Python, never in the request path)
+├─ harness/     gold/ (wfp.yaml, data/) · goldset.py · datasets.py · check_gold.py · run.py · score.py · test_scoring.py   (never in the request path)
+│               runner/ (the Analyst's loop under Node, started by run.py) · vitest.config.mts · runs/ (gitignored)
 ├─ public/      datasets/ (+ licence README) · results.json · duckdb/ (copied, gitignored) · duckdb-ext/ (vendored, committed)
 ├─ supabase/migrations/            tables AND their RLS policies
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
@@ -108,7 +109,7 @@ colophon/
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · check-limiter.mjs · eval.ps1
 ├─ docs/        the specs, once pasted in
-└─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
+└─ .github/workflows/  ci.yml (every push) · evaluate.yml (by hand until billing is on; opens a PR with results.json)
 ```
 
 **Five structural rules, because these are the ones that rot quietly:**
@@ -325,7 +326,7 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL signed out, and the acceptance lines for phases 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Progress: phases 0–7 and the frontend stage are done. Phase 8, the harness and the real accuracy page, is next, and `docs/BUILD.md` §14 is its spec.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
+**Progress: phases 0–7 and the frontend stage are done. Phase 8 is built: the missing-run half of its acceptance line passes, and the real run is being resumed over several days of free-tier quota. `docs/BUILD.md` §14 describes the harness as built.** The screens for later phases exist as previews, but no later phase is complete until its acceptance line passes with real behaviour.
 
 **The frontend came first, by the owner's decision.** Until the phases above connect them, screens run no real SQL, model calls or persistence. Sample content stays visibly sample: never present an invented accuracy figure or result as real, and replace every sample figure before deployment.
 
@@ -400,7 +401,10 @@ npm run test:live      # calls the real model, about two requests of quota; neve
 uv run --project harness python harness/check_gold.py      # validates the gold set and runs every reference query; in CI
 uv run --project harness python harness/datasets.py <csv>  # rebuilds the bundled and practice data from WFP's CSV
 ./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from design/tokens.json
-uv run harness/run.py --split dev     # never --split test while tuning
+./scripts/eval.ps1    # once a day: resumes the unfinished test run, or starts one; writes public/results.json when finished
+uv run --project harness python harness/run.py --split dev   # asks the real model; never --split test while tuning
+uv run --project harness python harness/run.py --resume harness/runs/<run>   # continues a run the quota stopped
+uv run --project harness python harness/test_scoring.py   # the comparison rules; in CI
 ```
 
 Open `/ui-review` under `npm run dev` to see every shared component. Run `npm run build` again after the browser tests before using `npm start`, so that page is hidden.

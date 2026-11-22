@@ -1,0 +1,111 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { startNodeEngine } from "../../test/node-duckdb";
+import type { AskContext } from "../../lib/agent/run";
+import type { JoinKey } from "../../lib/agent/schema";
+import { buildCleanViewSql } from "../../lib/clean/apply";
+import { detectDefects } from "../../lib/clean/detect";
+import { createSqlClient, type DuckEngine } from "../../lib/duck/client";
+import { countJoin, proposeJoinKeys } from "../../lib/duck/join";
+import { describeTable, profileSql, rawTableName, readProfile } from "../../lib/duck/load";
+import { quoteIdentifier } from "../../lib/duck/sql-quote";
+import type { ColumnMeta, Fix } from "../../lib/types";
+
+/**
+ * The three bundled files, loaded the way the workspace loads them: a raw table, a view the questions
+ * read, the defect checks, the profile, and for two tables the join key the workspace proposes first.
+ * The engine is the browser's, under Node, with the same lock.
+ */
+const FILES = {
+  wfp_food_prices: "public/datasets/wfp_food_prices.parquet",
+  wfp_food_prices_practice: "public/datasets/wfp_food_prices_practice.csv",
+  ph_population_2025: "public/datasets/ph_population_2025.csv",
+} as const;
+
+export type TableName = keyof typeof FILES;
+export type Condition = "cleaned" | "raw" | null;
+
+type Loaded = { raw: { name: string; type: string }[]; fixes: Fix[]; hash: string };
+
+const hashOf = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 16);
+
+export async function openWorkspace() {
+  const csv = (name: TableName) => readFileSync(FILES[name], "utf8");
+  // Text files are registered by name. The Parquet file is read once into a table before the lock,
+  // because a view would read the file again after external access is off.
+  const engine: DuckEngine = await startNodeEngine(
+    { "practice.csv": csv("wfp_food_prices_practice"), "population.csv": csv("ph_population_2025") },
+    [
+      "INSTALL parquet",
+      "LOAD parquet",
+      `CREATE TABLE ${rawTableName("wfp_food_prices")} AS SELECT * FROM read_parquet('${FILES.wfp_food_prices}')`,
+      `CREATE TABLE ${rawTableName("wfp_food_prices_practice")} AS SELECT * FROM read_csv('practice.csv')`,
+      `CREATE TABLE ${rawTableName("ph_population_2025")} AS SELECT * FROM read_csv('population.csv')`,
+    ],
+  );
+
+  const loaded = {} as Record<TableName, Loaded>;
+  for (const name of Object.keys(FILES) as TableName[]) {
+    const raw = rawTableName(name);
+    const columns = await describeTable(engine, raw);
+    const { fixes } = await detectDefects(createSqlClient(engine, () => [raw]).runGuarded, raw, columns);
+    loaded[name] = { raw: columns, fixes, hash: hashOf(FILES[name]) };
+  }
+
+  /** Builds the view a question reads: every detected fix applied, or none. */
+  async function setView(name: TableName, condition: Condition) {
+    const { raw, fixes } = loaded[name];
+    const applied = condition === "raw" ? [] : fixes.map((fix) => ({ ...fix, state: "applied" as const }));
+    const sql =
+      applied.length > 0
+        ? buildCleanViewSql(name, raw, applied)
+        : `CREATE OR REPLACE VIEW ${quoteIdentifier(name)} AS SELECT * FROM ${quoteIdentifier(rawTableName(name))}`;
+    await engine.query(sql);
+    return condition === "raw" ? fixes.map((fix) => ({ ...fix, state: "left" as const })) : applied;
+  }
+
+  /** What the Analyst page would hold for these tables: names and types to send, the rest kept for checks. */
+  async function contextFor(tables: readonly TableName[], condition: Condition) {
+    const fixes = await setView(tables[0], condition);
+    for (const other of tables.slice(1)) await setView(other, null);
+    const { runGuarded } = createSqlClient(engine, () => tables);
+
+    const profiles: ColumnMeta[][] = [];
+    for (const name of tables) {
+      const columns = await describeTable(engine, name);
+      profiles.push(readProfile(await runGuarded(profileSql(name, columns)), columns).columns);
+    }
+
+    let join: JoinKey | null = null;
+    let joinStats: AskContext["joinStats"] = null;
+    if (tables.length === 2) {
+      const [top] = await proposeJoinKeys(
+        runGuarded,
+        { table: tables[0], columns: profiles[0] },
+        { table: tables[1], columns: profiles[1] },
+      );
+      if (top) {
+        join = { left_table: tables[0], left_column: top.leftColumn, right_table: tables[1], right_column: top.rightColumn };
+        joinStats = await countJoin(runGuarded, join);
+      }
+    }
+
+    const fixesApplied = fixes.filter((fix) => fix.state === "applied").length;
+    const context: AskContext = {
+      tables: tables.map((name, index) => ({ name, columns: profiles[index].map(({ name: column, type }) => ({ name: column, type })) })),
+      join,
+      // No meanings are confirmed: the starting configuration. Phase 9 varies this.
+      semantics: {},
+      profile: profiles[0],
+      fixes,
+      unconfirmed: [],
+      joinStats,
+      datasetHash: loaded[tables[0]].hash,
+      recipeId: null,
+      fixesApplied,
+    };
+    return { context, runGuarded };
+  }
+
+  return { contextFor };
+}

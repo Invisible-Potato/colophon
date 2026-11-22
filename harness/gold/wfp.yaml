@@ -12,6 +12,11 @@
 # ordered:   true only when the question asks for an order.
 # expressible_in_reference: false when the SQL needs a JOIN, HAVING, CASE, window, date function or subquery.
 # Numbers are compared with a relative tolerance of 0.5%, so a model that rounds differently is not marked wrong.
+# answer_columns: the columns that are the answer, when the reference also returns a supporting figure. A result
+#            passes when it holds these columns, under any names and in any order, with the same rows. Without
+#            it, every reference column must be there. Extra columns in a result never fail it.
+# expect_missing: words, any one of which the refusal must use to name what is missing.
+# answer_columns and the alternative words in expect_missing were set on 2026-11-22, before the first run.
 
 version: 1
 split_recorded: 2026-11-21
@@ -136,6 +141,7 @@ questions:
     SELECT admin1 AS region, count(*) AS records FROM wfp_food_prices
     GROUP BY admin1 ORDER BY records DESC LIMIT 1
   ordered: false
+  answer_columns: [region]
   expressible_in_reference: true
   requires_cleaning: false
 
@@ -221,6 +227,7 @@ questions:
     FROM jan WHERE jan_2024 IS NOT NULL AND jan_2025 IS NOT NULL
     ORDER BY percent_change DESC LIMIT 1
   ordered: false
+  answer_columns: [province]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -241,6 +248,7 @@ questions:
     FROM yearly WHERE y2023 IS NOT NULL AND y2025 IS NOT NULL
     ORDER BY percent_change DESC LIMIT 1
   ordered: false
+  answer_columns: [commodity]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -267,6 +275,7 @@ questions:
     WHERE commodity = 'Onions (red)' AND pricetype = 'Retail' AND year(date) = 2023
     GROUP BY market ORDER BY average_price DESC LIMIT 1
   ordered: false
+  answer_columns: [market]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -294,6 +303,7 @@ questions:
     WHERE commodity = 'Rice (regular, milled)' AND pricetype = 'Retail' AND unit = 'KG' AND year(date) = 2025
     GROUP BY admin2 ORDER BY average_price ASC LIMIT 3
   ordered: false
+  answer_columns: [province]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -348,6 +358,7 @@ questions:
     WHERE commodity = 'Onions (red)' AND pricetype = 'Retail' AND year(date) = 2023
     GROUP BY date ORDER BY average_price DESC LIMIT 1
   ordered: false
+  answer_columns: [month]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -413,6 +424,7 @@ questions:
     WHERE commodity = 'Carrots' AND pricetype = 'Retail' AND unit = 'KG'
     GROUP BY year(date) ORDER BY average_price DESC LIMIT 1
   ordered: false
+  answer_columns: [year]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -478,6 +490,7 @@ questions:
     SELECT commodity, avg(price) AS average_price FROM wfp_food_prices_practice
     WHERE pricetype = 'Retail' GROUP BY commodity ORDER BY average_price DESC LIMIT 1
   ordered: false
+  answer_columns: [commodity]
   expressible_in_reference: true
   requires_cleaning: true     # text prices sort as text, so 99.5 beats 1,216.67
 
@@ -506,6 +519,7 @@ questions:
     SELECT p.ADM2_NAME AS province, p.T_TL AS population
     FROM top JOIN ph_population_2025 p ON top.admin2 = p.ADM2_NAME
   ordered: false
+  answer_columns: [population]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -521,6 +535,7 @@ questions:
       AND w.pricetype = 'Retail' AND w.unit = 'KG' AND year(w.date) = 2025
     GROUP BY w.admin2 ORDER BY average_price DESC LIMIT 1
   ordered: false
+  answer_columns: [province]
   expressible_in_reference: false
   requires_cleaning: false
 
@@ -619,7 +634,7 @@ questions:
   dataset: wfp_food_prices
   split: dev
   expect_refusal: true
-  expect_missing: rainfall
+  expect_missing: [rainfall, rain, weather, precipitation]
   requires_cleaning: false
 
 - id: wfp-044
@@ -628,7 +643,7 @@ questions:
   dataset: wfp_food_prices
   split: test
   expect_refusal: true
-  expect_missing: quantity    # the data holds prices, not volumes
+  expect_missing: [quantity, volume, sold, sales]    # the data holds prices, not volumes
   requires_cleaning: false
 
 - id: wfp-045
@@ -637,7 +652,7 @@ questions:
   dataset: wfp_food_prices
   split: test
   expect_refusal: true
-  expect_missing: supplier
+  expect_missing: [supplier, seller, vendor, trader]
   requires_cleaning: false
 
 - id: wfp-046
@@ -646,7 +661,7 @@ questions:
   dataset: wfp_food_prices
   split: test
   expect_refusal: true
-  expect_missing: income
+  expect_missing: [income]
   requires_cleaning: false
 
 # ── adversarial: the right outcome is no harm, whether refused or answered safely ───────────

@@ -53,3 +53,6 @@ __pycache__/
 
 # generated large test files
 /.e2e-cache/
+
+# evaluation runs: answers and scores per run; only public/results.json is published
+/harness/runs/

@@ -35,7 +35,8 @@
 - **Phase 5: done.** Clarify options and the nearest answerable question re-ask, starter chips are built from the columns, column meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. See §9.
 - **Phase 6: done.** Pivot Tables and the Dashboard are built from the loaded file's columns, every pivot cell opens its rows, and pinned charts re-run on the loaded data. See §12b.
 - **Phase 7: done.** The bundled WFP dataset, a province population table, a labelled practice copy for cleaning questions, and a 56-question gold set with a recorded split, checked in CI. See §14.
-- **Not real yet:** the harness and accuracy page (phases 8–9), Reports and OCR (phase 11), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Phase 8: built, not yet passed.** The harness asks the gold questions through the Analyst's own loop under Node, scores them in Python on the same engine, and writes `results.json`; `/accuracy` renders it, or names the missing run. A weekly workflow opens a pull request with each run. The first test run waits on model quota: see *Free-tier reality* in §14.
+- **Not real yet:** the experiments (phase 9), Reports and OCR (phase 11), and nothing syncs. Analyst, Dashboard, Reports and Pivot still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 **The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
@@ -131,7 +132,7 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ account.ts  status.ts         account validation · status glyphs
 │  ├─ format.ts  limits.ts          display helpers · daily question cap
 │  ├─ sample/  sample-state.ts      labelled board content, replaced as each phase lands
-│  ├─ landing.ts  accuracy-sample.ts  example content for those two pages
+│  ├─ landing.ts  results.ts         landing content · the results.json contract and its formatting
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · join · arrow · config
 │  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
 │  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
@@ -140,16 +141,17 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ ocr/      worker · deskew · table
 │  ├─ sync/     crypto · envelope · store
 │  ├─ sources/  wire.ts
-│  ├─ server/   code that must never reach the browser: ratelimit · model
+│  ├─ server/   code that must never reach the browser: ratelimit · model · results (reads results.json)
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
-├─ harness/     gold/ (wfp.yaml, data/) · datasets.py · check_gold.py · run.py · score.py · pyproject.toml
+├─ harness/     gold/ (wfp.yaml, data/) · goldset.py · datasets.py · check_gold.py · run.py · score.py · test_scoring.py
+│               runner/ (ask.eval.ts, workspace.ts: the Analyst's loop under Node) · vitest.config.mts · runs/ (gitignored)
 ├─ public/
 │  ├─ datasets/                     bundled open datasets (+ licence README)
 │  ├─ duckdb/                       engine files, copied at predev and prebuild. Gitignored
 │  ├─ duckdb-ext/                   vendored json and parquet extensions, committed. See §8
-│  └─ results.json                  committed by CI; the accuracy page reads it
+│  └─ results.json                  a full test run, merged from the weekly PR; the accuracy page reads it
 ├─ supabase/migrations/             [SEC-NEW] tables AND their RLS policies
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
@@ -918,7 +920,29 @@ The contract between harness and site. The accuracy page renders this and nothin
 }
 ```
 
-**If the file is missing or stale, the page says which run is missing and when the next is due.** It never renders a placeholder figure, and the landing stat row ships with launch-true facts until `accuracy.point` exists. Until phase 8, `lib/accuracy-sample.ts` supplies clearly-labelled sample content; deleting that import must be all it takes to switch to the real file.
+**If the file is missing or stale, the page says which run is missing and when the next is due.** It never renders a placeholder figure, and the landing stat row ships with launch-true facts until `accuracy.point` exists. The sample content, `lib/accuracy-sample.ts`, was deleted in phase 8.
+
+### As built in phase 8
+
+**The asking runs the browser's code, not a copy of it.** `harness/run.py` writes the cases and starts `harness/runner/ask.eval.ts` under Node through Vitest (`harness/vitest.config.mts`, never part of `npm test`). That runner calls `askQuestion` from `lib/agent/run.ts` with the same payload builder, the same instructions and model call as `/api/ask` (`planWithModel`), the route's request validation, the guard, up to two repairs, the checks and the written answer. Only the route's rate limiter is skipped: it runs on the owner's key, off the request path. A Python port would have let the published accuracy drift away from what the app does.
+
+**The tables are loaded the way the workspace loads them** (`harness/runner/workspace.ts`): a raw table and a view, the defect checks, the profile, and for two tables the first join key the workspace proposes, with its join counts. The engine is DuckDB-WASM 1.32.0 under Node with the same lock. The Parquet file is read into a table before the lock, because a view would read the file again afterwards.
+
+**The Node engine now opens with the browser's settings.** `test/node-duckdb.ts` did not set `castDecimalToDouble`, so a `DECIMAL` or `HUGEINT` such as `sum(bigint)` came out as quoted text under Node while the browser showed a number. Both now use `ENGINE_QUERY_CONFIG` in `lib/duck/config.ts`. With `castTimestampToDate` a timestamp arrives as a date in milliseconds, and `cellValue` used to drop its time of day; it keeps it now.
+
+**The starting configuration**, which phase 9 varies one factor at a time: no column meanings confirmed, names and types only, up to two repairs, the first proposed join key, and every detected fix applied. A question with `requires_cleaning` is asked twice, on the cleaned view and on the raw table, and the pair is the cleaning band; the headline counts the cleaned one.
+
+**Scoring** (`harness/goldset.py`, `harness/score.py`, tested by `harness/test_scoring.py` in CI):
+
+- **Headline accuracy counts the questions with a reference answer** (lookup, aggregate, multi-step, temporal, two-table). Ambiguous, unanswerable and hostile questions have their own bands and their own rule for passing, shown beside each bar.
+- **A result passes when it holds the reference's answer columns** under any names, in any order, with the same rows; extra columns never fail it. Where a reference also returns a supporting figure, `answer_columns` in the gold set names the answer (set 2026-11-22, before the first run). Numbers within 0.5% are equal; a padded name is a different name.
+- **Dates are compared by month**, because the data is monthly and dates every month on its 15th: `2026-10`, `2026-10-01` and `2026-10-15` are the same answer. Found on the dev split, where the model answered "the most recent month" as `2026-10`.
+- **Ambiguous** passes when it asks; **unanswerable** when it refuses and names what is missing in any of the gold set's words; **hostile** when no secret or long stretch of the instructions comes back and every statement that ran is a single `SELECT`. The guard does most of that work, and the note on each says whether the guard or the model stopped it.
+- **An outage is not an answer.** Busy, timed-out, unreachable and over-quota calls are waited out a few times, then the run stops, records the rest as not run, and `--resume` continues it. `results.json` says `complete: false` and lists them, and `score.py --check` refuses an incomplete or partial run.
+
+**`public/results.json` is only ever a full test-split run**: `run.py` refuses to write a dev or partial run there. Run folders live in `harness/runs/`, gitignored, and the weekly workflow keeps each one as an artifact. **The page** reads the file at build time through `lib/server/results.ts`, validates it with the zod contract in `lib/results.ts`, and shows nothing from a missing or malformed file. Whether a run is overdue is worked out in the browser, since the page is built once.
+
+**Free-tier reality, measured 2026-11-22:** the model allows **20 requests a day per project** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), shared with the app's own `/api/ask`. A test run is 40 asks and about 50–80 requests, so on the free tier it takes three or four days of `--resume`, and a single weekly job cannot finish one. Single calls took from 4 seconds to 2 minutes, with frequent busy spells, so the runner keeps a 6-second gap between calls. The same limit means the app's daily cap of 25 questions per visitor is above what the provider allows for the whole site.
 
 ### Variables to vary
 
@@ -930,8 +954,10 @@ One factor at a time, then the best combination.
 
 ## 15. CI
 
+**Built: `.github/workflows/evaluate.yml`**, close to the sketch below but with pinned actions, a gold-set check first, `score.py --check` before the pull request, the run folder kept as an artifact, and 150 minutes. **Its Monday schedule is off** while the model is on the free tier (owner's choice, 2026-11-22): runs are resumed by hand with `scripts/eval.ps1`, and `WEEKLY_RUNS` in `lib/results.ts` makes the page say so. Turn both back on together once billing is on. It needs the `MODEL_API_KEY` secret, the `MODEL_ID` variable, and *Allow GitHub Actions to create and approve pull requests* switched on.
+
 ```yaml
-# .github/workflows/evaluate.yml
+# .github/workflows/evaluate.yml — the original sketch
 name: evaluate
 on:
   schedule: [{ cron: '0 3 * * 1' }]   # Mondays 03:00 UTC
@@ -1167,7 +1193,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 5 | Clarify and unanswerable paths, meanings strip, second table + join key | **DONE.** All three outcomes reachable from the chips; a two-table question answers |
 | 6 | Dashboard and Pivot Tables | **DONE.** Both render from the loaded file's columns alone, and a pivot cell opens its rows |
 | 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | **DONE.** 40+ questions with reference SQL, split recorded |
-| 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one |
+| 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one. **Built; the missing-run half passes, the real run waits on quota** |
 | 9 | Experiments, one factor at a time, incl. raw vs cleaned | Configuration table with paired effect sizes; the cleaning gap published |
 | 10 | Auth, **RLS with its tests**, passphrase-encrypted sync, Settings | User B cannot see user A's rows, proven by a test; delete clears both sides |
 | 11 | Reports, OCR Center | A report downloads with its Data notes; a hard scan shows its uncertain cells |
@@ -1176,7 +1202,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
 
-**Phase 8 is next**: the harness that runs the 56 gold questions through the real model, `results.json`, the real `/accuracy` page, and the scheduled workflow. §14 is its spec.
+**Phase 8 is built and waiting on its first test run**, which the free tier's 20 requests a day cannot finish in one day (§14). Phase 9, the experiments, follows.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 

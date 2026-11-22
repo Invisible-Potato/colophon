@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { EMPTY_SCREENS, SCREENS, STANDALONE } from "./routes";
@@ -308,14 +309,23 @@ test("Settings previews the signed-in page as an example", async ({ page }) => {
   await expect(page.getByRole("main")).not.toContainText("Not encrypted");
 });
 
-test("Accuracy labels its figures before showing them", async ({ page }) => {
+test("Accuracy renders the published run, or names the missing one", async ({ page }) => {
   await page.goto("/accuracy");
-  const banner = await page.getByText("Sample figures.").boundingBox();
-  const figure = await page.getByRole("heading", { level: 1 }).boundingBox();
-  expect(banner!.y).toBeLessThan(figure!.y);
-  await click(page, "button", "Failures only");
-  await expect(page.getByText("wfp-003")).toHaveCount(0);
-  await expect(page.getByText("wfp-009")).toBeVisible();
+  const heading = page.getByRole("heading", { level: 1 });
+  if (!existsSync("public/results.json")) {
+    await expect(page.getByText("No run published yet.")).toBeVisible();
+    await expect(heading).toHaveText("Not measured yet.");
+    await expect(page.getByRole("main")).not.toContainText("%");
+    return;
+  }
+  const results = JSON.parse(readFileSync("public/results.json", "utf8")) as {
+    accuracy: { point: number };
+    gold: { key: string; pass: boolean }[];
+  };
+  await expect(heading).toContainText(`${Math.round(results.accuracy.point * 1000) / 10}%`);
+  const failures = results.gold.filter((row) => !row.pass);
+  await page.getByRole("button", { name: /^Failures only/ }).click();
+  await expect(page.locator("section[aria-labelledby='questions-heading'] li")).toHaveCount(failures.length);
 });
 
 test("Sign in switches tabs and sends nothing", async ({ page }) => {

@@ -1,0 +1,114 @@
+"""Runs the gold questions through the Analyst's own loop, then scores them.
+
+    uv run --project harness python harness/run.py --split dev
+    uv run --project harness python harness/run.py --split test --out public/results.json
+    uv run --project harness python harness/run.py --resume harness/runs/dev-20261122T0300Z
+
+Each question is asked once. A question that needs cleaning is asked twice, on the cleaned view and on the
+raw table, and the pair is the cleaning band. The asking happens in harness/runner/ask.eval.ts, under Node,
+so the payload, the model call, the guard and the repairs are the browser's code, not a copy of it.
+
+If the model's daily quota runs out, the run stops, and --resume picks up where it stopped. Never run
+--split test while tuning prompts.
+"""
+
+import argparse
+import datetime as dt
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from goldset import ROOT, check_engine, datasets_of, load_gold
+from score import score
+
+RUNS = ROOT / "harness" / "runs"
+PUBLIC = (ROOT / "public" / "results.json").resolve()
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def cases_for(split: str, only: set[str] | None) -> list[dict]:
+    cases = []
+    for q in load_gold()["questions"]:
+        if q["split"] != split or (only and q["id"] not in only):
+            continue
+        condition = "cleaned" if q["requires_cleaning"] else None
+        base = {"id": q["id"], "question": q["question"], "tables": datasets_of(q)}
+        cases.append({"key": q["id"], **base, "condition": condition})
+        if q["requires_cleaning"]:
+            cases.append({"key": f"{q['id']}@raw", **base, "condition": "raw"})
+    return cases
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--split", choices=["dev", "test"])
+    parser.add_argument("--resume", help="a run folder to continue")
+    parser.add_argument("--only", help="comma-separated question ids, for a quick check")
+    parser.add_argument("--out", help="where to write results.json; defaults to the run folder")
+    parser.add_argument("--gap-ms", type=int, default=6000, help="least time between model calls")
+    args = parser.parse_args()
+    check_engine()
+
+    if args.resume:
+        folder = Path(args.resume) if Path(args.resume).is_absolute() else (ROOT / args.resume).resolve()
+        meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+    elif args.split:
+        stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%MZ")
+        only = set(args.only.split(",")) if args.only else None
+        folder = RUNS / f"{args.split}-{stamp}"
+        folder.mkdir(parents=True)
+        cases = cases_for(args.split, only)
+        if not cases:
+            raise SystemExit("No questions match.")
+        meta = {
+            "split": args.split,
+            "only": sorted(only) if only else None,
+            "commit": git("rev-parse", "--short", "HEAD"),
+            "dirty": bool(git("status", "--porcelain")),
+            "started_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+            "engine": "1.4.3",
+            # Where the finished run is published; a resumed run publishes to the same place.
+            "out": args.out,
+        }
+        (folder / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        (folder / "cases.json").write_text(json.dumps(cases, indent=2), encoding="utf-8")
+    else:
+        parser.error("give --split or --resume")
+
+    target = args.out or meta.get("out")
+    out = (ROOT / target).resolve() if target else folder / "results.json"
+    if out == PUBLIC and (meta["split"] != "test" or meta["only"]):
+        raise SystemExit("Only a full test-split run is published to public/results.json.")
+
+    npx = shutil.which("npx") or "npx"
+    env = {
+        **os.environ,
+        "EVAL_CASES": str(folder / "cases.json"),
+        "EVAL_ANSWERS": str(folder / "answers.jsonl"),
+        "EVAL_MIN_GAP_MS": str(args.gap_ms),
+    }
+    print(f"Asking {meta['split']} questions into {folder.relative_to(ROOT)}")
+    asked = subprocess.run([npx, "vitest", "run", "--config", "harness/vitest.config.mts"], cwd=ROOT, env=env)
+    if asked.returncode != 0:
+        print("The runner failed. What it answered is kept; run again with --resume.", file=sys.stderr)
+
+    results = score(folder)
+    text = json.dumps(results, indent=2) + "\n"
+    (folder / "results.json").write_text(text, encoding="utf-8")
+    if not results["complete"]:
+        # A partial run stays in its folder. Only a finished one reaches the page.
+        print(f"Not complete: {len(results['missing'])} not run. Continue with --resume {folder.relative_to(ROOT)}")
+        sys.exit(2)
+    out.write_text(text, encoding="utf-8")
+    print(f"Wrote {out.relative_to(ROOT)}")
+    sys.exit(asked.returncode)
+
+
+if __name__ == "__main__":
+    main()

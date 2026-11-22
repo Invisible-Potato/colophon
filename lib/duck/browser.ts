@@ -7,6 +7,7 @@ import {
   BROWSER_EXTENSIONS,
   DUCKDB_ENGINE_VERSION,
   ENGINE_FILE_PATH,
+  ENGINE_QUERY_CONFIG,
   EXTENSION_REPOSITORY_PATH,
   LOCAL_FILE_DIRECTORY,
 } from "./config";
@@ -34,7 +35,7 @@ async function startRuntime(): Promise<Runtime> {
   await db.instantiate(bundle.mainModule);
   await db.open({
     allowUnsignedExtensions: false,
-    query: { castDecimalToDouble: true, castTimestampToDate: true },
+    query: ENGINE_QUERY_CONFIG,
   });
   return { worker, db, connection: await db.connect() };
 }

@@ -20,6 +20,6 @@ export const EMPTY_SCREENS = [
 ] as const;
 
 export const STANDALONE = [
-  { href: "/accuracy", title: "How often is this right?", content: "Sample figures." },
+  { href: "/accuracy", title: "How often is this right?", content: "EXECUTION ACCURACY" },
   { href: "/signin", title: "Sign in", content: "Keep your workings." },
 ] as const;
