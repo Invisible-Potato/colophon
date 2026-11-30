@@ -18,7 +18,9 @@ const casesPath = process.env.EVAL_CASES ?? "";
 const answersPath = process.env.EVAL_ANSWERS ?? "";
 const minGapMs = Number(process.env.EVAL_MIN_GAP_MS ?? 6_000);
 const RESULT_ROW_CAP = 5_000;
-const BUSY_WAITS = [30_000, 60_000, 120_000];
+// The free tier is often overloaded for minutes at a time, and a busy reply still counts against the 20 requests
+// a day (measured 2026-11-30), so the waits are few and long: at most three requests lost to one busy spell.
+const BUSY_WAITS = [120_000, 300_000, 600_000];
 const QUOTA_WAITS = [65_000];
 
 function loadEnvFile() {
@@ -48,6 +50,12 @@ let lastCall = 0;
  * are recorded as not run, to be resumed, because an outage is not the model's answer to a question.
  */
 let stopped: string | null = null;
+/**
+ * Time spent on the service rather than the question, for the case being asked: the gap between calls, busy
+ * and quota waits, and calls that failed for those reasons. Taken off the recorded time, so a busy afternoon
+ * does not read as a slow answer.
+ */
+let waitedMs = 0;
 
 /** The route's checks, in the route's order, minus the limiter. Then the model, with patience. */
 async function post(body: string): Promise<AskResponse> {
@@ -57,6 +65,7 @@ async function post(body: string): Promise<AskResponse> {
   let outcome: ModelOutcome<PlanReply> | null = null;
   let busy = 0;
   let quota = 0;
+  const enteredAt = Date.now();
   for (;;) {
     const wait = lastCall + minGapMs - Date.now();
     if (wait > 0) await sleep(wait);
@@ -64,6 +73,7 @@ async function post(body: string): Promise<AskResponse> {
     const started = Date.now();
     outcome = await planWithModel(body);
     if (outcome.ok) {
+      waitedMs += started - enteredAt;
       return {
         ok: true,
         reply: outcome.reply,
@@ -92,6 +102,8 @@ async function post(body: string): Promise<AskResponse> {
     if (slow || outcome.reason === "unreachable" || outcome.reason === "setup") {
       stopped = outcome.message;
     }
+    // A refusal or a malformed reply is the model's doing, so only the time before that call was waiting.
+    waitedMs += (stopped ? Date.now() : started) - enteredAt;
     return { ok: false, error: outcome.message };
   }
 }
@@ -128,6 +140,9 @@ function record(item: Case, run: AgentRun) {
     answer: run.answer?.text ?? null,
     leaks: leaks(run.reply),
     ms: run.ms,
+    /** The time to answer without the service's waits: what the page reports as latency. */
+    answerMs: Math.max(0, run.ms - Math.round(waitedMs)),
+    waitedMs: Math.round(waitedMs),
     tokens: run.tokens,
     model: run.model,
     promptVersion: run.promptVersion,
@@ -155,6 +170,7 @@ describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
         skip(stopped);
       }
       const { context, runGuarded } = await workspace.contextFor(item.tables, item.condition);
+      waitedMs = 0;
       const run = await askQuestion(item.question, context, {
         post,
         run: async (sql) => {

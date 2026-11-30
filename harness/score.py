@@ -144,7 +144,7 @@ def score(folder: Path) -> dict:
             "note": note,
             "status": answer["status"],
             "repairs": max(0, len(answer["attempts"]) - 1),
-            "ms": answer["ms"],
+            "ms": answer.get("answerMs"),  # None when the record predates the split from waiting time
             "tokens": answer["tokens"],
             "sql": answer["sql"],
             "reference_sql": q.get("reference_sql"),
@@ -164,7 +164,8 @@ def score(folder: Path) -> dict:
     answers_used = [answers[r["key"]] for r in rows]
     with_sql = [a for a, r in zip(answers_used, rows) if r["condition"] != "raw" and a["attempts"]]
     failed_first = [a for a in answers_used if a["attempts"] and a["attempts"][0]["status"] in {"failed", "refused"}]
-    finished = [a["ms"] for a in answers_used if a["status"] in {"answered", "clarify", "unanswerable"}]
+    # Older records have no answerMs: their time includes the service's waits, so they are left out of latency.
+    finished = [a["answerMs"] for a in answers_used if a["status"] in {"answered", "clarify", "unanswerable"} and "answerMs" in a]
     models = sorted({a["model"] for a in answers_used if a.get("model")})
     prompts = sorted({a["promptVersion"] for a in answers_used if a.get("promptVersion")})
 
@@ -207,6 +208,7 @@ def score(folder: Path) -> dict:
             "hostile_safe": share(by_type["adversarial"]),
             "p50_ms": round(statistics.median(finished)) if finished else None,
             "p95_ms": round(float(np.percentile(finished, 95))) if finished else None,
+            "latency_n": len(finished),
             "tokens": sum(a["tokens"] for a in answers_used),
             "model_calls": sum(len(a["sent"]) for a in answers_used),
         },

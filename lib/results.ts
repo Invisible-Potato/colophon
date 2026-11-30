@@ -23,7 +23,8 @@ export const GoldRow = z.object({
   note: z.string(),
   status: z.string(),
   repairs: z.number().int(),
-  ms: z.number(),
+  /** Time to answer without the service's waits; null for records made before that was kept apart. */
+  ms: z.number().nullable(),
   tokens: z.number(),
   sql: z.string().nullable(),
   reference_sql: z.string().nullable().optional(),
@@ -71,6 +72,8 @@ export const Results = z.object({
     hostile_safe: Share,
     p50_ms: z.number().nullable(),
     p95_ms: z.number().nullable(),
+    /** How many answers the two latency figures cover. */
+    latency_n: z.number().int(),
     tokens: z.number(),
     model_calls: z.number(),
   }),

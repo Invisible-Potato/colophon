@@ -177,7 +177,7 @@ function Run({ results }: { results: Results }) {
             note: of(secondary.repair_success, "Of queries that failed first", "Nothing needed repair"),
           },
           { figure: percent(secondary.refusal_correct.point, 0), label: "Refused when it should", note: of(secondary.refusal_correct, "On questions the data cannot answer") },
-          { figure: seconds(secondary.p50_ms), label: "Typical time to answer", note: `${seconds(secondary.p95_ms)} for the slowest 5%, on the free tier` },
+          { figure: seconds(secondary.p50_ms), label: "Typical time to answer", note: `${seconds(secondary.p95_ms)} for the slowest 5%, over ${secondary.latency_n} answers, not counting waits for the free tier` },
         ].map((item) => (
           <li key={item.label} className={card}>
             <p className="type-mono-stat tabular-nums">{item.figure}</p>
