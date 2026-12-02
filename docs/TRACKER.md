@@ -24,7 +24,7 @@
 
 **What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes, and the answer card: a sentence written in the browser, figures that open their rows, checks, a chart and five receipt tabs, plus clarify and unanswerable paths that re-ask, starter chips, confirmed column meanings and a second table joined on a proposed key, and Pivot Tables and a Dashboard built from the loaded columns, with pins that re-run, and the evaluation harness: the gold questions asked through the Analyst's own loop and scored on the same engine**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** a published test run (in progress, quota-bound), the experiments (phase 9), Reports and OCR (phase 11), and nothing syncs. Dashboard, Reports and Pivot still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
+**What is not:** a published test run (in progress, quota-bound), the experiments (phase 9), Reports and OCR (phase 11), and nothing syncs. Reports, OCR, Data Sources and Settings still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
 
 ---
 
@@ -87,7 +87,7 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 
 - **Analyst sits at 2 in the numbered flow**, Pivot Tables under Tools.
 - **Encryption: a passphrase, with no unencrypted fallback** (2026-11-19). Derived in the browser, never sent or stored. Email and Google accounts both set one. No passphrase means sync stays off. A lost passphrase means the synced work is gone, including for us, and the UI says so before it is set.
-- **First visit: preload a public sample dataset**, so a visitor can ask immediately. Empty boards remain for a removed or failed dataset. **Landing must not load DuckDB or the sample.**
+- **First visit: preload a public sample dataset**, so a visitor can ask immediately. Empty boards remain for a removed or failed dataset. **Landing must not load DuckDB or the sample.** Built 2026-12-02: the bundled WFP file opens on the first workspace visit, the five pages that use data show it instead of sample boards, and a browser test proves Landing fetches none of it.
 - **The account stays, with server sync.** Questioned 2026-11-18 after the free-tier findings and held: the original intent is a product with users, and the sync design is itself evidence of judgment.
 - **Signed out works completely** — differentiator 4, and what keeps the demo alive when a free database naps. An auth check in front of the workspace would break both.
 - **Frontend before behaviour** (owner's decision). Standing hazard: sample content must stay visibly sample, and every sample figure must be replaced before the Deploy step.
@@ -116,7 +116,6 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 2. **The app's daily cap is above the provider's.** It allows 25 questions per visitor a day; the free tier allows 20 requests a day for the whole site, and a question can take three. Decide before the Deploy step: billing with a hard cap, or a site-wide cap that matches.
 3. **Rotate the model key and the Upstash token.** Both were pasted into a chat on 2026-11-20. Neither can bill while billing is off, but replace them before the deploy step, and before adding the key to GitHub for `evaluate.yml`.
 4. **One throwaway preview deploy**, still recommended. It should now also confirm that a model request, which can take over a minute on the free tier, fits Vercel's function time limit.
-5. **Wire up the first-visit preload** now that `public/datasets` holds the WFP file: the workspace still opens on labelled sample content rather than real data.
-6. **A second security review** covering the relay, the account and the sync store, before phase 12.
-7. **The `README-06` correction** above, on its next edit.
-8. **Report formats**, before phase 11 scopes itself.
+5. **A second security review** covering the relay, the account and the sync store, before phase 12.
+6. **The `README-06` correction** above, on its next edit.
+7. **Report formats**, before phase 11 scopes itself.

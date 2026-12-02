@@ -1,10 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { PRELOADED, skipPreload as removeSample, waitForBundled } from "./bundled";
 import { EMPTY_SCREENS, SCREENS, STANDALONE } from "./routes";
-
-const removeSample = (page: Page) =>
-  page.addInitScript(() => localStorage.setItem("colophon-sample-dataset", "removed"));
 
 const click = (page: Page, role: "button" | "tab", name: string) =>
   page.getByRole(role, { name, exact: true }).click();
@@ -33,10 +31,6 @@ const VIEWS: readonly View[] = [
   ...SCREENS.map((screen) => ({ name: screen.href, path: screen.href })),
   ...STANDALONE.map((screen) => ({ name: screen.href, path: screen.href })),
   ...EMPTY_SCREENS.map((screen) => ({ name: `${screen.href} empty`, path: screen.href, empty: true })),
-  { name: "analyst SQL", path: "/analyst", open: (page) => click(page, "tab", "SQL") },
-  { name: "analyst rows", path: "/analyst", open: (page) => click(page, "tab", "Rows 412") },
-  { name: "analyst sent", path: "/analyst", open: (page) => click(page, "tab", "Sent 1.4 kB") },
-  { name: "analyst checks", path: "/analyst", open: (page) => click(page, "tab", "Checks 4✓ 1⚠") },
   { name: "reports method", path: "/reports", open: (page) => click(page, "button", "How this was worked out The queries, for checking") },
   { name: "sql blocked", path: "/sql", open: (page) => click(page, "button", "One the guard blocks") },
   { name: "sql failed", path: "/sql", open: (page) => click(page, "button", "One with a mistake") },
@@ -105,6 +99,7 @@ const VIEWS: readonly View[] = [
 async function show(page: Page, view: View) {
   if (view.empty) await removeSample(page);
   await page.goto(view.path);
+  if (!view.empty && PRELOADED.has(view.path)) await waitForBundled(page);
   await view.open?.(page);
 }
 
@@ -141,6 +136,7 @@ test.describe("phone", () => {
 for (const screen of SCREENS) {
   test(`${screen.href} shows its board content`, async ({ page }) => {
     await page.goto(screen.href);
+    if (PRELOADED.has(screen.href)) await waitForBundled(page);
     await expect(page.getByRole("heading", { level: 1, name: screen.heading })).toBeAttached();
     await expect(page.getByRole("main").getByText(screen.content).first()).toBeVisible();
   });
@@ -164,18 +160,46 @@ for (const screen of STANDALONE) {
   });
 }
 
-test("the sample is preloaded, labelled, removable and restorable", async ({ page }) => {
+test("the bundled dataset opens on a first visit, and landing loads none of it", async ({ page }) => {
+  const fetched: string[] = [];
+  page.on("request", (request) => fetched.push(request.url()));
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(fetched.filter((url) => /datasets\/|duckdb|\.wasm/.test(url))).toEqual([]);
+
   await page.goto("/dashboard");
-  await expect(page.getByText("Sample data.")).toBeVisible();
-  await expect(page.getByRole("complementary").getByText("wfp_food_prices.parquet")).toBeVisible();
-  await click(page, "button", "Remove dataset");
-  await expect(page.getByRole("heading", { name: "No data yet." })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "No data yet." })).toBeVisible();
+  await waitForBundled(page);
+  await expect(page.getByRole("heading", { level: 1, name: "wfp_food_prices.parquet" })).toBeVisible();
+  await expect(page.getByText("Average price", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sample data.")).toHaveCount(0);
+  await page.getByRole("link", { name: "Reports", exact: true }).click();
+  await expect(page.getByText("does not use your file yet", { exact: false })).toBeVisible();
+});
+
+test("removing the bundled dataset sticks across a reload, and Load this one brings it back", async ({ page }) => {
   await page.goto("/dataset");
+  await waitForBundled(page);
+  await click(page, "button", "Remove this file");
+  await expect(page.getByRole("heading", { name: "Start with a dataset." })).toBeVisible();
+  const fetched: string[] = [];
+  page.on("request", (request) => fetched.push(request.url()));
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "No data yet." })).toBeVisible();
+  await expect(page.getByText("Nothing loaded yet")).toBeVisible();
+  expect(fetched.filter((url) => /datasets\//.test(url))).toEqual([]);
+
+  await page.goto("/dataset");
+  await expect(page.getByText("247,458 rows · Parquet")).toBeVisible();
   await page.getByRole("button", { name: "Load this one" }).first().click();
-  await expect(page.getByRole("heading", { name: "Fix what would make answers wrong." })).toBeVisible();
-  await expect(page.getByText("Sample data.")).toBeVisible();
+  await waitForBundled(page);
+  await expect(page.getByRole("heading", { level: 1, name: "wfp_food_prices.parquet" })).toBeVisible();
+});
+
+test("a failed download shows the empty boards, not sample figures", async ({ page }) => {
+  await page.route("**/datasets/wfp_food_prices.parquet", (route) => route.abort());
+  await page.goto("/dataset");
+  await expect(page.getByRole("heading", { name: "That file could not be read." })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "No data yet." })).toBeVisible();
 });
 
 test("Dataset start matches its board", async ({ page }) => {
@@ -190,35 +214,6 @@ test("Dataset start matches its board", async ({ page }) => {
   await expect(page.getByText("Not connected yet. This arrives with the data engine.")).toBeVisible();
 });
 
-test("Dataset fixes and meanings respond", async ({ page }) => {
-  await page.goto("/dataset");
-  await expect(page.getByText("3 of 4 fixed")).toBeVisible();
-  await click(page, "button", "Merge to KG");
-  await expect(page.getByText("4 of 4 fixed")).toBeVisible();
-  await page.getByRole("button", { name: "Undo", exact: true }).first().click();
-  await expect(page.getByText("3 of 4 fixed")).toBeVisible();
-  await click(page, "button", "Undo all");
-  await expect(page.getByText("0 of 4 fixed")).toBeVisible();
-  await page.getByRole("button", { name: "Confirm cm_name" }).click();
-  await expect(page.getByText("7 of 8 confirmed")).toBeVisible();
-  await expect(page.getByText("1 column is still unconfirmed", { exact: false })).toBeVisible();
-});
-
-test("an answer keeps its failure beside its repair and opens its receipts", async ({ page }) => {
-  await page.goto("/analyst");
-  const steps = page.getByRole("list", { name: "Agent steps" });
-  await expect(steps.getByText('Binder Error: no column named "region_name"')).toBeVisible();
-  await expect(steps.getByText(/failed SQL sent back/)).toBeVisible();
-  await page.getByRole("button", { name: /34%, show the rows/ }).click();
-  await expect(page.getByRole("tab", { name: "Rows 412" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("table", { name: "Rows behind the answer" })).toBeVisible();
-  await click(page, "tab", "Sent 1.4 kB");
-  await expect(page.getByText('"rows_included": 0', { exact: false })).toBeVisible();
-  await expect(page.getByText("Add your own key to change that.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Does rainfall explain the spike?" }).click();
-  await expect(page.getByLabel("Ask the data a question.")).toHaveValue("Does rainfall explain the spike?");
-});
-
 test("Reports builds the page from its parts", async ({ page }) => {
   await page.goto("/reports");
   const part = page.getByRole("button", { name: /^Summary/ });
@@ -228,27 +223,6 @@ test("Reports builds the page from its parts", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "SUMMARY" })).toHaveCount(0);
   await click(page, "button", "Markdown");
   await expect(page.getByText("rice-prices-2025.md")).toBeVisible();
-});
-
-test("a pivot cell opens its rows and the figures follow the aggregate", async ({ page }) => {
-  await page.goto("/pivot");
-  await expect(page.getByRole("heading", { name: "Nueva Ecija × Q3 2025" })).toBeVisible();
-  await page.getByRole("button", { name: "Tarlac, Q1 2025: ₱46.90" }).click();
-  await expect(page.getByRole("heading", { name: "Tarlac × Q1 2025" })).toBeVisible();
-  await click(page, "button", "Count");
-  await expect(page.getByRole("button", { name: "Tarlac, Q1 2025: 742" })).toBeVisible();
-  await expect(page.getByText("First 4 of 742 rows behind this cell")).toBeVisible();
-});
-
-test("SQL Lab shows all three outcomes with real error text", async ({ page }) => {
-  await page.goto("/sql");
-  await expect(page.getByText("5 rows returned")).toBeVisible();
-  await click(page, "button", "One the guard blocks");
-  await expect(page.getByText("GuardError: statement type DELETE is not allowed")).toBeVisible();
-  await click(page, "button", "One with a mistake");
-  await expect(page.getByText('Binder Error: no column named "region_name"')).toBeVisible();
-  await click(page, "button", "Use district");
-  await expect(page.getByText("5 rows returned")).toBeVisible();
 });
 
 test("OCR marks doubt and lets the reader resolve it", async ({ page }) => {

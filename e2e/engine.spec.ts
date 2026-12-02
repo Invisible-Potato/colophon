@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { skipPreload } from "./bundled";
 import { MILLION_ROW_PARQUET } from "./global-setup";
 
 const axeViolations = async (page: Page) => {
@@ -27,6 +28,8 @@ test.describe.serial("one million rows in a real browser", () => {
 
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
+    // The visitor removed the bundled dataset, so nothing is loaded until they choose a file.
+    await skipPreload(page);
     page.on("request", (request) => requests.push(request.url()));
     await page.goto("/dataset", { waitUntil: "networkidle" });
     // A person needs longer than this to pick a file. A file chosen in the first
@@ -38,7 +41,7 @@ test.describe.serial("one million rows in a real browser", () => {
     await page.close();
   });
 
-  test("does not start the engine until a file is chosen", async () => {
+  test("with the bundled dataset removed, does not start the engine until a file is chosen", async () => {
     expect(requests.filter((url) => /duckdb|\.wasm/.test(url))).toEqual([]);
   });
 
@@ -178,16 +181,17 @@ test.describe.serial("one million rows in a real browser", () => {
     await expect(page.getByRole("complementary").getByText("prices-1m.parquet")).toBeVisible();
   });
 
-  test("removing the file returns to the sample", async () => {
+  test("removing the file returns to the empty boards", async () => {
     await page.getByRole("link", { name: "Dataset", exact: true }).click();
     await page.getByRole("button", { name: "Remove this file" }).click();
-    await expect(page.getByRole("heading", { name: "Fix what would make answers wrong." })).toBeVisible();
-    await expect(page.getByText("Sample data.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Start with a dataset." })).toBeVisible();
+    await expect(page.getByText("Sample data.")).toHaveCount(0);
   });
 });
 
 test("reads a CSV with awkward column names and stays accessible", async ({ page }) => {
   test.setTimeout(60_000);
+  await skipPreload(page);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/dataset");
   await chooseFile(page, csv("Odd File (1).csv", 'name,"a""b; DROP TABLE x",price\nAna,1,2.5\nBen,,3.5\n'));
@@ -209,13 +213,14 @@ test("reads a CSV with awkward column names and stays accessible", async ({ page
 
 test("explains an unsupported or unreadable file", async ({ page }) => {
   test.setTimeout(60_000);
+  await skipPreload(page);
   await page.goto("/dataset");
   await chooseFile(page, { name: "notes.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
   await expect(page.getByRole("heading", { name: "That file could not be read." })).toBeVisible();
   await expect(page.getByText("This file type is not supported", { exact: false })).toBeVisible();
 
   await chooseFile(page, { name: "broken.parquet", mimeType: "application/octet-stream", buffer: Buffer.from("not parquet") });
-  await expect(page.getByText("broken.parquet")).toBeVisible();
+  await expect(page.getByRole("main").getByText("broken.parquet").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "That file could not be read." })).toBeVisible({ timeout: 45_000 });
   await expect(page.locator("pre")).not.toBeEmpty();
 });

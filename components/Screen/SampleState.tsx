@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { preloadBundled, reloadBundled } from "@/lib/bundled";
 import {
   getDataSession,
   getServerDataSession,
+  LOAD_STAGES,
   removeLoadedFile,
   subscribeToDataSession,
 } from "@/lib/duck/session";
 import { formatBytes, formatCount } from "@/lib/format";
-import { sampleDataset } from "@/lib/sample/dataset";
 import { isSampleLoaded, setSampleLoaded, subscribeToSample } from "@/lib/sample-state";
-import { GlyphLine } from "./parts";
+import { compactMuted, GlyphLine, Rail, smallText } from "./parts";
 
 const ROUTES_USING_REAL_DATA = new Set(["/dataset", "/sql", "/analyst", "/dashboard", "/pivot"]);
 
@@ -23,6 +24,45 @@ function useSampleLoaded() {
 
 export function useDataSession() {
   return useSyncExternalStore(subscribeToDataSession, getDataSession, getServerDataSession);
+}
+
+/** Opens the bundled dataset on a first visit to the workspace, unless the visitor removed it. */
+export function Preload() {
+  const sampleLoaded = useSampleLoaded();
+  const { status } = useDataSession();
+  useEffect(() => {
+    if (sampleLoaded && status === "idle") preloadBundled();
+  }, [sampleLoaded, status]);
+  return null;
+}
+
+/** Removes whatever is loaded and keeps it removed, so the empty boards show until the visitor loads again. */
+function removeDataset() {
+  setSampleLoaded(false);
+  void removeLoadedFile();
+}
+
+export function LoadingFile({ fileName, stage }: { fileName: string; stage: number }) {
+  const stageNumber = stage + 1;
+  return (
+    <Rail>
+      <section aria-labelledby="loading-heading" className="rounded-lg border border-rule bg-surface p-24 shadow-card">
+        <h1 id="loading-heading" className="type-display-title break-words">
+          Loading {fileName}
+        </h1>
+        <p role="status" className={`mt-8 ${compactMuted}`}>
+          Step {stageNumber} of {LOAD_STAGES.length}: {LOAD_STAGES[stage]}
+        </p>
+        <progress
+          aria-label="Loading progress"
+          value={stageNumber}
+          max={LOAD_STAGES.length}
+          className="mt-16 h-8 w-full overflow-hidden rounded-pill accent-accent"
+        />
+        <p className={`mt-8 ${smallText}`}>The file is read in this tab. You can keep using the page.</p>
+      </section>
+    </Rail>
+  );
 }
 
 export function LoadedSwitch({
@@ -38,9 +78,17 @@ export function LoadedSwitch({
   realWhileLoading?: boolean;
 }) {
   const sampleLoaded = useSampleLoaded();
-  const { status } = useDataSession();
-  if (real && (status === "ready" || (realWhileLoading && status !== "idle"))) return real;
-  return sampleLoaded || status === "ready" ? loaded : empty;
+  const session = useDataSession();
+  const { status } = session;
+  if (!real) return sampleLoaded || status === "ready" ? loaded : empty;
+
+  // Pages that use the loaded file show it, or show it opening, or show their empty board. Never sample figures.
+  if (status === "ready") return real;
+  if (realWhileLoading && status !== "idle") return real;
+  if (status === "loading") return <LoadingFile fileName={session.fileName} stage={session.stage} />;
+  // The moment before the preload starts.
+  if (status === "idle" && sampleLoaded) return <LoadingFile fileName="the public dataset" stage={0} />;
+  return empty;
 }
 
 export function SampleNotice() {
@@ -49,8 +97,8 @@ export function SampleNotice() {
   const pathname = usePathname();
   const hasFile = status === "ready";
 
-  if (hasFile && ROUTES_USING_REAL_DATA.has(pathname)) return null;
-  if (status !== "idle" && pathname === "/dataset") return null;
+  // Pages that use the loaded file never show sample figures, so they need no label.
+  if (ROUTES_USING_REAL_DATA.has(pathname)) return null;
   if (!hasFile && !sampleLoaded) return null;
 
   return (
@@ -62,7 +110,7 @@ export function SampleNotice() {
           : "Every figure here is an example, not a real analysis."}
       </GlyphLine>
       {!hasFile && (
-        <Button variant="quiet" size="sm" onClick={() => setSampleLoaded(false)}>
+        <Button variant="quiet" size="sm" onClick={removeDataset}>
           Remove dataset
         </Button>
       )}
@@ -71,14 +119,23 @@ export function SampleNotice() {
 }
 
 export function LoadSampleButton() {
-  return <Button onClick={() => setSampleLoaded(true)}>Load this one</Button>;
+  return (
+    <Button
+      onClick={() => {
+        setSampleLoaded(true);
+        reloadBundled();
+      }}
+    >
+      Load this one
+    </Button>
+  );
 }
 
 export function LoadedPanel() {
-  const sampleLoaded = useSampleLoaded();
   const session = useDataSession();
   const file = session.status === "ready" ? session.file : null;
-  const hasDataset = Boolean(file) || sampleLoaded;
+  const opening = session.status === "loading" ? session.fileName : null;
+  const hasDataset = Boolean(file) || Boolean(opening);
 
   return (
     <section aria-labelledby="loaded-heading" className="px-24">
@@ -96,11 +153,11 @@ export function LoadedPanel() {
       </div>
       {hasDataset ? (
         <div className="type-mono-figure -mx-8 rounded-md bg-accent-wash px-8 py-8 break-words">
-          <div className="text-ink">{file?.fileName ?? sampleDataset.fileName}</div>
+          <div className="text-ink">{file?.fileName ?? opening}</div>
           <div className="text-ink-muted tabular-nums">
             {file
               ? `${file.rows === null ? "size unknown" : `${formatCount(file.rows)} rows`} · ${file.columns.length} cols · ${formatBytes(file.fileBytes)}`
-              : sampleDataset.detail}
+              : "opening…"}
           </div>
         </div>
       ) : (
@@ -114,7 +171,7 @@ export function LoadedPanel() {
 
 export function RemoveFileButton() {
   return (
-    <Button variant="quiet" onClick={() => void removeLoadedFile()}>
+    <Button variant="quiet" onClick={removeDataset}>
       Remove this file
     </Button>
   );

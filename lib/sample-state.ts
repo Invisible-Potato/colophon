@@ -1,5 +1,5 @@
-// Until the data engine exists, the workspace previews one labelled sample dataset.
-// It is preloaded (CLAUDE.md §10) and a viewer can remove it to see the empty screens.
+// Whether the visitor keeps the bundled dataset (CLAUDE.md §10, decision 3). It is opened on a first visit
+// (lib/bundled.ts); removing it is remembered here, so the empty boards show until they load one again.
 const STORAGE_KEY = "colophon-sample-dataset";
 const CHANGE_EVENT = "colophon-sample-change";
 

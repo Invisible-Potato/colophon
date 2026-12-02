@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { skipPreload } from "./bundled";
 import { expect, test, type Page } from "@playwright/test";
 
 // The model is scripted so the tests are repeatable and spend no quota. The payloads, the guard,
@@ -57,6 +58,9 @@ const askButton = (page: Page) => page.getByRole("button", { name: "Ask", exact:
 function expectNoValues(bodies: readonly string[]) {
   for (const body of bodies) for (const value of VALUES) expect(body).not.toContain(value);
 }
+
+// These are about a file the visitor opens, so the bundled dataset was removed first.
+test.beforeEach(({ page }) => skipPreload(page));
 
 test("all three outcomes are reachable from the starter chips", async ({ page }) => {
   test.setTimeout(90_000);

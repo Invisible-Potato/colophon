@@ -57,6 +57,7 @@ export type AskContext = PayloadContext & {
   unconfirmed?: readonly string[];
   joinStats?: JoinStats | null;
   datasetHash: string | null;
+  datasetOrigin?: Analysis["datasetOrigin"];
   recipeId: string | null;
   fixesApplied: number;
 };
@@ -205,6 +206,7 @@ export async function askQuestion(
       model: run.model,
       promptVersion: run.promptVersion,
       datasetHash: context.datasetHash,
+      datasetOrigin: context.datasetOrigin,
       recipeId: context.recipeId,
       fixesApplied: context.fixesApplied,
       at: run.at,

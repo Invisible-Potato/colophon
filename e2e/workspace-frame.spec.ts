@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { PRELOADED, waitForBundled } from "./bundled";
 import { SCREENS } from "./routes";
 
 const themeOf = (page: Page) =>
@@ -12,6 +13,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const route of SCREENS) {
       test(`${route.href} shows the frame and passes axe`, async ({ page }) => {
         await page.goto(route.href);
+        if (PRELOADED.has(route.href)) await waitForBundled(page);
         expect(await themeOf(page)).toBe(colorScheme);
         await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeAttached();
         await expect(page.locator('a[aria-current="page"]')).toHaveText(route.label);

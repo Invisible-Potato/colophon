@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { skipPreload } from "./bundled";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 // The model is scripted here so the test is repeatable and spends no quota. Everything else is
@@ -51,6 +52,9 @@ async function ask(page: Page, question: string) {
   await page.getByLabel("Ask the data a question.").fill(question);
   await page.getByRole("button", { name: "Ask", exact: true }).click();
 }
+
+// These are about a file the visitor opens, so the bundled dataset was removed first.
+test.beforeEach(({ page }) => skipPreload(page));
 
 test("a failed query repairs itself and both steps stay in the record", async ({ page }) => {
   test.setTimeout(90_000);

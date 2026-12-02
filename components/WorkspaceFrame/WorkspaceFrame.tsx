@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LoadedPanel, SampleNotice } from "@/components/Screen/SampleState";
+import { LoadedPanel, Preload, SampleNotice } from "@/components/Screen/SampleState";
 import { analysisNav, settingsNav, toolsNav, type NavItem } from "@/lib/nav";
 import { FlowSteps, SidebarLink, ThemeToggle } from "./WorkspaceNav";
 
@@ -55,6 +55,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="flex-1 p-16 gutter:p-32">
+          <Preload />
           <SampleNotice />
           {children}
         </main>

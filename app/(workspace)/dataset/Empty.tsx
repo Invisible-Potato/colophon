@@ -3,9 +3,10 @@ import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
 import { PendingButton } from "@/components/Screen/PendingButton";
 import { LoadSampleButton } from "@/components/Screen/SampleState";
 import { compactMuted, GlyphLine, Rail, revealAfter } from "@/components/Screen/parts";
+import { BUNDLED_DATASET } from "@/lib/bundled";
 
 const publicDatasets = [
-  { kind: "AGRICULTURE", name: "Food prices, Philippines", meta: "1,204,338 rows · Parquet" },
+  { kind: "AGRICULTURE", name: BUNDLED_DATASET.title, meta: BUNDLED_DATASET.meta },
   { kind: "HEALTH", name: "Appointment no-shows", meta: "110,527 rows · CSV" },
   { kind: "COMMUNITY", name: "Dengue cases by region", meta: "84,310 rows · CSV" },
 ];

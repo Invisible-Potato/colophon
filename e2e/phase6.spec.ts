@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { skipPreload } from "./bundled";
 import { expect, test, type Page } from "@playwright/test";
 
 const prices = readFileSync("test/fixtures/dirty-prices.csv");
@@ -23,6 +24,9 @@ async function axeClean(page: Page) {
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
 }
+
+// These are about a file the visitor opens, so the bundled dataset was removed first.
+test.beforeEach(({ page }) => skipPreload(page));
 
 test("a pivot builds from the file's columns, and a cell opens its rows", async ({ page }) => {
   test.setTimeout(120_000);

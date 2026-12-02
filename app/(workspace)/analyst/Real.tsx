@@ -33,6 +33,7 @@ function contextFor(file: LoadedFile): AskContext {
     unconfirmed: unconfirmedColumns(file.meanings, names),
     joinStats: second?.stats ?? null,
     datasetHash: file.datasetHash,
+    datasetOrigin: file.origin,
     recipeId: fixesApplied > 0 ? file.cleaning.recipeId : null,
     fixesApplied,
   };

@@ -30,6 +30,8 @@ export type AnalysisParts = {
   model: string | null;
   promptVersion: string | null;
   datasetHash: string | null;
+  /** Where the data came from; a file the visitor opened unless said otherwise. */
+  datasetOrigin?: Analysis["datasetOrigin"];
   recipeId: string | null;
   fixesApplied: number;
   at: string;
@@ -40,7 +42,7 @@ export async function toAnalysis(parts: AnalysisParts): Promise<Analysis> {
   return {
     id: parts.id,
     datasetHash: parts.datasetHash ?? "",
-    datasetOrigin: "file",
+    datasetOrigin: parts.datasetOrigin ?? "file",
     recipeId: parts.recipeId,
     fixesApplied: parts.fixesApplied,
     question: parts.question,

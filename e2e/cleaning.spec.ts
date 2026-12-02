@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { skipPreload } from "./bundled";
 import { expect, test, type Page } from "@playwright/test";
 
 const FIXTURE = "test/fixtures/dirty-prices.csv";
@@ -46,6 +47,9 @@ async function query(page: Page, sql: string) {
 }
 
 const goTo = (page: Page, name: string) => page.getByRole("link", { name, exact: true }).click();
+
+// These are about a file the visitor opens, so the bundled dataset was removed first.
+test.beforeEach(({ page }) => skipPreload(page));
 
 test("a defect is detected, fixed, undone, and replayed after a reload", async ({ page }) => {
   test.setTimeout(120_000);

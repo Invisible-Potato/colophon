@@ -61,8 +61,12 @@ export type SecondTable = {
   error: string | null;
 };
 
+/** Where a loaded file came from: opened by the visitor, or the public dataset bundled with the site. */
+export type FileOrigin = "file" | "bundled";
+
 export type LoadedFile = {
   fileName: string;
+  origin: FileOrigin;
   fileBytes: number;
   tableName: string;
   /** sha-256 of the file's bytes, first 16 hex, or null when hashing failed. */
@@ -185,7 +189,7 @@ async function profileTable(engine: BrowserEngine, table: string) {
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export async function loadFile(file: File) {
+export async function loadFile(file: File, { origin = "file" }: { origin?: FileOrigin } = {}) {
   const load = ++loadNumber;
   const isStale = () => load !== loadNumber;
   const format = detectFormat(file.name);
@@ -260,6 +264,7 @@ export async function loadFile(file: File) {
       file: {
         fileName: file.name,
         fileBytes: file.size,
+        origin,
         tableName: table,
         datasetHash: loaded.datasetHash,
         rows: profile.rows,
@@ -288,6 +293,25 @@ export async function loadFile(file: File) {
     const engine = await enginePromise?.catch(() => null);
     if (engine) await clearCurrent(engine).catch(() => undefined);
     publish({ status: "error", fileName: file.name, message: errorText(error) });
+  }
+}
+
+/**
+ * Fetches a public dataset from this site and loads it like an opened file. Opening a file of your own
+ * while it downloads wins: the download is dropped rather than replacing your file.
+ */
+export async function loadBundled(url: string, fileName: string) {
+  const load = ++loadNumber;
+  publish({ status: "loading", fileName, stage: 0 });
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`The dataset could not be downloaded from this site (HTTP ${response.status}).`);
+    const blob = await response.blob();
+    if (load !== loadNumber) return;
+    await loadFile(new File([blob], fileName), { origin: "bundled" });
+  } catch (error) {
+    if (load !== loadNumber) return;
+    publish({ status: "error", fileName, message: errorText(error) });
   }
 }
 

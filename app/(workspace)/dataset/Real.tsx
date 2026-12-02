@@ -3,11 +3,11 @@
 import { FixList } from "@/components/CleanPanel/FixList";
 import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
 import { compactMuted, GlyphLine, Rail, smallText } from "@/components/Screen/parts";
-import { RemoveFileButton, useDataSession } from "@/components/Screen/SampleState";
+import { LoadingFile, RemoveFileButton, useDataSession } from "@/components/Screen/SampleState";
 import { ButtonLink } from "@/components/ui/Button";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { describeFix } from "@/lib/clean/detect";
-import { LOAD_STAGES, setFixState, undoAllFixes, type LoadedFile } from "@/lib/duck/session";
+import { setFixState, undoAllFixes, type LoadedFile } from "@/lib/duck/session";
 import { formatBytes, formatCount, formatDuration, formatPercent } from "@/lib/format";
 import type { ColumnMeta } from "@/lib/types";
 import { JoinStrip } from "./Join";
@@ -178,24 +178,5 @@ export function Real() {
     );
   }
 
-  const stageNumber = session.stage + 1;
-  return (
-    <Rail>
-      <section aria-labelledby="loading-heading" className="rounded-lg border border-rule bg-surface p-24 shadow-card">
-        <h1 id="loading-heading" className="type-display-title break-words">
-          Loading {session.fileName}
-        </h1>
-        <p role="status" className={`mt-8 ${compactMuted}`}>
-          Step {stageNumber} of {LOAD_STAGES.length}: {LOAD_STAGES[session.stage]}
-        </p>
-        <progress
-          aria-label="Loading progress"
-          value={stageNumber}
-          max={LOAD_STAGES.length}
-          className="mt-16 h-8 w-full overflow-hidden rounded-pill accent-accent"
-        />
-        <p className={`mt-8 ${smallText}`}>The file is read in this tab. You can keep using the page.</p>
-      </section>
-    </Rail>
-  );
+  return <LoadingFile fileName={session.fileName} stage={session.stage} />;
 }
