@@ -1,9 +1,9 @@
-# Starts the held-out test run, or resumes the unfinished one. Run it once a day while the model is on its
-# free tier: it allows 20 requests a day, so one run of about 50-80 requests takes three or four days.
-# The quota resets at midnight Pacific time. Each day's pass stops by itself when the quota runs out.
+# Starts the held-out test run, or resumes the unfinished one. A run is about 50-80 model requests. If the
+# model's free daily quota runs out first, the pass stops by itself: run this again after midnight Pacific.
+# A run is finished on the model it started with. After changing MODEL_ID, use -New.
 #
 #   ./scripts/eval.ps1          resume the unfinished test run, or start the first one
-#   ./scripts/eval.ps1 -New     start a new test run after the last one finished
+#   ./scripts/eval.ps1 -New     start a new test run, leaving the last one in its folder as it is
 #
 # A finished run writes public/results.json, which /accuracy renders. Commit it to publish it.
 param([switch]$New)
@@ -24,7 +24,7 @@ if (Test-Path "harness/runs") {
 }
 $latest = if ($runs.Count -gt 0) { $runs[-1] } else { $null }
 
-if ($latest -and -not (Test-Finished $latest.FullName)) {
+if ($latest -and -not $New -and -not (Test-Finished $latest.FullName)) {
   Write-Output "Resuming $($latest.Name)."
   uv run --project harness python harness/run.py --resume "harness/runs/$($latest.Name)"
 }

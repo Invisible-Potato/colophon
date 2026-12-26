@@ -18,49 +18,24 @@ describe("server code stays on the server", () => {
   });
 });
 
-const RELAY = "app/api/import/route.ts";
-const DRIVER_RULES = new Set(["no-restricted-imports", "no-restricted-syntax"]);
+const RESTRICTED = new Set(["no-restricted-imports", "no-restricted-syntax"]);
 
-async function driverViolations(code: string, filePath: string) {
+async function violations(code: string, filePath: string) {
   const [result] = await new ESLint().lintText(code, { filePath });
-  return result.messages.filter((m) => m.ruleId && DRIVER_RULES.has(m.ruleId));
+  return result.messages.filter((m) => m.ruleId && RESTRICTED.has(m.ruleId));
 }
 
-const USES = [
-  ["static import", 'import { Client } from "pg";'],
-  ["subpath import", 'import pool from "mysql2/promise";'],
-  ["re-export", 'export { Client } from "pg";'],
-  ["dynamic import", 'export const load = () => import("mysql2/promise");'],
-  ["require", 'export const pg = require("pg");'],
-] as const;
-
-describe("database drivers stay in the relay route", () => {
-  it.each(USES)("refuses a %s outside the relay", async (_name, code) => {
-    for (const file of ["lib/agent/run.ts", "components/ui/Button.tsx", "app/page.tsx"]) {
-      expect(await driverViolations(code, file)).not.toHaveLength(0);
-    }
-  }, 60_000);
-
-  it.each(USES)("allows a %s in the relay", async (_name, code) => {
-    expect(await driverViolations(code, RELAY)).toHaveLength(0);
-  }, 60_000);
-
+describe("the engine has one door", () => {
   it.each([
     ["static import", 'import * as duckdb from "@duckdb/duckdb-wasm";'],
+    ["subpath import", 'import x from "@duckdb/duckdb-wasm/dist/duckdb-browser.mjs";'],
+    ["re-export", 'export { AsyncDuckDB } from "@duckdb/duckdb-wasm";'],
     ["dynamic import", 'export const load = () => import("@duckdb/duckdb-wasm");'],
+    ["require", 'export const duckdb = require("@duckdb/duckdb-wasm");'],
   ])("keeps a DuckDB %s inside lib/duck", async (_name, code) => {
-    expect(await driverViolations(code, "components/ui/Button.tsx")).not.toHaveLength(0);
-    expect(await driverViolations(code, "lib/agent/run.ts")).not.toHaveLength(0);
-    expect(await driverViolations(code, RELAY)).not.toHaveLength(0);
-    expect(await driverViolations(code, "lib/duck/worker.ts")).toHaveLength(0);
-  }, 60_000);
-
-  it("keeps drivers out of lib/duck too", async () => {
-    expect(await driverViolations('import { Client } from "pg";', "lib/duck/worker.ts")).not.toHaveLength(0);
-  }, 60_000);
-
-  it("does not flag packages that only resemble a driver", async () => {
-    const code = 'import a from "pg-format"; import b from "mysql2-helpers";';
-    expect(await driverViolations(code, "lib/agent/run.ts")).toHaveLength(0);
+    for (const file of ["lib/agent/run.ts", "components/ui/Button.tsx", "app/api/ask/route.ts"]) {
+      expect(await violations(code, file)).not.toHaveLength(0);
+    }
+    expect(await violations(code, "lib/duck/worker.ts")).toHaveLength(0);
   }, 60_000);
 });

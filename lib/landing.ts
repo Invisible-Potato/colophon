@@ -96,9 +96,7 @@ export const landingTools = [
   { href: "/dataset", title: "Dataset", text: "Load, profile and clean. Every fix is recorded." },
   { href: "/analyst", title: "Analyst", text: "Questions in, answers with receipts out." },
   { href: "/dashboard", title: "Dashboard", text: "KPIs and the charts you pinned." },
-  { href: "/reports", title: "Reports", text: "A written analysis, ready to export." },
   { href: "/pivot", title: "Pivot Tables", text: "Cross-tabulate and drill into any cell." },
   { href: "/sql", title: "SQL Lab", text: "Write it yourself. Read-only." },
-  { href: "/ocr", title: "OCR Center", text: "Scans and PDFs into tables, on your device." },
-  { href: "/sources", title: "Data Sources", text: "Read-only Postgres and MySQL." },
+  { href: "/accuracy", title: "How often is this right?", text: "The test results, including every miss." },
 ] as const;

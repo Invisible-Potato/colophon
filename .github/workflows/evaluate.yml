@@ -8,8 +8,8 @@ name: Evaluate
 #   Secrets and variables → Actions → secret MODEL_API_KEY and variable MODEL_ID
 #   Actions → General → "Allow GitHub Actions to create and approve pull requests"
 #
-# The Monday schedule is off while the model is on its free tier: 20 requests a day cannot finish a run in
-# one job, so runs are resumed by hand with scripts/eval.ps1. When billing is on, restore the schedule
+# The Monday schedule is off while the model is on its free tier: a daily limit can stop a run partway, and
+# one job cannot resume it, so runs are done by hand with scripts/eval.ps1. When billing is on, restore the schedule
 # and set WEEKLY_RUNS in lib/results.ts, so the page names the next run and any missed one again.
 on:
   # schedule:

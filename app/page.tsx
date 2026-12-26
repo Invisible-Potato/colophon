@@ -15,7 +15,7 @@ export default function LandingPage() {
         <section className={`${container} flex flex-col items-center gap-24 pt-64 text-center`}>
           <p className="type-label inline-flex items-center gap-8 rounded-pill border border-rule px-16 py-8 text-ink-muted">
             <span aria-hidden="true" className="size-8 shrink-0 rounded-pill bg-good" />
-            Three public datasets loaded · try it without an account
+            Real public data loaded · no account needed
           </p>
           <h1 className="type-display-title gutter:type-display-hero">
             Ask your data.
@@ -96,9 +96,8 @@ export default function LandingPage() {
       <footer className="border-t border-rule">
         <div className={`${container} flex flex-wrap items-baseline justify-between gap-x-32 gap-y-12 py-32`}>
           <p className="type-body-compact max-w-measure-prose text-ink-muted">
-            Files you open are read on this device. A database import passes through our server, and
-            that page says so. Your question and the column names are sent when you ask, and every byte
-            of that is printed on the answer.
+            Files you open are read on this device. Your question and the column names are sent when you
+            ask, and every byte of that is printed on the answer.
           </p>
           <p className="type-mono-figure text-ink-faint">Public demo data only</p>
         </div>

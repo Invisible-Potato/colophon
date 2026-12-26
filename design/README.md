@@ -35,17 +35,14 @@ Set the theme with `data-theme="light"` or `data-theme="dark"`. Use `lib/tokens.
 | Canvas page | Route | Boards |
 |---|---|---|
 | Landing | `/` | `Landing`, `Landing-Light` |
-| Sign in | `/signin` | `SignIn-A` |
 | Accuracy | `/accuracy` | `Accuracy` |
 | 1 Dataset | `/dataset` | `Data`, `Data-Empty` |
 | 2 Analyst | `/analyst` | `Ask`, `Ask-Empty` |
 | 3 Dashboard | `/dashboard` | `Dashboard`, `Dashboard-Empty` |
-| 4 Reports | `/reports` | `Reports`, `Reports-Empty` |
 | Pivot Tables | `/pivot` | `Pivot`, `Pivot-Empty` |
 | SQL Lab | `/sql` | `SqlLab`, `SqlLab-Empty` |
-| OCR Center | `/ocr` | `Ocr`, `Ocr-Empty` |
-| Data Sources | `/sources` | `Sources`, `Sources-Empty` |
-| Settings | `/settings` | `Settings`, `Settings-Out` |
+
+**Not built:** the `SignIn-A`, `Reports`, `Ocr`, `Sources` and `Settings` boards are still on the canvas. The owner dropped those pages on 2026-12-26 (`CLAUDE.md` §11).
 
 Board files are at `project/<Board>.dc.html` in the boards artifact. `Main` is the contents sheet.
 
@@ -67,16 +64,14 @@ The design system's prose predates tokens v3 in several places. Do not follow it
 
 The canvas also holds an old v2 token file at `project/ds/analyst/tokens.json`. Do not use it.
 
-**First visit:** a public sample dataset is preloaded (`CLAUDE.md` §10). The empty-state boards are for when a dataset is removed or fails to load.
+**First visit:** the bundled public dataset is preloaded (`CLAUDE.md` §10). The empty-state boards are for when a dataset is removed or fails to load.
 
-**Screens today:** the workspace opens on the loaded boards with a labelled sample dataset from `lib/sample/`. "Remove dataset" shows the empty boards. OCR, Data Sources and Settings reach their fuller boards through a labelled sample, walk-through or signed-in preview. Accuracy keeps the board's sample figures under its "Sample figures" notice. All sample figures must be replaced by real results before deployment.
+**Screens today:** every page shows real data or its empty board. No page shows sample figures, except the Landing demo, which is labelled as an example.
 
-**Create account:** at the owner's request this goes beyond `SignIn-A`. It asks for full name, username, email and a confirmed password, then a sync passphrase, then shows a review step. It sends and stores nothing until accounts exist in phase 10, where username uniqueness must be checked on the server.
+**Dataset start:** the board draws three public datasets. Only one is bundled, so the page offers that one.
 
-**Sync:** the owner chose passphrase encryption. Create account has a passphrase step, sync stays off without one, and the Settings board's unencrypted state is not offered.
+**Removed from the boards:** comparisons with the reference product, the invented "17 points" accuracy claim, invented file limits (the `[SIZE LIMIT]` and `[ROW LIMIT]` placeholders were later replaced with measured values: 150 MB and 1,000,000 rows, `docs/BUILD.md` §16), specific model names and invented usage counts.
 
-**Removed from the boards:** comparisons with the reference product, the invented "17 points" accuracy claim, invented file limits (`[SIZE LIMIT]` and `[ROW LIMIT]` stay as placeholders), specific model names and invented usage counts.
+**Privacy wording:** Dataset also uses the approved claims in place of "stays on this device" and "nothing leaves this device".
 
-**Privacy wording:** Dataset, OCR, Data Sources and Sign in also use the approved claims in place of "stays on this device" and "nothing leaves this device".
-
-**Landing:** the board's "files stay on your device" and "Rows stay on this device" are replaced by the approved claims, because a database import does pass through the server. Its demo figures are labelled as an example.
+**Landing:** the board's "files stay on your device" and "Rows stay on this device" are replaced by the approved claims, because the question and the column names are sent. Its demo figures are labelled as an example.

@@ -181,8 +181,7 @@ function SentPanel({ run }: { run: AgentRun }) {
         </pre>
       </details>
       <p className={smallText}>
-        Requests on the free tier may be used by the model provider to improve its products. Add your own key to
-        change that.
+        Requests on the free tier may be used by the model provider to improve its products.
       </p>
     </div>
   );

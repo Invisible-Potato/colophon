@@ -1,0 +1,962 @@
+{
+  "parquet:10k": {
+    "format": "parquet",
+    "size": "10k",
+    "fileBytes": 77814,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:16:31.185Z",
+    "loadWallMs": 1908,
+    "summary": "10,000 rows · 16 columns · 76.0 kB · loaded in 1.717 s",
+    "loadMs": 1717,
+    "rowsShown": "10,000",
+    "unchecked": null,
+    "loadLongestGapMs": 28,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          88,
+          290,
+          290
+        ],
+        "engineMs": [
+          20,
+          15,
+          8
+        ],
+        "outcome": "1 row returnedQuery result rowsn10000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          238,
+          181,
+          317
+        ],
+        "engineMs": [
+          20,
+          21,
+          21
+        ],
+        "outcome": "20 rows returnedQuery result rowscommoditynmeanRice (regular, milled)159221.83Ri"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          519,
+          357,
+          400
+        ],
+        "engineMs": [
+          126,
+          111,
+          78
+        ],
+        "outcome": "129 rows returnedQuery result rowsmonthmean2000-01-0131.492000-02-0131.862000-03"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          302,
+          334,
+          296
+        ],
+        "engineMs": [
+          36,
+          25,
+          34
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadLegazpi CityGarlic170Koron"
+      }
+    ],
+    "queryP50Ms": 296,
+    "queryMaxMs": 519,
+    "queryLongestGapMs": 38,
+    "peakJsHeap": 22764889,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 415223808,
+      "peakCommit": 364851200
+    }
+  },
+  "parquet:100k": {
+    "format": "parquet",
+    "size": "100k",
+    "fileBytes": 754288,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:16:41.253Z",
+    "loadWallMs": 2899,
+    "summary": "100,000 rows · 16 columns · 736.6 kB · loaded in 2.62 s",
+    "loadMs": 2620,
+    "rowsShown": "100,000",
+    "unchecked": null,
+    "loadLongestGapMs": 33,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          77,
+          298,
+          172
+        ],
+        "engineMs": [
+          16,
+          14,
+          19
+        ],
+        "outcome": "1 row returnedQuery result rowsn100000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          177,
+          204,
+          189
+        ],
+        "engineMs": [
+          31,
+          32,
+          28
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)559532.23Me"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          378,
+          484,
+          477
+        ],
+        "engineMs": [
+          168,
+          127,
+          139
+        ],
+        "outcome": "259 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.492000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          359,
+          380,
+          295
+        ],
+        "engineMs": [
+          46,
+          50,
+          40
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadMaguindanaoShrimp (tiger)6"
+      }
+    ],
+    "queryP50Ms": 295,
+    "queryMaxMs": 484,
+    "queryLongestGapMs": 38,
+    "peakJsHeap": 24299410,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 448131072,
+      "peakCommit": 399515648
+    }
+  },
+  "parquet:1m": {
+    "format": "parquet",
+    "size": "1m",
+    "fileBytes": 7178103,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:16:51.442Z",
+    "loadWallMs": 5968,
+    "summary": "1,000,000 rows · 16 columns · 6.8 MB · loaded in 5.694 s",
+    "loadMs": 5694,
+    "rowsShown": "1,000,000",
+    "unchecked": null,
+    "loadLongestGapMs": 40,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          98,
+          305,
+          312
+        ],
+        "engineMs": [
+          29,
+          29,
+          29
+        ],
+        "outcome": "1 row returnedQuery result rowsn1000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          343,
+          386,
+          358
+        ],
+        "engineMs": [
+          108,
+          95,
+          100
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)4296837.27M"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          1623,
+          1629,
+          1616
+        ],
+        "engineMs": [
+          1052,
+          965,
+          981
+        ],
+        "outcome": "317 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.212000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          474,
+          465,
+          478
+        ],
+        "engineMs": [
+          191,
+          175,
+          183
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadAuroraShrimp (tiger)865.96"
+      }
+    ],
+    "queryP50Ms": 386,
+    "queryMaxMs": 1629,
+    "queryLongestGapMs": 42,
+    "peakJsHeap": 31132106,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 549138432,
+      "peakCommit": 512790528
+    }
+  },
+  "parquet:5m": {
+    "format": "parquet",
+    "size": "5m",
+    "fileBytes": 35917316,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:17:09.280Z",
+    "loadWallMs": 32705,
+    "summary": "5,000,000 rows · 16 columns · 34.3 MB · loaded in 32.527 s",
+    "loadMs": 32527,
+    "rowsShown": "5,000,000",
+    "unchecked": null,
+    "loadLongestGapMs": 47,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          101,
+          301,
+          300
+        ],
+        "engineMs": [
+          32,
+          31,
+          29
+        ],
+        "outcome": "1 row returnedQuery result rowsn5000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          1089,
+          1089,
+          1093
+        ],
+        "engineMs": [
+          434,
+          371,
+          373
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)21105137.72"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          5228,
+          5234,
+          5248
+        ],
+        "engineMs": [
+          4671,
+          4600,
+          4532
+        ],
+        "outcome": "317 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.462000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          1102,
+          1639,
+          1112
+        ],
+        "engineMs": [
+          835,
+          896,
+          806
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadPampanga 14Shrimp (tiger)9"
+      }
+    ],
+    "queryP50Ms": 1093,
+    "queryMaxMs": 5248,
+    "queryLongestGapMs": 40,
+    "peakJsHeap": 52215056,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 813223936,
+      "peakCommit": 1127190528
+    }
+  },
+  "parquet:10m": {
+    "format": "parquet",
+    "size": "10m",
+    "fileBytes": 71885468,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:18:09.173Z",
+    "loadWallMs": 64429,
+    "summary": "10,000,000 rows · 16 columns · 68.6 MB · loaded in 63.896 s",
+    "loadMs": 63896,
+    "rowsShown": "10,000,000",
+    "unchecked": null,
+    "loadLongestGapMs": 73,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          103,
+          304,
+          185
+        ],
+        "engineMs": [
+          39,
+          37,
+          38
+        ],
+        "outcome": "1 row returnedQuery result rowsn10000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          1103,
+          1122,
+          1092
+        ],
+        "engineMs": [
+          701,
+          703,
+          755
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)41921137.79"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          9339,
+          10364,
+          9848
+        ],
+        "engineMs": [
+          8996,
+          9768,
+          9278
+        ],
+        "outcome": "317 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.352000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          2725,
+          2143,
+          2120
+        ],
+        "engineMs": [
+          1991,
+          1643,
+          1679
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadPampanga 31Shrimp (tiger)9"
+      }
+    ],
+    "queryP50Ms": 1122,
+    "queryMaxMs": 10364,
+    "queryLongestGapMs": 50,
+    "peakJsHeap": 83394886,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 1210363904,
+      "peakCommit": 1843154944
+    }
+  },
+  "parquet:25m": {
+    "format": "parquet",
+    "size": "25m",
+    "fileBytes": 180088838,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:19:57.597Z",
+    "loadWallMs": 31154,
+    "summary": "row count not available · 16 columns · 171.7 MB · loaded in 30.866 s",
+    "loadMs": 30866,
+    "rowsShown": null,
+    "unchecked": "Not checked, so defects may remain: admin2.",
+    "loadLongestGapMs": 135,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          146,
+          363,
+          360
+        ],
+        "engineMs": [
+          62,
+          58,
+          59
+        ],
+        "outcome": "1 row returnedQuery result rowsn25000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          2648,
+          2125,
+          2139
+        ],
+        "engineMs": [
+          2139,
+          1788,
+          1753
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)104556937.8"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          10376,
+          10367,
+          10384
+        ],
+        "engineMs": [
+          10048,
+          10036,
+          10094
+        ],
+        "outcome": "⚠The query was stopped because it took too long. Try a narrower one."
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          6241,
+          5192,
+          5220
+        ],
+        "engineMs": [
+          5538,
+          4642,
+          4584
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadPampanga 40Shrimp (tiger)9"
+      }
+    ],
+    "queryP50Ms": 2648,
+    "queryMaxMs": 10384,
+    "queryLongestGapMs": 53,
+    "peakJsHeap": 192824993,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 697196544,
+      "peakCommit": 634523648
+    }
+  },
+  "parquet:50m": {
+    "format": "parquet",
+    "size": "50m",
+    "fileBytes": 360705615,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:21:27.864Z",
+    "loadWallMs": 22961,
+    "summary": "row count not available · 16 columns · 344.0 MB · loaded in 22.686 s",
+    "loadMs": 22686,
+    "rowsShown": null,
+    "unchecked": "Not checked, so defects may remain: admin1.",
+    "loadLongestGapMs": 252,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          141,
+          391,
+          382
+        ],
+        "engineMs": [
+          95,
+          90,
+          94
+        ],
+        "outcome": "1 row returnedQuery result rowsn50000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          5753,
+          3691,
+          5233
+        ],
+        "engineMs": [
+          5312,
+          3321,
+          4799
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)209037837.8"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          10902,
+          10852,
+          10380
+        ],
+        "engineMs": [
+          10141,
+          10109,
+          10060
+        ],
+        "outcome": "⚠The query was stopped because it took too long. Try a narrower one."
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          10328,
+          9820,
+          8844
+        ],
+        "engineMs": [
+          9787,
+          9141,
+          8536
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadPampanga 40Shrimp (tiger)9"
+      }
+    ],
+    "queryP50Ms": 5753,
+    "queryMaxMs": 10902,
+    "queryLongestGapMs": 55,
+    "peakJsHeap": 372655159,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 1053143040,
+      "peakCommit": 993583104
+    }
+  },
+  "csv:10k": {
+    "format": "csv",
+    "size": "10k",
+    "fileBytes": 1378187,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:23:11.050Z",
+    "loadWallMs": 2385,
+    "summary": "10,000 rows · 16 columns · 1.3 MB · loaded in 2.215 s",
+    "loadMs": 2215,
+    "rowsShown": "10,000",
+    "unchecked": null,
+    "loadLongestGapMs": 28,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          83,
+          288,
+          274
+        ],
+        "engineMs": [
+          17,
+          19,
+          16
+        ],
+        "outcome": "1 row returnedQuery result rowsn10000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          175,
+          293,
+          289
+        ],
+        "engineMs": [
+          25,
+          17,
+          18
+        ],
+        "outcome": "20 rows returnedQuery result rowscommoditynmeanRice (regular, milled)159221.83Ri"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          269,
+          287,
+          269
+        ],
+        "engineMs": [
+          21,
+          19,
+          17
+        ],
+        "outcome": "129 rows returnedQuery result rowsmonthmean2000-01-0131.492000-02-0131.862000-03"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          173,
+          283,
+          300
+        ],
+        "engineMs": [
+          19,
+          28,
+          24
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadLegazpi CityGarlic170Koron"
+      }
+    ],
+    "queryP50Ms": 274,
+    "queryMaxMs": 300,
+    "queryLongestGapMs": 35,
+    "peakJsHeap": 24485810,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 431005696,
+      "peakCommit": 417480704
+    }
+  },
+  "csv:100k": {
+    "format": "csv",
+    "size": "100k",
+    "fileBytes": 13752035,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:23:20.056Z",
+    "loadWallMs": 2890,
+    "summary": "100,000 rows · 16 columns · 13.1 MB · loaded in 2.769 s",
+    "loadMs": 2769,
+    "rowsShown": "100,000",
+    "unchecked": null,
+    "loadLongestGapMs": 41,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          78,
+          270,
+          175
+        ],
+        "engineMs": [
+          17,
+          16,
+          17
+        ],
+        "outcome": "1 row returnedQuery result rowsn100000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          292,
+          285,
+          280
+        ],
+        "engineMs": [
+          25,
+          18,
+          22
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)559532.23Me"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          295,
+          278,
+          277
+        ],
+        "engineMs": [
+          24,
+          19,
+          19
+        ],
+        "outcome": "259 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.492000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          176,
+          281,
+          279
+        ],
+        "engineMs": [
+          40,
+          37,
+          36
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadMaguindanaoShrimp (tiger)6"
+      }
+    ],
+    "queryP50Ms": 278,
+    "queryMaxMs": 295,
+    "queryLongestGapMs": 36,
+    "peakJsHeap": 36781822,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 486141952,
+      "peakCommit": 474435584
+    }
+  },
+  "csv:1m": {
+    "format": "csv",
+    "size": "1m",
+    "fileBytes": 140605853,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:23:29.601Z",
+    "loadWallMs": 9531,
+    "summary": "1,000,000 rows · 16 columns · 134.1 MB · loaded in 9.378 s",
+    "loadMs": 9378,
+    "rowsShown": "1,000,000",
+    "unchecked": null,
+    "loadLongestGapMs": 101,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          76,
+          187,
+          181
+        ],
+        "engineMs": [
+          23,
+          22,
+          22
+        ],
+        "outcome": "1 row returnedQuery result rowsn1000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          364,
+          364,
+          354
+        ],
+        "engineMs": [
+          88,
+          80,
+          78
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)4296837.27M"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          361,
+          337,
+          338
+        ],
+        "engineMs": [
+          57,
+          58,
+          60
+        ],
+        "outcome": "317 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.212000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          493,
+          473,
+          482
+        ],
+        "engineMs": [
+          196,
+          202,
+          157
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadAuroraShrimp (tiger)865.96"
+      }
+    ],
+    "queryP50Ms": 354,
+    "queryMaxMs": 493,
+    "queryLongestGapMs": 49,
+    "peakJsHeap": 157038452,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 913915904,
+      "peakCommit": 1074470912
+    }
+  },
+  "csv:5m": {
+    "format": "csv",
+    "size": "5m",
+    "fileBytes": 712176697,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:23:46.941Z",
+    "loadWallMs": 54052,
+    "summary": "5,000,000 rows · 16 columns · 679.2 MB · loaded in 53.988 s",
+    "loadMs": 53988,
+    "rowsShown": "5,000,000",
+    "unchecked": null,
+    "loadLongestGapMs": 609,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          100,
+          201,
+          299
+        ],
+        "engineMs": [
+          28,
+          31,
+          25
+        ],
+        "outcome": "1 row returnedQuery result rowsn5000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          597,
+          600,
+          582
+        ],
+        "engineMs": [
+          318,
+          287,
+          283
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)21105137.72"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          464,
+          474,
+          465
+        ],
+        "engineMs": [
+          153,
+          130,
+          127
+        ],
+        "outcome": "317 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.462000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          1088,
+          1100,
+          1096
+        ],
+        "engineMs": [
+          584,
+          574,
+          566
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadPampanga 14Shrimp (tiger)9"
+      }
+    ],
+    "queryP50Ms": 474,
+    "queryMaxMs": 1100,
+    "queryLongestGapMs": 40,
+    "peakJsHeap": 724171500,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 3070758912,
+      "peakCommit": 4009041920
+    }
+  },
+  "csv:10m": {
+    "format": "csv",
+    "size": "10m",
+    "fileBytes": 1430307479,
+    "browser": "Chromium 159.0.8154.6",
+    "at": "2026-12-03T15:24:51.755Z",
+    "loadWallMs": 99702,
+    "summary": "10,000,000 rows · 16 columns · 1.33 GB · loaded in 99.36 s",
+    "loadMs": 99360,
+    "rowsShown": "10,000,000",
+    "unchecked": "Not checked, so defects may remain: total rows.",
+    "loadLongestGapMs": 1345,
+    "queries": [
+      {
+        "name": "count",
+        "wallMs": [
+          80,
+          309,
+          187
+        ],
+        "engineMs": [
+          26,
+          27,
+          22
+        ],
+        "outcome": "1 row returnedQuery result rowsn10000000"
+      },
+      {
+        "name": "group by commodity",
+        "wallMs": [
+          975,
+          1093,
+          1107
+        ],
+        "engineMs": [
+          556,
+          544,
+          546
+        ],
+        "outcome": "73 rows returnedQuery result rowscommoditynmeanRice (regular, milled)41921137.79"
+      },
+      {
+        "name": "filtered monthly series",
+        "wallMs": [
+          575,
+          591,
+          574
+        ],
+        "engineMs": [
+          267,
+          228,
+          232
+        ],
+        "outcome": "317 rows returned, first 200 shownQuery result rowsmonthmean2000-01-0131.352000-"
+      },
+      {
+        "name": "spread by market and commodity",
+        "wallMs": [
+          1632,
+          1616,
+          1620
+        ],
+        "engineMs": [
+          1218,
+          1207,
+          1194
+        ],
+        "outcome": "20 rows returnedQuery result rowsmarketcommodityspreadPampanga 31Shrimp (tiger)9"
+      }
+    ],
+    "queryP50Ms": 591,
+    "queryMaxMs": 1632,
+    "queryLongestGapMs": 46,
+    "peakJsHeap": 1442456483,
+    "outcome": "ready",
+    "memory": {
+      "peakWorkingSet": 5756055552,
+      "peakCommit": 7073427456
+    }
+  }
+}

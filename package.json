@@ -12,23 +12,19 @@
     "check:limiter": "node scripts/check-limiter.mjs",
     "test:live": "vitest run lib/agent/live.test.ts",
     "predev": "node scripts/copy-duckdb.mjs",
-    "prebuild": "node scripts/copy-duckdb.mjs"
+    "prebuild": "node scripts/copy-duckdb.mjs",
+    "perf": "playwright test --config e2e/perf/playwright.config.ts"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.32.0",
-    "@supabase/supabase-js": "^2.119.0",
     "@upstash/ratelimit": "^2.2.1",
     "@upstash/redis": "^1.41.0",
     "apache-arrow": "^17.0.0",
     "idb": "^8.0.4",
-    "motion": "^14.14.0",
-    "mysql2": "^3.24.6",
     "next": "16.4.6",
-    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "0.0.1",
-    "tesseract.js": "^7.0.0",
     "vega": "^6.4.0",
     "vega-embed": "^7.3.0",
     "vega-lite": "^6.5.0",
@@ -39,7 +35,6 @@
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
-    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
@@ -50,8 +45,5 @@
   },
   "engines": {
     "node": "24.x"
-  },
-  "allowScripts": {
-    "tesseract.js": false
   }
 }

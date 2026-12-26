@@ -70,7 +70,6 @@ test.describe.serial("one million rows in a real browser", () => {
     await expect(page.getByText("1,000,000 rows", { exact: false }).first()).toBeVisible();
     const table = page.getByRole("table", { name: "Column profile" });
     await expect(table.getByRole("row", { name: /^price DOUBLE|^price DECIMAL/ })).toContainText("1.0%");
-    await expect(page.getByText("Sample data.")).toHaveCount(0);
   });
 
   test("serves the engine and guard extension from this site only", async () => {
@@ -172,20 +171,12 @@ test.describe.serial("one million rows in a real browser", () => {
     await page.getByRole("link", { name: "Dashboard", exact: true }).click();
     const rows = page.getByRole("listitem").filter({ has: page.getByText("Rows", { exact: true }) });
     await expect(rows).toContainText("1,000,000", { timeout: 30_000 });
-    await expect(page.getByText("Sample data.")).toHaveCount(0);
-  });
-
-  test("screens not yet built on real data say they still show samples", async () => {
-    await page.getByRole("link", { name: "Reports", exact: true }).click();
-    await expect(page.getByText("does not use your file yet", { exact: false })).toBeVisible();
-    await expect(page.getByRole("complementary").getByText("prices-1m.parquet")).toBeVisible();
   });
 
   test("removing the file returns to the empty boards", async () => {
     await page.getByRole("link", { name: "Dataset", exact: true }).click();
     await page.getByRole("button", { name: "Remove this file" }).click();
     await expect(page.getByRole("heading", { name: "Start with a dataset." })).toBeVisible();
-    await expect(page.getByText("Sample data.")).toHaveCount(0);
   });
 });
 

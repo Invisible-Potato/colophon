@@ -24,7 +24,7 @@ export type ColumnMeta = {
 export type Analysis = {
   id: string;
   datasetHash: string; // sha-256 of the loaded bytes, first 16 hex
-  datasetOrigin: "file" | "bundled" | "ocr" | "db-import"; // provenance, shown in the UI
+  datasetOrigin: "file" | "bundled"; // provenance, shown in the UI
   recipeId: string | null; // the cleaning recipe in force when this ran
   fixesApplied: number; // drives "computed after 3 fixes"
   question: string;

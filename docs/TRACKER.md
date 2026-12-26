@@ -3,49 +3,45 @@
 > **Repo path:** `docs/TRACKER.md`
 > Status lives here. `STYLE.md` §5 keeps the *composition* decisions per page; `BUILD.md` §23 keeps the build order.
 > Canvas: Project-101 — https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
-> Last updated: 2026-11-22
+> Last updated: 2026-12-26
 
 ---
 
 ## Where the project is
 
-**Design: complete.** Twelve surfaces, 23 boards, every no-data state.
+**Scope: seven surfaces**, cut from twelve by the owner on 2026-12-26 ("simplify this and make it work"). The five that went were previews with sample content: Reports, OCR Center, Data Sources, Sign in and Settings. Phases 10–12 went with them. Everything left runs on real data.
 
-**Docs: current.** All seven rewritten or revised; `CLAUDE.md` is the coding agent's entry point and lives at the repo root.
-
-**Code: phases 0–7 and a frontend stage done. Phase 8 built, its first test run in progress.**
+**Code: phases 0–7 done. Phase 8 built, waiting on its first full test run on the new model.**
 
 | | State |
 |---|---|
-| Surfaces drawn | 12 of 12 |
-| Screens built on real tokens | 22 boards, both themes, with no-data states |
-| Phases complete | 0–7, plus the frontend stage |
+| Surfaces built and working | 7 of 7, both themes, with no-data states |
+| Phases complete | 0–7 |
+| Phases dropped | 10, 11, 12 |
+| Model | `gemini-3.5-flash-lite`, since 2026-12-26 |
 | Deployed | No — deliberately after phase 13 |
 
-**What is real:** the token pipeline, the theme, the workspace frame, the shared components, the account form's client-side validation, **DuckDB in a browser worker served from our own origin, real file loading and profiling on Dataset, real queries in SQL Lab, the SQL guard, the cleaning engine with undo and replayable recipes, and the Analyst's agent loop: a rate-limited model call, the guard, up to two repairs, and a Sent tab showing the exact bytes, and the answer card: a sentence written in the browser, figures that open their rows, checks, a chart and five receipt tabs, plus clarify and unanswerable paths that re-ask, starter chips, confirmed column meanings and a second table joined on a proposed key, and Pivot Tables and a Dashboard built from the loaded columns, with pins that re-run, and the evaluation harness: the gold questions asked through the Analyst's own loop and scored on the same engine**, tested under Node and in a real browser. A generated 1M-row Parquet file was ready in about 2.4 s including the defect checks, with a longest main-thread gap of 30 ms and a full group-by in 134–166 ms. `BUILD.md` §7 and §8 have the proof and its limits.
+**What is real:** everything on the seven surfaces. DuckDB runs in a browser worker from our own origin, files load and are profiled, six kinds of defect can be fixed and undone, SQL Lab runs through the guard, the Analyst plans, repairs, checks and shows its receipts, two tables join, and Pivot Tables and the Dashboard are built from the loaded columns. The evaluation harness asks the gold questions through the Analyst's own loop. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** a published test run (in progress, quota-bound), the experiments (phase 9), Reports and OCR (phase 11), and nothing syncs. Reports, OCR, Data Sources and Settings still show labelled sample content, and say so when a file is loaded. Controls that need a backend say so when pressed.
+**What is not:** a published test run (phase 8), the experiments (phase 9), share links (phase 13).
+
+**Working end to end on 2026-12-26:** a real question in the app was planned by the new model, run, checked and answered in about 3 seconds, on a new Upstash database. The shared limit held across two local servers: 12 requests at once, 5 let through, 7 refused.
 
 ---
 
 ## Surfaces
 
-All twelve drawn; all 22 screen boards built as frontend. Behaviour arrives per phase.
+Seven kept, all real.
 
 | Group | Page | Drawn | Built | Real behaviour |
 |---|---|---|---|---|
 | Public | Landing | ✅ dark + light | ✅ | Loop replays a cached record — fine as is |
-| Public | Sign in / Create account | ✅ | ✅ 3 steps | Phase 10 |
 | Public | How often is this right? | ✅ | ✅ | Real: renders `results.json`, or names the missing run (phase 8) |
 | Analysis | 1 Dataset | ✅ + empty | ✅ | Load, profile, cleaning, meanings and the second table real (phases 1, 2, 5) |
 | Analysis | 2 Analyst | ✅ + empty | ✅ | Asking, repair, the answer card, chips, clarify and two tables real (phases 3–5) |
 | Analysis | 3 Dashboard | ✅ + empty | ✅ | Real: figures and charts from the columns, pins that re-run (phase 6) |
-| Analysis | 4 Reports | ✅ + empty | ✅ | Phase 11 |
 | Tools | Pivot Tables | ✅ + empty | ✅ | Real: rows, columns, values, a filter, true totals, drill-down, CSV (phase 6) |
 | Tools | SQL Lab | ✅ + empty | ✅ | Real with a loaded file (phase 1) |
-| Tools | OCR Center | ✅ + start | ✅ | Phase 11 |
-| Tools | Data Sources | ✅ + start | ✅ | Phase 12 |
-| Account | Settings | ✅ in + out | ✅ | Phase 10 |
 
 ---
 
@@ -53,15 +49,15 @@ All twelve drawn; all 22 screen boards built as frontend. Behaviour arrives per 
 
 | Doc | State | Owns |
 |---|---|---|
-| `CLAUDE.md` | ✅ current (owner-revised 2026-11-19) | The agent's entry point: reading order, the twelve rules, prerequisites, services, the dangerous subsystems, the open decisions it must not pick |
+| `CLAUDE.md` | ✅ current (2026-12-26) | The agent's entry point: reading order, the twelve rules, prerequisites, services, what was dropped, the open decisions it must not pick |
 | `PROJECT.md` | ✅ current | Name, capstone title, purpose, intention, success criteria, scope, the three scope reversals |
 | `TRACKER.md` *(this)* | ✅ current | Status and decisions |
-| `claude/README.md` | ✅ current | UI brief — all twelve screens |
-| `STYLE.md` | ✅ current | Composition, the invariants, twelve spec blocks |
-| `BUILD.md` | ✅ revised 2026-11-19 | **Versions are now as-built.** Adds the phase-1 extension blocker, the engine-specific guard findings, passphrase-only sync, the Deploy step |
+| `claude/README.md` | 🔁 covers twelve screens, seven kept | UI brief |
+| `STYLE.md` | 🔁 covers twelve, seven kept | Composition, the invariants, twelve spec blocks |
+| `BUILD.md` | ✅ revised 2026-12-26 | The implementation spec, cut to seven surfaces. §18, §19, §20 and §22 are stubs |
 | `README-06` | 🔁 **one correction due** | Still says the harness pins `duckdb 1.x`; it is `1.4.3` exactly, to match the WASM engine. Otherwise current |
 | `tokens.json` | ✅ v3 | Every value. Repo copy at `design/tokens.json`; `design/README.md` maps boards to routes |
-| `SECURITY-REVIEW.md` | 🔁 **stale** | Predates the relay, the account and the sync store. Second pass needed before phase 12 |
+| `SECURITY-REVIEW.md` | ✅ covers what is left | The relay, the accounts and the sync store it never saw were dropped. Share links (phase 13) still need their own look |
 | `reference-audit.md` | ✅ closed 2026-11-15 | What the reference actually does, from its source |
 | `design-system.md` | Retired | A pointer, kept as a cautionary example |
 
@@ -86,36 +82,34 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 ## Decided
 
 - **Analyst sits at 2 in the numbered flow**, Pivot Tables under Tools.
-- **Encryption: a passphrase, with no unencrypted fallback** (2026-11-19). Derived in the browser, never sent or stored. Email and Google accounts both set one. No passphrase means sync stays off. A lost passphrase means the synced work is gone, including for us, and the UI says so before it is set.
+- **Scope: seven surfaces** (2026-12-26). Accounts, encrypted sync, OCR, Reports, the database relay, Settings and the user's own model key are dropped. This retires the earlier decisions on passphrase encryption, on keeping the account, on report formats and on the relay. It also removes both parts of the project that needed a second security review.
+- **Model: `gemini-3.5-flash-lite`** (2026-12-26), because `gemini-4-hydrogen` timed out and allows 20 requests a day. The test run starts again from zero: one score describes one model.
 - **First visit: preload a public sample dataset**, so a visitor can ask immediately. Empty boards remain for a removed or failed dataset. **Landing must not load DuckDB or the sample.** Built 2026-12-02: the bundled WFP file opens on the first workspace visit, the five pages that use data show it instead of sample boards, and a browser test proves Landing fetches none of it.
-- **The account stays, with server sync.** Questioned 2026-11-18 after the free-tier findings and held: the original intent is a product with users, and the sync design is itself evidence of judgment.
-- **Signed out works completely** — differentiator 4, and what keeps the demo alive when a free database naps. An auth check in front of the workspace would break both.
-- **Frontend before behaviour** (owner's decision). Standing hazard: sample content must stay visibly sample, and every sample figure must be replaced before the Deploy step.
+- **There is nothing to sign in to.** The whole workspace works for anyone who opens it.
 - **Deployment after phase 13** (owner's decision). `BUILD.md` §23 carries the risk and recommends one throwaway preview deploy at the end of phase 1 anyway.
 - **Self-host DuckDB: the engine files and the `json` and `parquet` extensions** (2026-11-19, confirmed in phase 1). The guard depends on `json_serialize_sql`, and Parquet support is also a separate extension. A security control cannot depend on someone else's uptime, and a third-party request on the page that claims local processing is the wrong look. A browser test confirms no request goes to another host while a file loads.
 - **Bundled dataset** (2026-11-21): WFP's *Philippines – Food Prices* from HDX, CC BY-IGO, with UNFPA's 2025 province population (CC BY-IGO) as the second table, names left as published. The published file is clean, so the cleaning band uses a **labelled practice copy** with five reversible defects injected, and reference answers come from the same rows before damage.
-- **The first test run is resumed over three or four days** (owner's choice, 2026-11-22), rather than turning billing on. The free tier allows this model 20 requests a day, shared with the app's own `/api/ask`. Weekly runs stay off until billing is on: the workflow runs by hand, and the page says runs are by hand instead of naming a Monday.
+- **The test run stays on the free tier** (owner's choice, 2026-11-22), rather than turning billing on. Weekly runs stay off until billing is on: the workflow runs by hand, and the page says so instead of naming a Monday.
 - **Phase 5 choices** (2026-11-21): column meanings are suggested by the model from names and types only, on a button press; starter chips are templates built from the columns in the browser; the join key is proposed by comparing values in the browser, with nothing sent.
 - **The written answer is composed in the browser** (2026-11-20). Step 6 makes no model call: the sentence is built from the result table, the plan and the checks. A result holds row values, so sending it to be explained would break rule 3. This keeps the central claim free of exceptions and saves one slow request per question.
 - **A cleaning fix is a view expression, never an `UPDATE`.**
 - **Clay accent, shadows, softer corners, no circled numerals** — system-wide.
 - **Four chart slots, not eight.** The old ramp failed the colour-vision checks outright.
-- **Data Sources ships as a one-time relay**, reversing a permanent refusal. The claim is now two sentences.
 
 ## Still open
 
-1. **Report formats.** PDF + Word + Markdown are all drawn and all appear in the Reports preview; Markdown alone is far less to build. Decide before phase 11.
-2. **Size and row limits.** `[SIZE LIMIT]` / `[ROW LIMIT]` stay placeholders until the perf table measures them. Deliberate.
-3. **Light-mode twins.** Only Landing has a light board, but every built page already works and passes accessibility in both themes — so the question is whether to keep workspace light mode without drawn boards. Leaning keep: it works, and removing it would be work.
+1. **Size and row limits: decided 2026-12-04, 150 MB and 1,000,000 rows**, from the desktop perf table (`BUILD.md` §16): every budget holds at 1M rows in both formats. The Dataset page shows them from `lib/limits.ts`. A larger file still opens; nothing refuses it yet. Still to do: the Android phone measurement, which could lower them.
+2. **Light-mode twins.** Only Landing has a light board, but every built page already works and passes accessibility in both themes — so the question is whether to keep workspace light mode without drawn boards. Leaning keep: it works, and removing it would be work.
 
 ---
 
 ## Next
 
-1. **Finish phase 8**: run `./scripts/eval.ps1` once a day after midnight Pacific until the test run finishes, then commit `public/results.json`. Asking in the app on those days spends the same 20 requests.
-2. **The app's daily cap is above the provider's.** It allows 25 questions per visitor a day; the free tier allows 20 requests a day for the whole site, and a question can take three. Decide before the Deploy step: billing with a hard cap, or a site-wide cap that matches.
-3. **Rotate the model key and the Upstash token.** Both were pasted into a chat on 2026-11-20. Neither can bill while billing is off, but replace them before the deploy step, and before adding the key to GitHub for `evaluate.yml`.
-4. **One throwaway preview deploy**, still recommended. It should now also confirm that a model request, which can take over a minute on the free tier, fits Vercel's function time limit.
-5. **A second security review** covering the relay, the account and the sync store, before phase 12.
-6. **The `README-06` correction** above, on its next edit.
-7. **Report formats**, before phase 11 scopes itself.
+1. **Keep the Upstash database alive.** Upstash deletes a free one after 14 days without use, which is what broke the Analyst. Decide before the Deploy step: a small scheduled job that touches it, or a paid plan.
+2. **Start the test run on the new model**: commit, then `./scripts/eval.ps1 -New`. Commit `public/results.json` when it finishes. That passes phase 8.
+3. **Raise the accuracy, on the dev split only.** The first dev run on this model got 8 of 16. `BUILD.md` §14 lists why it misses. Decide whether to improve the instructions before the published run or measure the change in phase 9.
+4. **The app's daily cap against the provider's.** It allows 25 model requests per visitor a day. The new model's free quota for the whole site is not known yet, only that 24 requests in 4 minutes went through. Decide before the Deploy step: billing with a hard cap, or a site-wide cap that matches.
+5. **Rotate the model key and the Upstash token.** Both were pasted into a chat, the key on 2026-11-20 and the new token on 2026-12-26. Do it before the deploy step and before adding it to GitHub for `evaluate.yml`.
+6. **One throwaway preview deploy**, still recommended: it tests the worker, the vendored extensions and the function time limit on Vercel.
+7. **The Android phone measurement** (`BUILD.md` §16).
+8. **The `README-06` correction** above, on its next edit.

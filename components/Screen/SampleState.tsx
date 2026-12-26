@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { preloadBundled, reloadBundled } from "@/lib/bundled";
@@ -14,9 +13,7 @@ import {
 } from "@/lib/duck/session";
 import { formatBytes, formatCount } from "@/lib/format";
 import { isSampleLoaded, setSampleLoaded, subscribeToSample } from "@/lib/sample-state";
-import { compactMuted, GlyphLine, Rail, smallText } from "./parts";
-
-const ROUTES_USING_REAL_DATA = new Set(["/dataset", "/sql", "/analyst", "/dashboard", "/pivot"]);
+import { compactMuted, Rail, smallText } from "./parts";
 
 function useSampleLoaded() {
   return useSyncExternalStore(subscribeToSample, isSampleLoaded, () => true);
@@ -65,57 +62,25 @@ export function LoadingFile({ fileName, stage }: { fileName: string; stage: numb
   );
 }
 
+/** A workspace page shows the loaded file, or that file opening, or its empty board. Never sample figures. */
 export function LoadedSwitch({
-  loaded,
   empty,
   real,
   realWhileLoading = false,
 }: {
-  loaded: ReactNode;
   empty: ReactNode;
-  /** Shown instead of sample content once this screen can use the visitor's file. */
-  real?: ReactNode;
+  real: ReactNode;
   realWhileLoading?: boolean;
 }) {
   const sampleLoaded = useSampleLoaded();
   const session = useDataSession();
   const { status } = session;
-  if (!real) return sampleLoaded || status === "ready" ? loaded : empty;
-
-  // Pages that use the loaded file show it, or show it opening, or show their empty board. Never sample figures.
   if (status === "ready") return real;
   if (realWhileLoading && status !== "idle") return real;
   if (status === "loading") return <LoadingFile fileName={session.fileName} stage={session.stage} />;
   // The moment before the preload starts.
   if (status === "idle" && sampleLoaded) return <LoadingFile fileName="the public dataset" stage={0} />;
   return empty;
-}
-
-export function SampleNotice() {
-  const sampleLoaded = useSampleLoaded();
-  const { status } = useDataSession();
-  const pathname = usePathname();
-  const hasFile = status === "ready";
-
-  // Pages that use the loaded file never show sample figures, so they need no label.
-  if (ROUTES_USING_REAL_DATA.has(pathname)) return null;
-  if (!hasFile && !sampleLoaded) return null;
-
-  return (
-    <div className="mb-24 flex flex-wrap items-center justify-between gap-x-16 gap-y-4 rounded-md border border-rule-strong bg-surface px-16 py-8">
-      <GlyphLine status="warning" className="type-nav font-normal text-ink-muted">
-        <strong className="font-semibold text-ink">Sample data.</strong>{" "}
-        {hasFile
-          ? "This screen does not use your file yet. Every figure here is an example."
-          : "Every figure here is an example, not a real analysis."}
-      </GlyphLine>
-      {!hasFile && (
-        <Button variant="quiet" size="sm" onClick={removeDataset}>
-          Remove dataset
-        </Button>
-      )}
-    </div>
-  );
 }
 
 export function LoadSampleButton() {

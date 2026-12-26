@@ -7,12 +7,12 @@ const ROOTS = ["app", "components", "lib"];
 
 const BANNED = [
   { re: /fully private|completely private|entirely private/i, why: "The question and column names are sent." },
-  { re: /nothing (?:ever )?leaves (?:this|your) (?:device|browser)/i, why: "A database import does. Scope it to files." },
+  { re: /nothing (?:ever )?leaves (?:this|your) (?:device|browser)/i, why: "The question and column names do." },
   { re: /no data is (?:ever )?(?:sent|uploaded|transmitted)/i, why: "Column names are data." },
-  { re: /your data (?:never|does not) touch(?:es)? (?:a|our) server/i, why: "The relay is a server." },
-  { re: /100% (?:local|private|on-device)/i, why: "Eleven of twelve surfaces, not all." },
-  { re: /end-to-end encrypted/i, why: "Only synced work is, and only with a passphrase set." },
-  { re: /(?:files|rows|data) stays? on (?:this|your) device/i, why: "A database import does not. Use the approved claim." },
+  { re: /your data (?:never|does not) touch(?:es)? (?:a|our) server/i, why: "The question passes through /api/ask." },
+  { re: /100% (?:local|private|on-device)/i, why: "Asking a question is not." },
+  { re: /end-to-end encrypted/i, why: "Nothing here is." },
+  { re: /(?:files|rows|data) stays? on (?:this|your) device/i, why: "Use the approved claim: files you open are read on this device." },
 ];
 
 function sourceFiles(dir: string): string[] {

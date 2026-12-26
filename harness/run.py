@@ -32,6 +32,39 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
+def current_model() -> str | None:
+    """MODEL_ID as the runner will see it: the environment first, then .env.local. Reads no other line."""
+    if os.environ.get("MODEL_ID"):
+        return os.environ["MODEL_ID"]
+    env_file = ROOT / ".env.local"
+    if not env_file.exists():
+        return None
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        if line.startswith("MODEL_ID="):
+            return line.removeprefix("MODEL_ID=").strip().strip("\"'") or None
+    return None
+
+
+def models_asked(folder: Path, meta: dict) -> set[str]:
+    """Every model a run has used. Runs from before 2026-12-26 say so only in their answers."""
+    models = {meta["model"]} if meta.get("model") else set()
+    answers = folder / "answers.jsonl"
+    if answers.exists():
+        records = (json.loads(line) for line in answers.read_text(encoding="utf-8").splitlines() if line.strip())
+        models |= {r["model"] for r in records if r.get("model")}
+    return models
+
+
+def refuse_mixed_models(folder: Path, meta: dict, model: str | None) -> None:
+    """One published score describes one model, so a run is finished on the model it started with."""
+    others = models_asked(folder, meta) - {model}
+    if others:
+        raise SystemExit(
+            f"{folder.name} was asked of {', '.join(sorted(others))}, and MODEL_ID is now {model}. "
+            "Start a new run instead: ./scripts/eval.ps1 -New"
+        )
+
+
 def cases_for(split: str, only: set[str] | None) -> list[dict]:
     cases = []
     for q in load_gold()["questions"]:
@@ -58,6 +91,7 @@ def main() -> None:
     if args.resume:
         folder = Path(args.resume) if Path(args.resume).is_absolute() else (ROOT / args.resume).resolve()
         meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+        refuse_mixed_models(folder, meta, current_model())
     elif args.split:
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%MZ")
         only = set(args.only.split(",")) if args.only else None
@@ -73,6 +107,7 @@ def main() -> None:
             "dirty": bool(git("status", "--porcelain")),
             "started_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
             "engine": "1.4.3",
+            "model": current_model(),
             # Where the finished run is published; a resumed run publishes to the same place.
             "out": args.out,
         }

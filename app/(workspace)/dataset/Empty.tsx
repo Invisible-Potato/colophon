@@ -1,15 +1,8 @@
-import Link from "next/link";
 import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
-import { PendingButton } from "@/components/Screen/PendingButton";
 import { LoadSampleButton } from "@/components/Screen/SampleState";
-import { compactMuted, GlyphLine, Rail, revealAfter } from "@/components/Screen/parts";
+import { compactMuted, GlyphLine, Rail } from "@/components/Screen/parts";
 import { BUNDLED_DATASET } from "@/lib/bundled";
-
-const publicDatasets = [
-  { kind: "AGRICULTURE", name: BUNDLED_DATASET.title, meta: BUNDLED_DATASET.meta },
-  { kind: "HEALTH", name: "Appointment no-shows", meta: "110,527 rows · CSV" },
-  { kind: "COMMUNITY", name: "Dengue cases by region", meta: "84,310 rows · CSV" },
-];
+import { rowLimitLabel, sizeLimitLabel } from "@/lib/limits";
 
 export function Empty() {
   return (
@@ -17,7 +10,7 @@ export function Empty() {
       <Rail>
         <h1 className="type-display-title">Start with a dataset.</h1>
         <p className="mt-4 max-w-measure-prose text-ink-muted">
-          Open a file of your own, or try one of ours. Either way it is read in this tab.
+          Open a file of your own, or try ours. Either way it is read in this tab.
         </p>
       </Rail>
 
@@ -36,7 +29,7 @@ export function Empty() {
           <p className={compactMuted}>or pick one from your computer</p>
           <FilePicker size="lg">Choose file</FilePicker>
           <p className="type-mono-figure text-ink-faint">
-            CSV · TSV · JSON · Parquet · up to [SIZE LIMIT] and [ROW LIMIT]
+            CSV · TSV · JSON · Parquet · up to {sizeLimitLabel} and {rowLimitLabel}
           </p>
           <GlyphLine status="good">Read in this tab. Your file is not uploaded.</GlyphLine>
         </DropArea>
@@ -44,34 +37,20 @@ export function Empty() {
 
       <Rail label="OURS">
         <h2 className="type-label mb-16">Or try a public dataset</h2>
-        <ul className="tile-grid gap-16">
-          {publicDatasets.map((dataset, index) => (
-            <li
-              key={dataset.name}
-              style={revealAfter(80 * index)}
-              className="reveal flex flex-col items-start gap-8 rounded-card border border-rule bg-surface p-24 shadow-card"
-            >
-              <span className="type-mono-eyebrow text-ink-faint">{dataset.kind}</span>
-              <h3 className="type-display-answer font-medium">{dataset.name}</h3>
-              <span className="type-mono-figure text-ink-muted">{dataset.meta}</span>
-              <span className="mt-4">
-                {index === 0 ? <LoadSampleButton /> : <PendingButton>Load this one</PendingButton>}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="reveal flex flex-col items-start gap-8 rounded-card border border-rule bg-surface p-24 shadow-card">
+          <span className="type-mono-eyebrow text-ink-faint">AGRICULTURE</span>
+          <h3 className="type-display-answer font-medium">{BUNDLED_DATASET.title}</h3>
+          <span className="type-mono-figure text-ink-muted">{BUNDLED_DATASET.meta}</span>
+          <span className="mt-4">
+            <LoadSampleButton />
+          </span>
+        </div>
       </Rail>
 
       <Rail>
-        <div className="type-nav flex flex-wrap gap-24 border-t border-rule pt-24 font-normal text-ink-muted">
-          <span>
-            Have a scan or a PDF table? <Link href="/ocr" className="underline">Use OCR Center</Link>
-          </span>
-          <span>
-            Data in a database? <Link href="/sources" className="underline">Use Data Sources</Link>
-          </span>
-          <span>Signed in on a new device? Open the same file again and your fixes re-apply.</span>
-        </div>
+        <p className="type-nav border-t border-rule pt-24 font-normal text-ink-muted">
+          Opened this file here before? Open it again and your fixes re-apply.
+        </p>
       </Rail>
     </div>
   );

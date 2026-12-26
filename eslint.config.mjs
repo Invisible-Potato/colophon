@@ -2,12 +2,9 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const DRIVER_MESSAGE =
-  "Database drivers belong only in app/api/import/route.ts. A driver anywhere else means credentials are being handled in the wrong place.";
 const ENGINE_MESSAGE =
   "DuckDB belongs only in lib/duck. Everything else runs SQL through runGuarded, so every statement passes the guard.";
 
-const DRIVERS = { packages: ["pg", "mysql2"], source: "pg|mysql2", message: DRIVER_MESSAGE };
 const ENGINE = {
   packages: ["@duckdb/duckdb-wasm"],
   source: "@duckdb\\x2Fduckdb-wasm",
@@ -42,7 +39,6 @@ function restrictionRules(...groups) {
 }
 
 const SOURCE_FILES = ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"];
-const RELAY_ROUTE = "app/api/import/route.ts";
 const ENGINE_FILES = "lib/duck/**";
 
 const eslintConfig = defineConfig([
@@ -50,11 +46,9 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     files: SOURCE_FILES,
-    ignores: [RELAY_ROUTE, ENGINE_FILES],
-    rules: restrictionRules(DRIVERS, ENGINE),
+    ignores: [ENGINE_FILES],
+    rules: restrictionRules(ENGINE),
   },
-  { files: [RELAY_ROUTE], rules: restrictionRules(ENGINE) },
-  { files: [ENGINE_FILES], rules: restrictionRules(DRIVERS) },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

@@ -17,7 +17,7 @@ test("makes its argument with the board's content", async ({ page }) => {
   await expect(page).toHaveTitle("Colophon");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Ask your data.");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Get the receipts.");
-  await expect(page.getByText("Three public datasets loaded")).toBeVisible();
+  await expect(page.getByText("Real public data loaded")).toBeVisible();
   await expect(page.getByRole("heading", { name: "What is in the workspace." })).toBeVisible();
   await expect(page.getByRole("list", { name: "Agent steps" }).getByRole("listitem")).toHaveCount(7);
 });
@@ -34,7 +34,6 @@ test("states the approved privacy claims", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
   await expect(footer).toContainText("Files you open are read on this device.");
-  await expect(footer).toContainText("A database import passes through our server, and that page says so.");
   await expect(footer).toContainText("Your question and the column names are sent when you ask");
 });
 
@@ -43,7 +42,7 @@ test("every link on the page leads somewhere", async ({ page, request }) => {
   const hrefs = await page.locator("a[href^='/']").evaluateAll((links) => [
     ...new Set(links.map((link) => link.getAttribute("href")!)),
   ]);
-  expect(hrefs.length).toBeGreaterThan(8);
+  expect(hrefs).toEqual(expect.arrayContaining(["/dataset", "/analyst", "/dashboard", "/pivot", "/sql", "/accuracy"]));
   for (const href of hrefs) {
     expect((await request.get(href)).status(), href).toBe(200);
   }
@@ -101,7 +100,7 @@ test("does not load the query engine", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await page.goto("/", { waitUntil: "networkidle" });
-  expect(requests.filter((url) => /duckdb|\.wasm|tesseract/i.test(url))).toEqual([]);
+  expect(requests.filter((url) => /duckdb|\.wasm/i.test(url))).toEqual([]);
 });
 
 test.describe("phone", () => {
@@ -118,7 +117,7 @@ test.describe("phone", () => {
 
   test("header links meet the touch target", async ({ page }) => {
     await page.goto("/");
-    for (const name of ["How it works", "Sign in", "Open the workspace"]) {
+    for (const name of ["How it works", "Open the workspace"]) {
       const box = await page.getByRole("link", { name, exact: true }).boundingBox();
       expect(box!.height, name).toBeGreaterThanOrEqual(44);
     }

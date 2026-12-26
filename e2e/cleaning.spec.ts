@@ -58,7 +58,6 @@ test("a defect is detected, fixed, undone, and replayed after a reload", async (
   await expect(page.getByText("0 of 7 fixed")).toBeVisible();
   await expect(page.getByText("15/04/2023 beside 2023-04-15")).toBeVisible();
   await expect(page.getByText("KG 5 · kg 2 · Kg 1")).toBeVisible();
-  await expect(page.getByText("Sample data.")).toHaveCount(0);
 
   await applyAll(page);
   await expect(page.getByText("9 rows in the file, 8 after fixes.")).toBeVisible();

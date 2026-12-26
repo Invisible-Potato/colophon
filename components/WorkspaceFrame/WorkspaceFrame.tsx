@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LoadedPanel, Preload, SampleNotice } from "@/components/Screen/SampleState";
-import { analysisNav, settingsNav, toolsNav, type NavItem } from "@/lib/nav";
+import { LoadedPanel, Preload } from "@/components/Screen/SampleState";
+import { analysisNav, toolsNav, type NavItem } from "@/lib/nav";
 import { FlowSteps, SidebarLink, ThemeToggle } from "./WorkspaceNav";
 
 function NavGroup({ id, title, items }: { id: string; title: string; items: readonly NavItem[] }) {
@@ -34,9 +34,6 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
         </nav>
         <LoadedPanel />
         <div className="mt-auto flex flex-col gap-12 border-t border-rule pt-12">
-          <nav aria-label="Account" className="flex flex-col">
-            <SidebarLink item={settingsNav} />
-          </nav>
           <p className="type-label px-24 font-normal text-ink-muted">
             Files you open are read on this device. The Analyst sends your question and column names
             when you ask.
@@ -56,7 +53,6 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
         </header>
         <main className="flex-1 p-16 gutter:p-32">
           <Preload />
-          <SampleNotice />
           {children}
         </main>
       </div>

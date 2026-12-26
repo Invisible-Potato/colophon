@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnswerChart } from "@/components/AnswerCard/Chart";
 import { compactMuted, GlyphLine, Rail, smallText, strongText } from "@/components/Screen/parts";
 import { useDataSession } from "@/components/Screen/SampleState";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { formatFigure } from "@/lib/agent/result-shape";
 import { buildChartSpec } from "@/lib/chart";
 import { dashboardPlan, type DashboardPlan, type Kpi } from "@/lib/dashboard";
@@ -223,9 +223,6 @@ function Board({ file }: { file: LoadedFile }) {
                 {fixes > 0 ? "See them" : "See the dataset"}
               </Link>
             </GlyphLine>
-            <ButtonLink href="/reports" size="lg">
-              Create a report
-            </ButtonLink>
           </div>
         </Rail>
       </div>

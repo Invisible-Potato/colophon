@@ -12,7 +12,7 @@ import { runSql, type LoadedFile, type TimedResult } from "@/lib/duck/session";
 import { quoteIdentifier } from "@/lib/duck/sql-quote";
 import { peekDraft, takeDraft } from "@/lib/handoff";
 import { formatCount, formatDuration } from "@/lib/format";
-import { Outcome } from "./Loaded";
+import { Outcome } from "./Outcome";
 
 const DISPLAY_ROW_LIMIT = 200;
 

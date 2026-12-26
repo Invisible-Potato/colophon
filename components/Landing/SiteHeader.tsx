@@ -27,10 +27,6 @@ export function SiteHeader({ current }: { current?: "accuracy" }) {
           >
             How often is this right?
           </Link>
-          {/* Not prefetched, so the sign-in animation code never loads with Landing. */}
-          <Link href="/signin" prefetch={false} className={headerLink}>
-            Sign in
-          </Link>
           <ButtonLink href="/analyst">Open the workspace</ButtonLink>
         </nav>
       </div>

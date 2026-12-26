@@ -121,15 +121,14 @@ export const points = (value: number | null) =>
 export const seconds = (ms: number | null) => (ms === null ? "—" : `${(ms / 1000).toFixed(1)} s`);
 
 /**
- * Whether evaluate.yml runs on its Monday schedule. Off while the model is on its free tier, which allows
- * 20 requests a day: a run needs about 50–80, so it is resumed by hand over several days. Turn this on
- * together with the workflow's schedule, and the page goes back to naming the next run and any missed one.
+ * Whether evaluate.yml runs on its Monday schedule. Off while the model is on its free tier: a run needs
+ * about 50–80 requests, and the daily quota may stop it partway, to be resumed by hand. Turn this on together with the workflow's schedule, and the page goes back to naming the next run and any missed one.
  */
 export const WEEKLY_RUNS = false;
 
 /** How runs happen while WEEKLY_RUNS is off. */
 export const MANUAL_RUNS_NOTE =
-  "Run by hand while the model is on its free tier, which allows 20 requests a day, so one run takes several days.";
+  "Run by hand while the model is on its free tier, where a daily limit can stop a run partway.";
 
 /** The weekly run: Mondays 03:00 UTC (.github/workflows/evaluate.yml). */
 export function nextScheduledRun(after: Date) {

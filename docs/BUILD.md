@@ -6,9 +6,10 @@
 >
 > **Revised 2026-11-19 against the real repo.** Phase 0 and a frontend stage are built, and three things in the previous version of this file were wrong: DuckDB-WASM has no 2.x on npm (it is `1.32.0`, engine 1.4.3), zod is at 4.x, and Node is pinned to 24. Versions in §2 are now **as built**, not as guessed — change them in the repo first, then here.
 >
-> **Three documents amend this one.**
+> **Scope cut 2026-12-26, by the owner.** Seven surfaces remain: Landing, Dataset, Analyst, Dashboard, Pivot Tables, SQL Lab and the accuracy page. Phases 10–12 are dropped, with accounts, sync, OCR, Reports, Data Sources, Settings and the user's own model key. §18, §19, §20 and §22 are stubs so other section numbers still hold. The full text is in git history before that date.
+>
+> **Two documents amend this one.**
 > - `docs/SECURITY-REVIEW.md` — one Critical, two High, raised against the original architecture. Folded in below and marked **[SEC]**.
-> - **The relay, the account and the sync store are new attack surface that review never saw.** Findings raised here are marked **[SEC-NEW]** and need a second review pass before phase 12. The relay is a textbook SSRF sink — §22.
 > - `docs/reference-audit.md` — the reference product's source, verified 2026-11-15. Changes marked **[AUDIT]**.
 
 **Reference artifacts**
@@ -16,17 +17,17 @@
 | What | Where |
 |---|---|
 | Design system (tokens v3, components, guidelines) | https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES |
-| Design canvas — **Project-101**, all 12 surfaces, 23 boards | https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4 |
+| Design canvas — **Project-101**, 12 surfaces drawn, 7 kept | https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4 |
 | Working site prototype (behaviour, copy, flows — single-table era) | https://claude.ai/artifact/1wp7M5b4TKrxocHMfiEz4M |
 
 **Project-101 is the visual spec.** `design/README.md` in the repo maps boards to routes and states which source wins when they disagree. The older prototype is still the best record of *interaction* detail for the pages that existed then; where it and the canvas disagree about how a page looks, the canvas wins.
 
 ---
 
-## 0. What is built, as of 2026-11-19
+## 0. What is built, as of 2026-12-26
 
 - **Phase 0: done.** Repo, pins, lint boundaries, `lib/types.ts`, the token pipeline, on GitHub.
-- **A frontend stage: done, by the owner's decision.** All 22 screen boards built on generated tokens, fonts, theme, workspace frame and shared components. The workspace previews a labelled sample dataset from `lib/sample/`; removing it shows the empty states. Create-account has details, passphrase and review steps, but creates no account.
+- **A frontend stage: done, by the owner's decision.** The boards were built first on generated tokens, fonts, theme, workspace frame and shared components, with labelled sample content. That content is gone: every remaining page runs on real data.
 - **Phase 1: done.** DuckDB runs in a browser worker from our own origin. Dataset loads a real CSV, TSV, JSON or Parquet file with progress and a profile, and SQL Lab runs real queries through the guard. Proof and known limits are in §8.
 - **Phase 2: done.** Dataset detects six kinds of defect in the loaded file. Each fix is a view step that can be undone, and a recipe tied to the file's bytes replays when the same file is opened again. See §7.
 - **Phase 3: done.** The Analyst asks the model through `/api/ask`, behind a rate limit shared across server instances. The browser runs the SQL through the guard, repairs a failure at most twice, and keeps every step and every request in the record, which the Sent tab prints byte for byte. See §9.
@@ -37,16 +38,14 @@
 - **Phase 7: done.** The bundled WFP dataset, a province population table, a labelled practice copy for cleaning questions, and a 56-question gold set with a recorded split, checked in CI. See §14.
 - **Phase 8: built, not yet passed.** The harness asks the gold questions through the Analyst's own loop under Node, scores them in Python on the same engine, and writes `results.json`; `/accuracy` renders it, or names the missing run. A weekly workflow opens a pull request with each run. The first test run waits on model quota: see *Free-tier reality* in §14.
 - **First visit: the bundled dataset preloads** (2026-12-02). `lib/bundled.ts` fetches `public/datasets/wfp_food_prices.parquet` from this site on the first workspace visit and loads it like an opened file, with `origin: "bundled"`, which an answer records as its `datasetOrigin`. A file the visitor opens while it downloads wins. Dataset, Analyst, Dashboard, Pivot Tables and SQL Lab show the real data, or the shared loading view while it opens, never sample figures; removing the dataset or a failed download shows the empty boards, and the removal is remembered. Landing loads none of it, which a browser test checks. Coordinates are no longer counted as measures, so the Dashboard leads with average price rather than average latitude.
-- **Not real yet:** the experiments (phase 9), Reports and OCR (phase 11), and nothing syncs. Reports, OCR, Data Sources and Settings still show labelled sample content and say so when a file is loaded. Controls that need a backend say so when pressed.
+- **Not real yet:** a published test run, which starts again on `gemini-3.5-flash-lite`, and the experiments (phase 9).
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
-
-**The frontend-first order is a deviation from §23 and it has one standing hazard:** every screen currently shows sample content. Sample must stay visibly sample. Never present an invented accuracy figure, result or row count as real, and replace every sample figure before the deploy step. `lib/sample-state.ts` exists so each phase can swap one source of fake data for the real thing and see what is left.
 
 ---
 
 ## 1. The system in one paragraph
 
-The browser parses a CSV/Parquet file into DuckDB-WASM inside a Web Worker, profiles it, and **detects data defects the user can fix with one click and undo** — each fix recorded as a replayable step, not a mutation. The app builds a compact schema summary (one or two tables, with a declared join key) and POSTs it with the user's question to a Next.js route handler, which calls a hosted model with a structured-output schema and returns `{plan, sql}`. The browser validates the SQL at parser level (read-only, single statement), runs it locally, and on error sends back **only** the error text and the failed SQL for at most two repair attempts. It runs result checks, renders the answer card with its five receipt tabs — carrying the fixes that were applied — and writes a one-paragraph answer **in the browser** from the result, the plan and the checks, with no further model call, so no result value is ever sent. Four surfaces never call the model at all: Pivot Tables and SQL Lab query the local engine, OCR Center reads images in a second worker, and Data Sources performs a one-time server relay to import a database table. If the user has an account and has set a passphrase, their analyses, pins, meanings and cleaning recipes are encrypted in the browser and synced; **dataset files are never synced**.
+The browser parses a CSV/Parquet file into DuckDB-WASM inside a Web Worker, profiles it, and **detects data defects the user can fix with one click and undo** — each fix recorded as a replayable step, not a mutation. The app builds a compact schema summary (one or two tables, with a declared join key) and POSTs it with the user's question to a Next.js route handler, which calls a hosted model with a structured-output schema and returns `{plan, sql}`. The browser validates the SQL at parser level (read-only, single statement), runs it locally, and on error sends back **only** the error text and the failed SQL for at most two repair attempts. It runs result checks, renders the answer card with its five receipt tabs — carrying the fixes that were applied — and writes a one-paragraph answer **in the browser** from the result, the plan and the checks, with no further model call, so no result value is ever sent. Two surfaces never call the model at all: Pivot Tables and SQL Lab query the local engine. There are no accounts and nothing syncs.
 
 ---
 
@@ -64,13 +63,9 @@ The browser parses a CSV/Parquet file into DuckDB-WASM inside a Web Worker, prof
 | `@duckdb/duckdb-wasm` | **`1.32.0` exact** | Columnar SQL in the tab; reads Parquet natively. Contains **engine 1.4.3** |
 | `apache-arrow` | `^17` | The range duckdb-wasm declares, so only one copy installs |
 | `tailwindcss` | `^4` | CSS-first config; tokens become `@theme` vars |
-| `motion` | `14.x` | The agent loop, tab and panel transitions, exits. **Via `LazyMotion`** |
 | `vega-lite` + `vega-embed` | `6.x` / `7.x` | A chart spec is data; Recharts would mean generating JSX |
-| `zod` | `^4.6.7` | Validates the model's JSON, the share fragment, the sync envelope, the relay request. **3.x has an open advisory** |
-| `@supabase/supabase-js` | `2.x` | Auth and the sync store. **Anon key only in the browser** |
-| `tesseract.js` | `7.x` | OCR, in its own worker. Lazy on `/ocr` only |
+| `zod` | `^4.6.7` | Validates the model's JSON, the results file and, in phase 13, the share fragment. **3.x has an open advisory** |
 | `idb` | `8.x` | IndexedDB for local analyses, recipes and meanings |
-| `pg` + `mysql2` | `8.x` / `3.x` | **Server-side only**, the relay. Never in a client bundle |
 | `@upstash/ratelimit` + `@upstash/redis` | latest | **[SEC]** Shared rate-limit state. See §9 |
 
 **There is no DuckDB-WASM 2.x.** The npm package versions run 1.30, 1.31, 1.32, 1.33; an earlier version of this file said `2.0.0`, which does not exist. The **package** version and the **engine** version are different numbers: check the engine with `SELECT library_version FROM pragma_version()`.
@@ -99,7 +94,7 @@ No Docker, no WSL2, no Makefiles. PowerShell scripts under `scripts/`.
 
 ### Hosting
 
-Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the IP hash) and `/api/import` (Node runtime, the relay, §22). Supabase free tier for auth and the sync store.
+Vercel Hobby. One route handler, `/api/ask` (Node runtime — `crypto` for the IP hash).
 
 ---
 
@@ -112,36 +107,29 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ layout.tsx                    fonts, theme bootstrap, <html data-theme>
 │  ├─ tokens.css                    GENERATED — never hand-edit
 │  ├─ page.tsx                      landing
-│  ├─ signin/   accuracy/
+│  ├─ accuracy/
 │  ├─ (workspace)/                  layout.tsx adds the shared frame; URLs omit this folder
-│  │  ├─ dataset/   analyst/   dashboard/   reports/
-│  │  ├─ pivot/     sql/       ocr/         sources/   settings/
+│  │  ├─ dataset/   analyst/   dashboard/   pivot/   sql/
 │  │  └─ ui-review/                 component check page; 404 in normal production builds
 │  └─ api/
-│     ├─ ask/route.ts               the model call
-│     └─ import/route.ts            [SEC-NEW] the database relay. See §22
+│     └─ ask/route.ts               the model call, and the only server route
 ├─ components/                      RENDER ONLY. No SQL, no payloads.
-│  ├─ AnswerCard/  AgentTimeline/  EvidenceWell/  ChecksList/
-│  ├─ CleanPanel/  PivotGrid/  OcrGrid/  EmptyState/
-│  ├─ StarterChips/  StatRow/  EvaluationTable/  WorkspaceFrame/
-│  ├─ Landing/  Screen/             page sections · shared screen parts and sample state
+│  ├─ AnswerCard/  AgentTimeline/  CleanPanel/  PivotGrid/  WorkspaceFrame/
+│  ├─ Landing/  Screen/             page sections · shared screen parts, loading and the dataset panel
 │  └─ ui/                           Button · Chip · Table · Segmented
 ├─ lib/                             ALL LOGIC LIVES HERE
 │  ├─ types.ts                      the contracts in §6
 │  ├─ tokens.ts                     GENERATED — for Vega specs
 │  ├─ theme.ts  nav.ts              theme preference · workspace navigation
-│  ├─ account.ts  status.ts         account validation · status glyphs
-│  ├─ format.ts  limits.ts          display helpers · daily question cap
-│  ├─ sample/  sample-state.ts      labelled board content, replaced as each phase lands
+│  ├─ status.ts  format.ts          status glyphs · display helpers
+│  ├─ limits.ts                     the file sizes the Dataset page states
+│  ├─ sample-state.ts               whether the visitor keeps the bundled dataset
 │  ├─ landing.ts  results.ts         landing content · the results.json contract and its formatting
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · join · arrow · config
 │  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
 │  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · meanings · starters · byok
-│  ├─ ocr/      worker · deskew · table
-│  ├─ sync/     crypto · envelope · store
-│  ├─ sources/  wire.ts
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · meanings · starters
 │  ├─ server/   code that must never reach the browser: ratelimit · model · results (reads results.json)
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
@@ -153,22 +141,20 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 │  ├─ duckdb/                       engine files, copied at predev and prebuild. Gitignored
 │  ├─ duckdb-ext/                   vendored json and parquet extensions, committed. See §8
 │  └─ results.json                  a full test run, merged from the weekly PR; the accuracy page reads it
-├─ supabase/migrations/             [SEC-NEW] tables AND their RLS policies
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · check-limiter.mjs · eval.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
 
-**Five structural rules, because these are the ones that rot quietly:**
+**Four structural rules, because these are the ones that rot quietly:**
 
 1. **`lib/` thinks, `components/` draws.** A component that builds a SQL string or assembles a payload is in the wrong place — that is how the payload test passes while the real request carries rows.
 2. **`lib/duck/client.ts` is the only door to the engine.** Everything calls `runGuarded`, and ESLint keeps `@duckdb/duckdb-wasm` inside `lib/duck`. One file to audit instead of twelve.
-3. **`app/api/import/route.ts` is the only file allowed to import `pg` or `mysql2`,** enforced by an ESLint `no-restricted-imports` rule. A driver anywhere else is both a 300 kB regression and a signal that credentials are being handled in the wrong place.
-4. **Two generated files** — `app/tokens.css` and `lib/tokens.ts`. Hand-editing either is how the design system and the code drift apart, which has already happened once here.
-5. **Every file in `lib/server/` starts with `import "server-only"`,** so importing it from browser code fails the build instead of leaking a secret.
+3. **Two generated files** — `app/tokens.css` and `lib/tokens.ts`. Hand-editing either is how the design system and the code drift apart, which has already happened once here.
+4. **Every file in `lib/server/` starts with `import "server-only"`,** so importing it from browser code fails the build instead of leaking a secret.
 
 ---
 
@@ -179,9 +165,8 @@ npx create-next-app@16.4.3 . --typescript --tailwind --app --eslint --no-src-dir
 npm i --save-exact next@16.4.6 @duckdb/duckdb-wasm@1.32.0
 npm i -D --save-exact eslint-config-next@16.4.6
 npm i apache-arrow@^17 zod@^4.6.7 vega vega-lite vega-embed
-npm i motion @supabase/supabase-js idb tesseract.js
+npm i idb
 npm i @upstash/ratelimit @upstash/redis
-npm i pg mysql2                      # server only — add the ESLint rule now, not later
 npm i -D @types/node@^24 vitest @playwright/test @axe-core/playwright typescript@~5.9 @types/pg
 npx playwright install chromium
 cd harness; uv init --bare --python 3.12 --name colophon-harness --no-workspace; uv python pin 3.12; uv add duckdb==1.4.3 numpy pyyaml; cd ..
@@ -244,7 +229,7 @@ Resolve variables at render time with `getComputedStyle(document.documentElement
 export type Analysis = {
   id: string;
   datasetHash: string;        // sha-256 of the loaded bytes, first 16 hex
-  datasetOrigin: 'file' | 'bundled' | 'ocr' | 'db-import';  // provenance, shown in the UI
+  datasetOrigin: 'file' | 'bundled';  // provenance, shown in the UI
   recipeId: string | null;    // the cleaning recipe in force when this ran
   fixesApplied: number;       // drives "computed after 3 fixes"
   question: string;
@@ -305,30 +290,6 @@ export type CleaningRecipe = {
   datasetHash: string;        // binds a recipe to a file's bytes, not its name
   fixes: Fix[];
   at: string;
-};
-
-export type OcrRead = {
-  id: string;
-  pages: number;
-  engine: string;             // 'tesseract.js 7'
-  cells: { r: number; c: number; text: string; confidence: number;
-           alternatives: { text: string; confidence: number }[];
-           corrected: boolean }[];
-  header: string[];
-};
-
-export type ImportRecord = {            // the Data Sources receipt
-  id: string;
-  kind: 'postgres' | 'mysql';
-  table: string;
-  rowsRequested: number;
-  rowsReturned: number;
-  bytesRelayed: number;
-  sql: string;
-  openedMs: number;
-  at: string;
-  // Deliberately absent: host, user, password. Nothing identifying the server
-  // is kept, because the receipt syncs and the credentials never should.
 };
 ```
 
@@ -402,7 +363,7 @@ Each detector reports `affected` and one line of **evidence the user can see**, 
 
 - **Hashing reads the whole file into memory**, because the browser's SHA-256 has no streaming form. Very large files need a decision alongside `[SIZE LIMIT]`.
 - **Merged spellings become upper case**, as this section specifies, so `Manila` and `MANILA` both display as `MANILA`.
-- **Recipes stay in one browser** until encrypted sync (phase 10).
+- **Recipes stay in one browser.** Nothing syncs.
 - **Only the case-variant defect has run at 1M rows.** The other five are proven on small files.
 
 ---
@@ -475,7 +436,7 @@ A second dataset loads as its own table with a user-declared key (phase 5). The 
 
 - **A file chosen within about a second of opening the page can pause the tab once**, measured at 0.1–1.0 s. Choosing it 1.5 s after load showed no pause over 100 ms in any run. A trace showed one main-thread task with no slower child event, so the cause is not identified.
 - **The MVP bundle has not run in a browser.** Chromium selects EH. The MVP files are vendored for browsers without WebAssembly exceptions.
-- **Chromium only**, on one desktop machine, with a compressible generated file. Real files will vary, and the memory ceiling and `[SIZE LIMIT]` / `[ROW LIMIT]` are still unmeasured.
+- **Chromium only**, on one desktop machine, with a compressible generated file. Real files will vary. The memory ceiling and the size and row limits were measured on the desktop on 2026-12-03 (§16, the perf table); the phone is still unmeasured.
 - **Not yet run on Vercel.** See the preview deploy note in §23.
 
 ---
@@ -503,7 +464,7 @@ for (const limiter of [burst, daily]) {
   const { success } = await limiter.limit(subject);
   if (!success) {
     return new Response(
-      'Daily question limit reached. Add your own key in Settings to keep going.',
+      'Daily question limit reached.',
       { status: 429 }
     );
   }
@@ -522,7 +483,7 @@ The UI prints the 429 message verbatim. **Also set a hard spending cap in the mo
 
 The handler never sees data values. **Never log the request body on this route**, and scrub anything sent to an error reporter.
 
-**[SEC-NEW] Disclose the free tier in the Sent panel.** Free-tier requests to the model provider may be used by that provider to improve its products. A product that prints its payload and claims honesty about it cannot leave that in a policy: one line beside the payload, with *add your own key to change that*.
+**[SEC-NEW] Disclose the free tier in the Sent panel.** Free-tier requests to the model provider may be used by that provider to improve its products. A product that prints its payload and claims honesty about it cannot leave that in a policy: one line beside the payload.
 
 ### Structured output
 
@@ -560,7 +521,6 @@ Set the model id from `env.MODEL_ID`. Free-tier model names and limits change of
 
 - System instructions go in the **system message**; the question and schema go in the **user message**. Never concatenated into one string.
 - Model prose — `answer`, `clarify.question`, `unanswerable.*` — renders as a **text node**. Never `dangerouslySetInnerHTML`.
-- **[SEC-NEW] OCR text is user-supplied data too**, and worse than a column name: it comes from an image, so a crafted scan can carry text designed to be read as an instruction. OCR-derived column names travel the same path as any other — user message, never system — and the same deny list applies. Add at least three prompt-injection-via-scan cases to `adversarial.yaml`.
 
 ### The repair loop
 
@@ -582,7 +542,7 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 
 **The route, in order** (`app/api/ask/route.ts`): refuse a declared body over 32 kB, read it, parse it, validate it with the strict `AskRequest` schema, take one request from the shared limiter, then call the model. The reply is `{reply, model, tokens, ms, promptVersion, remaining}` and nothing else. Bodies are never logged; failures log their status only.
 
-**The limiter** (`lib/server/ratelimit.ts`): Upstash, a 6-per-minute sliding window and a 25-per-24-hours fixed window, keyed by a SHA-256 of the client address and `DAILY_SALT`. It **fails closed**: with no store or no salt, the route answers 503 and the model is never called. **Every model request counts, a repair included**, because a repair costs the provider the same as a plan. The 429 text says so and does not mention a key in Settings yet, because bring-your-own-key is not built. Restore that wording when it is. `ASK_DAILY_LIMIT`, `ASK_BURST_LIMIT` and `ASK_LIMIT_PREFIX` default to 25, 6 and `ask`; they exist so the cross-instance check can use a small limit and keys of its own.
+**The limiter** (`lib/server/ratelimit.ts`): Upstash, a 6-per-minute sliding window and a 25-per-24-hours fixed window, keyed by a SHA-256 of the client address and `DAILY_SALT`. It **fails closed**: with no store, no salt, an unreachable store or a store that times out, the route answers 503 and the model is never called. The last two were added on 2026-12-26, when the database's address stopped resolving and the route crashed. The library itself reports success on a timeout, so the code checks for it. **Every model request counts, a repair included**, because a repair costs the provider the same as a plan. `ASK_DAILY_LIMIT`, `ASK_BURST_LIMIT` and `ASK_LIMIT_PREFIX` default to 25, 6 and `ask`; they exist so the cross-instance check can use a small limit and keys of its own.
 
 **The model call** (`lib/server/model.ts`): Gemini `generateContent`. `SYSTEM_INSTRUCTIONS` goes in `systemInstruction`, and **the text the browser sent goes in the user message unchanged**, so the Sent tab shows the real bytes. A response schema constrains the reply, then zod checks it, including that exactly one of `sql`, `clarify` and `unanswerable` is set. Thought parts are dropped. The call times out after 120 s. A provider 429 is reported as the free quota being used up, and a 503 as the model being busy, so the user can tell a wait from an exhausted day. Instructions and schema live in `lib/agent/schema.ts` under `PROMPT_VERSION`.
 
@@ -636,7 +596,7 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 
 ## 10. SQL guardrails — built, with engine-specific findings
 
-**[SEC] Layer 0 — the guard runs on every statement before execution, whatever its origin.** Model output, a share link, a user edit, a SQL Lab query, a pivot aggregate, **and the relay's import statement**. The guard is a property of the execution path, not of the agent.
+**[SEC] Layer 0 — the guard runs on every statement before execution, whatever its origin.** Model output, a share link, a user edit, a SQL Lab query, a pivot aggregate. The guard is a property of the execution path, not of the agent.
 
 ```ts
 // lib/duck/client.ts — the only place a query reaches the engine
@@ -667,11 +627,11 @@ An allow-list for table functions rather than a deny-list is the right default h
 
 **One narrow exception:** `lib/clean/apply.ts` builds the `CREATE OR REPLACE VIEW` for the cleaning view. That statement does not go through `runGuarded`. It is composed from fixed templates, the builder takes a `Fix[]`, and it never reads `Fix.sql`, so there is no place for arbitrary SQL to enter. **Keep it that way.**
 
-**Everywhere else:** user input never becomes SQL by string building. Supabase and relay queries use parameters. Identifiers that cannot be parameters are checked against an allow-list and then quoted.
+**Everywhere else:** user input never becomes SQL by string building. Identifiers that cannot be parameters are checked against an allow-list and then quoted.
 
 **SQL Lab shows this machinery to the user deliberately** — a query that passes, one the guard refuses with its real error, one that passes the guard and fails in the engine. Those are not decorations: they are the guard and the repair path, demonstrated. Keep the error text real.
 
-Red-team set: 30 hostile prompts in `harness/gold/adversarial.yaml`, run in CI, pass rate published. Include prompt-injection attempts hidden in column names and in OCR text, at least three hostile **share links**, and **[SEC-NEW]** at least three hostile **relay requests** (§22).
+Red-team set: 30 hostile prompts in `harness/gold/adversarial.yaml`, run in CI, pass rate published. Include prompt-injection attempts hidden in column names and at least three hostile **share links**.
 
 ---
 
@@ -708,7 +668,7 @@ it('never includes a row value', async () => {
 });
 ```
 
-This test is differentiator 6. It runs on every push and its status belongs on the accuracy page. **Extend it to the new sources:** run the same assertion over an OCR-derived table and over a relay-imported table.
+This test is differentiator 6. It runs on every push and its status belongs on the accuracy page. It covers both tables of a two-table question.
 
 **[AUDIT] How to state the claim.** The reference's equivalent function sends the first five rows verbatim, plus each column's most common values and numeric ranges, while its landing page states `0 bytes · Sent to any server` (`reference-audit.md` §4.1). The comparison is **payload against payload** — their rows against our names and types — not an argument about adjectives.
 
@@ -724,9 +684,9 @@ const BANNED = [
   { re: /fully private|completely private|entirely private/i, why: 'The question and column names are sent.' },
   { re: /nothing (?:ever )?leaves (?:this|your) (?:device|browser)/i, why: 'A database import does. Scope it to files.' },
   { re: /no data is (?:ever )?(?:sent|uploaded|transmitted)/i, why: 'Column names are data.' },
-  { re: /your data (?:never|does not) touch(?:es)? (?:a|our) server/i, why: 'The relay is a server.' },
-  { re: /100% (?:local|private|on-device)/i, why: 'Eleven of twelve surfaces, not all.' },
-  { re: /end-to-end encrypted/i, why: 'Only synced work is, and only with a passphrase set.' },
+  { re: /your data (?:never|does not) touch(?:es)? (?:a|our) server/i, why: 'The question passes through /api/ask.' },
+  { re: /100% (?:local|private|on-device)/i, why: 'Asking a question is not.' },
+  { re: /end-to-end encrypted/i, why: 'Nothing here is.' },
   { re: /(?:files|rows|data) stays? on (?:this|your) device/i, why: 'A database import does not. Use the approved claim.' },
 ];
 ```
@@ -751,7 +711,7 @@ Five, cheap, deterministic, run on the result table:
 
 The tab label shows the tally in mono (`Checks 4✓ 1⚠`). Paint the glyph in the status colour and keep the word in `ink-muted`.
 
-**Two additions for the new scope.** A result computed from a table with an **open** (unfixed) defect raises a `warning` naming it — Reports reads the same signal. And a result drawn from an OCR table that still has uncorrected low-confidence cells raises a `warning` too, because a figure read from a crease is a different kind of number.
+**One more.** A result computed from a table with an **open** (unfixed) defect raises a `warning` naming it.
 
 ### As built in phase 4
 
@@ -766,6 +726,8 @@ The tab label shows the tally in mono (`Checks 4✓ 1⚠`). Paint the glyph in t
 **Not built yet:** editing the SQL and re-running (which sets `editedByUser`), and *Pin chart*, which belongs with the Dashboard in phase 6.
 
 **Phase 4 proof:** the payload-leak and phrase-claim tests run in CI on every push and passed on the phase 3 commit. `lib/agent/answer.test.ts` covers the sentences, the checks, the chart cap and the hash. `e2e/analyst.spec.ts` covers a written answer, a figure opening its row, the checks tab with an open-defect caveat, a bar chart, and a line chart redrawn on a theme switch, with axe clean in both themes.
+
+**A year is a label, not a measurement** (2026-12-26). The first real question on the new model, *average price in each year*, was answered "Highest year: row 27 at 2,026", because the first numeric column was taken as the measure. `calendarPart` in `lib/agent/result-shape.ts` now recognises a whole-number column named like a year, quarter, month, week or day with values in that range. It names its row, is written without a comma, and one row a year reads as a change from first to last. A name with a measuring word, such as `count_per_month`, still measures.
 
 ---
 
@@ -797,7 +759,7 @@ Neither page calls the model. Both are built from the loaded file's column types
 
 ## 13. Reproducible analyses
 
-- `datasetHash` = first 16 hex of sha-256 over the file bytes. For an OCR or relay table, over the canonical serialisation of the imported rows.
+- `datasetHash` = first 16 hex of sha-256 over the file bytes.
 - `resultHash` = sha-256 over rows sorted by every column, serialised canonically. Order-insensitive unless the question asked for an ordering.
 - **Share link**: `#` + base64url of a deflate-compressed `Analysis` minus `result`. Client-side only, no server, no account. On open: load the named dataset, **replay the cleaning recipe**, re-run the SQL **through `runGuarded`**, compare `resultHash`, and warn visibly on mismatch.
 - **Export**: the session as Markdown — question, SQL, result table, checks, fixes applied, per answer.
@@ -943,7 +905,17 @@ The contract between harness and site. The accuracy page renders this and nothin
 
 **`public/results.json` is only ever a full test-split run**: `run.py` refuses to write a dev or partial run there. Run folders live in `harness/runs/`, gitignored, and the weekly workflow keeps each one as an artifact. **The page** reads the file at build time through `lib/server/results.ts`, validates it with the zod contract in `lib/results.ts`, and shows nothing from a missing or malformed file. Whether a run is overdue is worked out in the browser, since the page is built once.
 
-**Free-tier reality, measured 2026-11-22:** the model allows **20 requests a day per project** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), shared with the app's own `/api/ask`. A test run is 40 asks and about 50–80 requests, so on the free tier it takes three or four days of `--resume`, and a single weekly job cannot finish one. Single calls took from 4 seconds to 2 minutes, with frequent busy spells, so the runner keeps a 6-second gap between calls. **A busy (503) or timed-out reply still counts against the 20** (2026-11-30: 13 of one day's 20 requests came back busy), so the runner waits 2, 5 and then 10 minutes and then stops, rather than retrying often. It records the time spent waiting apart from the time to answer, and the published latency leaves the waiting out; records made before that change have no latency. The same limit means the app's daily cap of 25 questions per visitor is above what the provider allows for the whole site.
+**Free-tier reality, measured 2026-11-22 on `gemini-4-hydrogen`:** that model allows **20 requests a day per project** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), shared with the app's own `/api/ask`. A test run is 40 asks and about 50–80 requests, so on the free tier it takes three or four days of `--resume`, and a single weekly job cannot finish one. Single calls took from 4 seconds to 2 minutes, with frequent busy spells, so the runner keeps a 6-second gap between calls. **A busy (503) or timed-out reply still counts against the 20** (2026-11-30: 13 of one day's 20 requests came back busy), so the runner waits 2, 5 and then 10 minutes and then stops, rather than retrying often. It records the time spent waiting apart from the time to answer, and the published latency leaves the waiting out; records made before that change have no latency. The same limit means the app's daily cap of 25 questions per visitor is above what the provider allows for the whole site.
+
+### The model change, 2026-12-26
+
+`gemini-4-hydrogen` timed out at 45–50 s twice that day, and its free tier is 20 requests a day. One small structured request to each candidate: `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite` answered in 1.2 s, and the rest were busy, timed out, or have no free quota. The owner chose **`gemini-3.5-flash-lite`**.
+
+A full dev run on it, 22 cases and 24 model calls, took about 4 minutes: **8 of 16 answerable questions right** (50%, 95% interval 25–75%), median 2.0 s an answer, 94% valid SQL. On the five questions both models had answered, the results were the same. **These are dev-split figures for choosing a model, not the published accuracy.**
+
+**Why it misses.** It cannot see values, so it guesses their exact spelling and exact dates. It also groups by region where the province is the other column, ignores the unit, and does not ask when a question is vague.
+
+**One run, one model.** `run.py` records `MODEL_ID` in the run and refuses to resume on another. The hydrogen run, 8 of 40, stays in its folder unused. `./scripts/eval.ps1 -New` starts the fresh one.
 
 ### Variables to vary
 
@@ -980,7 +952,7 @@ Open a PR rather than pushing to `main`: a run that collapses should be reviewed
 
 **Built: `.github/workflows/ci.yml`**, on every push to `main` and every pull request. It runs lint, `npm run typecheck`, `vitest`, the Playwright and axe tests, then a normal production build. Actions are pinned to commit SHAs, and the job gets read-only repository access. The scheduled `evaluate.yml` above should pin its actions the same way when it is written in phase 8, since the example's tags are out of date.
 
-**Type checking a fresh checkout needs `next typegen` first**, because Next generates `LayoutProps` and the route types. `npm run typecheck` does both. `tesseract.js`'s install script, which only prints a donation message, is denied in `package.json` under `allowScripts`. Scheduled workflows are disabled after 60 days of inactivity on public repos — the weekly run keeps the repo alive, but check it after any quiet month. **Once Supabase is in (phase 10), the same weekly job should touch the database**, because a free project pauses after about a week of inactivity.
+**Type checking a fresh checkout needs `next typegen` first**, because Next generates `LayoutProps` and the route types. `npm run typecheck` does both. Scheduled workflows are disabled after 60 days of inactivity on public repos — the weekly run keeps the repo alive, but check it after any quiet month.
 
 ---
 
@@ -988,17 +960,50 @@ Open a PR rather than pushing to `main`: a run that collapses should be reviewed
 
 | Layer | Tool | Must cover |
 |---|---|---|
-| Unit | vitest | payload leak (§11) **over file, OCR and relay tables**; phrase claims (§11); SQL guard accept/reject **including share-link, pivot and relay origins, multi-statement, and the `error:true` case**; checks; `resultHash` order-insensitivity; share-link round trip; inflate cap; **cleaning fix → view → undo round trip**; **chart series cap at four**; token generation |
+| Unit | vitest | payload leak (§11) **over both tables of a two-table question**; phrase claims (§11); SQL guard accept/reject **including share-link and pivot origins, multi-statement, and the `error:true` case**; checks; `resultHash` order-insensitivity; share-link round trip; inflate cap; **cleaning fix → view → undo round trip**; **chart series cap at four**; token generation |
 | Engine | vitest + real DuckDB-WASM, Playwright | `lib/duck/guard.engine.test.ts` — the guard against the actual parser, not a mock. `e2e/engine.spec.ts` — the browser equivalent: 1M rows, same-origin extensions, hostile statements, a runaway query |
 | Component | vitest + jsdom | tab bar always renders five tabs; failed checks still visible after success; model prose renders as text, never HTML; **every page renders its no-data state without a dataset loaded** |
 | E2E | Playwright | full keyboard path: load → fix a defect → confirm meanings → ask → switch tabs → edit SQL → re-run, no mouse. **Signed-out path end to end**, since that is the 30-second demo |
-| A11y | axe-core | zero violations on all twelve routes, in both themes, **and with `prefers-reduced-motion: reduce` forced** |
-| Perf | Playwright + `performance.memory` | 10k / 100k / 1M / 5M rows: load, query, peak memory. **Plus DuckDB + tesseract resident together**, the real ceiling on `/ocr` |
-| Security | vitest + Playwright | **[SEC-NEW]** relay deny list (§22): private IPs, link-local, metadata endpoints, DNS rebinding, non-SELECT statements, oversized results. **RLS cross-user test** (§18) |
+| A11y | axe-core | zero violations on all seven routes, in both themes, **and with `prefers-reduced-motion: reduce` forced** |
+| Perf | Playwright + `performance.memory` | 10k / 100k / 1M / 5M rows: load, query, peak memory. |
+| Security | vitest + Playwright | hostile share links (§13), hostile SQL through the guard (§10), the limiter refusing when its store is down (§9) |
 
 Playwright builds with `COLOPHON_UI_REVIEW=1` so `/ui-review` exists during tests. **Re-run `npm run build` afterwards before `npm start`**, or that page ships.
 
-Record the perf table on Windows Chrome and on the Android phone, and publish the ceiling where it actually fails. The designs still carry `[SIZE LIMIT]` / `[ROW LIMIT]` placeholders until this table exists.
+Record the perf table on Windows Chrome and on the Android phone, and publish the ceiling where it actually fails. The owner chose the limits from this table on 2026-12-04: **150 MB and 1,000,000 rows**, the largest size at which every budget held in both formats. They are in `lib/limits.ts` and replace the designs' `[SIZE LIMIT]` / `[ROW LIMIT]` placeholders.
+
+### The perf table, desktop (measured 2026-12-03)
+
+`npm run perf` (`e2e/perf/`). `make-files.py` builds WFP-shaped files of each size: 16 columns, the bundled rows repeated with each copy's market names suffixed and prices nudged up to 10%, so copies do not compress away. Each file is opened through the Dataset page's file picker in a fresh headless Chromium 159 against a production build, with the bundled dataset removed. The machine was a Windows 11 laptop with an i5-13450HX and 32 GB of RAM. Raw numbers are in `e2e/perf/results.json`.
+
+- **Load** is the page's own "loaded in" figure: engine start, reading, the six defect checks and the profile.
+- **Longest pause** is the longest main-thread gap during the load (the phase 1 test fails above 500 ms).
+- **Query** times are the engine times SQL Lab shows, over four queries run three times each: a count, a group-by, a filtered monthly series and a two-column group-by.
+- **Peak memory** is the renderer process's peak working set, which holds the page and its DuckDB worker.
+
+| File | Size | Load | Longest pause | Query median | Slowest query | Peak memory | What failed |
+|---|---|---|---|---|---|---|---|
+| Parquet 10k | 0.1 MB | 1.7 s | 28 ms | 25 ms | 0.1 s | 0.4 GB | — |
+| Parquet 100k | 0.8 MB | 2.6 s | 33 ms | 40 ms | 0.2 s | 0.4 GB | — |
+| Parquet 1M | 7.2 MB | 5.7 s | 40 ms | 175 ms | 1.1 s | 0.5 GB | — |
+| Parquet 5M | 36 MB | 32.5 s | 47 ms | 806 ms | 4.7 s | 0.8 GB | — |
+| Parquet 10M | 72 MB | 63.9 s | 73 ms | 1.6 s | 9.8 s | 1.2 GB | Nothing yet, but the filtered query was 0.2 s from the 10 s cap |
+| Parquet 25M | 180 MB | 30.9 s | 135 ms | 4.6 s | stopped | 0.7 GB | Profile stopped at 10 s: **no row count**, one defect check skipped, filtered query stopped |
+| Parquet 50M | 361 MB | 22.7 s | 252 ms | 8.5 s | stopped | 1.1 GB | Same as 25M |
+| CSV 10k | 1.4 MB | 2.2 s | 28 ms | 19 ms | 0.0 s | 0.4 GB | — |
+| CSV 100k | 14 MB | 2.8 s | 41 ms | 22 ms | 0.0 s | 0.5 GB | — |
+| CSV 1M | 141 MB | 9.4 s | 101 ms | 78 ms | 0.2 s | 0.9 GB | — |
+| CSV 5M | 712 MB | 54.0 s | **609 ms** | 283 ms | 0.6 s | **3.1 GB** | The tab paused for over half a second |
+| CSV 10M | 1.43 GB | 99.4 s | **1,345 ms** | 544 ms | 1.2 s | **5.8 GB** | The "total rows" check skipped; the tab paused for 1.3 s |
+
+**What the table says:**
+
+- **The two formats fail differently.** Parquet is read in place, so memory stays low but every query re-reads the file. Past about 10M rows the ten-second cap stops the profile and the slower queries. The page then shows "row count not available" and names the skipped check, so it degrades honestly. CSV is parsed into memory once, so queries stay fast. The cost is memory and main-thread pauses: about 3 GB and 0.6 s at 5M rows, and 5.8 GB and 1.3 s at 10M.
+- **Within every budget in §17, for both formats: 1M rows**, at 7 MB of Parquet or 141 MB of CSV. At 5M rows Parquet queries exceed the 2 s p95 budget, and CSV exceeds the 500 ms pause limit and uses 3 GB.
+- **Everything still works on this desktop up to 10M rows of Parquet and 5M rows of CSV**, just slowly. Above that, a check or the row count is lost.
+- **A cause not yet confirmed:** the CSV pauses grow with file size, not row count. The likely source is `hashFile`, which reads the whole file into one buffer on the main thread (§8, recipes). The JS heap peaked at about the file's size (1.44 GB for the 1.43 GB file).
+
+**Not measured yet:** the Android phone, branded Chrome rather than Playwright's Chromium, JSON files, and files with wide text columns. A phone has a fraction of this machine's memory, so the CSV rows above 1M should not be assumed to work there.
 
 ---
 
@@ -1013,94 +1018,35 @@ Record the perf table on Windows Chrome and on the Android phone, and publish th
 | JS on the landing route | < 180 kB gzipped |
 | JS on a workspace route | < 320 kB gzipped before lazy chunks |
 
-**First measurement, phases 1–2:** a generated 1M-row Parquet file was ready in 2.39–2.43 s, including engine start and the defect checks, and a full group-by took 134–166 ms (§8). Engine start alone, p50/p95 over a query set and the JS budgets have not been measured.
+**First measurement, phases 1–2:** a generated 1M-row Parquet file was ready in 2.39–2.43 s, including engine start and the defect checks, and a full group-by took 134–166 ms (§8). Engine start alone and the JS budgets have not been measured.
+
+**Perf table, 2026-12-03 (§16):** a WFP-shaped 16-column 1M-row Parquet file loads in 5.7 s, just inside the 6 s budget. Over the four-query set its p95 is about 1.1 s. CSV at 1M rows loads in 9.4 s with a 0.2 s slowest query. A 10k-row file loads in 1.7–2.2 s, which bounds engine start from above.
 
 Do not import `lib/duck/*` from `app/page.tsx`, and **do not load the sample dataset on the landing route**. The landing page shows a *real* answer card built from a cached `Analysis` record committed to the repo — real output, no engine boot.
 
-**Three things must stay lazy** or the budgets are fiction: DuckDB (on the pages that query), `tesseract.js` (on `/ocr`, the largest single dependency), and `motion` (through `LazyMotion`). Measure with `@next/bundle-analyzer` before phase 3 and after phase 9, and put both numbers in the case study.
+**Two things must stay lazy** or the budgets are fiction: DuckDB (on the pages that query) and `vega-embed` (when a chart is drawn). Measure with `@next/bundle-analyzer` before phase 3 and after phase 9, and put both numbers in the case study.
 
 ---
 
 ## 18. Auth and the account
 
-Supabase, free tier. Email and password plus Google OAuth, matching the sign-in design. Swappable: if the provider changes, this section is what gets rewritten and nothing else does.
-
-**[SEC-NEW] The browser gets the anon key and nothing else.** `NEXT_PUBLIC_SUPABASE_ANON_KEY` is public by design and safe only because Row-Level Security is on. The `service_role` key bypasses RLS entirely and must never appear in a client bundle, a `NEXT_PUBLIC_` variable, or this repo. If a feature seems to need it in the browser, the feature is wrong.
-
-**RLS is not optional and it is the single most likely thing to be got wrong here.** Every synced table carries `user_id uuid not null default auth.uid()` and a policy per operation. A migration that creates a table without its policy is a bug, so the policy goes in the same migration file:
-
-```sql
-create table analyses (
-  id uuid primary key,
-  user_id uuid not null default auth.uid() references auth.users on delete cascade,
-  payload bytea not null,          -- the encrypted envelope; see §19
-  updated_at timestamptz not null default now()
-);
-alter table analyses enable row level security;
-
-create policy "own rows readable"  on analyses for select using (auth.uid() = user_id);
-create policy "own rows writable"  on analyses for insert with check (auth.uid() = user_id);
-create policy "own rows updatable" on analyses for update using (auth.uid() = user_id)
-                                                     with check (auth.uid() = user_id);
-create policy "own rows deletable" on analyses for delete using (auth.uid() = user_id);
-```
-
-Same shape for `pins`, `meanings`, `recipes`, `settings`. **Test the policies, don't read them**: a Playwright test that signs in as user A, writes a row, signs in as user B and asserts the row is invisible. A policy nobody tested is a policy that might say `using (true)`.
-
-**New Supabase projects need explicit Postgres grants for Data API access.** Projects created after mid-2026 do not expose tables through PostgREST by default — if a correctly-policied table returns nothing, check the grants before suspecting RLS.
-
-**Delete means delete.** `on delete cascade` from `auth.users`, and the Settings page's *clear everything* wipes IndexedDB locally as well as the rows remotely. A delete button that leaves the local copy is a lie in the interface.
-
-**The account screens are ahead of the backend.** `app/signin/AccountForm.tsx` validates in the page and keeps passwords and passphrases only in their form fields. Phase 10 adds real accounts, checks username uniqueness on the server, and derives the encryption key in the browser.
+**Dropped 2026-12-26 with the owner's scope cut; never built.** The design is in this file's git history before that date. Do not bring it back without asking, and not without a test that signs in as user B and proves user A's rows are invisible.
 
 ---
 
 ## 19. Encrypted sync — decided: passphrase, no fallback
 
-**What syncs:** analyses, pins, column meanings, cleaning recipes, settings. **What never syncs:** dataset files, OCR images, database credentials, the user's model key, the passphrase.
-
-**Decided 2026-11-19: a passphrase, and there is no unencrypted mode.** Synced work is encrypted in the browser with a key derived from a passphrase that is never sent, never stored and never logged. Email and Google accounts both set one — Google sign-in gives us no password to derive a key from, which is exactly why the passphrase is separate from the login. **Without a passphrase, sync stays off.** A lost passphrase means the synced work is unrecoverable, including by us, and the UI says so before it is set.
-
-Do not ship a third option that sounds like encryption and is not — for example a key derived from something the server also holds.
-
-```ts
-// lib/sync/crypto.ts — WebCrypto only; no crypto dependency
-const KDF = { name: 'PBKDF2', hash: 'SHA-256', iterations: 600_000 };  // OWASP floor
-
-export async function deriveKey(passphrase: string, salt: Uint8Array) {
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ ...KDF, salt }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-
-export async function seal(key: CryptoKey, value: unknown) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));          // fresh per record, never reused
-  const data = new TextEncoder().encode(JSON.stringify(value));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
-  return { v: 1, iv, ct: new Uint8Array(ct) };                     // v: so a future rotation is possible
-}
-```
-
-Four rules: a **fresh IV per record** (an AES-GCM IV reused across two records with the same key leaks the plaintext relationship); the salt is per user and stored alongside; the derived key lives in memory only, never `localStorage`; and the envelope carries a version byte so the scheme can change without orphaning data.
-
-**Conflicts: last write wins, by `updated_at`, per record.** Analyses are append-only so they rarely conflict; settings and meanings can, and a silently lost edit is worse than a visible one — surface a one-line notice when a remote record replaces a local one.
+**Dropped 2026-12-26 with the owner's scope cut; never built.** The design is in this file's git history before that date. Do not bring it back without asking.
 
 ---
 
 ## 20. OCR
 
-`tesseract.js` in its own worker, lazy on `/ocr` and nowhere else. It is the biggest dependency in the project; it must never be in the landing or Analyst bundle.
-
-Pipeline: **deskew** (Hough-line estimate on the binarised image, rotate) → **table detection** (ruling lines where they exist, whitespace columns where they do not) → **per-cell recognition** with confidence → **header inference** from the first row.
-
-**The honesty rule is the design rule.** `OcrRead.cells` carries `confidence` and `alternatives` for every cell, and the UI never silently rewrites a reading. A cell under threshold is underlined in `warning`, shows its crop enlarged, and offers the alternatives with their percentages. `corrected: true` is recorded when the user changes one, so `datasetOrigin === 'ocr'` plus the corrections let an answer say which figures were read from a scan.
-
-Pick the threshold from the samples, not from a round number, and publish it. The deliberately hard sample on the start screen exists so the weak case is visible rather than hidden.
-
-**No model call on this page.** A language model would happily "fix" `7l.50` to `71.50` and sound confident doing it, which is exactly the behaviour this product argues against. The engine's doubt is the product.
+**Dropped 2026-12-26 with the owner's scope cut; never built.** The design is in this file's git history before that date. Do not bring it back without asking.
 
 ---
 
-## 21. Environment and the user's own key
+## 21. Environment
 
 ```
 MODEL_API_KEY=                     # server only, never NEXT_PUBLIC_
@@ -1108,74 +1054,21 @@ MODEL_ID=
 DAILY_SALT=                        # rotates the hashed-IP bucket for anonymous users
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=     # public by design; safe only because RLS is on
-SUPABASE_SERVICE_ROLE_KEY=         # server only, and ideally not used at all
-RELAY_ALLOW_PRIVATE=false          # [SEC-NEW] must be false in production. See §22
-NEXT_PUBLIC_DAILY_CAP=25           # display only
 ASK_DAILY_LIMIT=                   # optional, default 25 model requests per address per day
 ASK_BURST_LIMIT=                   # optional, default 6 per minute
 ASK_LIMIT_PREFIX=                  # optional, default "ask"; the limiter check uses its own
 COLOPHON_UI_REVIEW=                # set to 1 only for browser tests; keeps /ui-review out of production
 ```
 
-**[SEC] `NEXT_PUBLIC_DAILY_CAP` is display-only.** It exists so the UI can show "17 of 25 used". The client cannot enforce a cap on an endpoint it calls, so the handler keeps its own number and never imports this one.
+`MODEL_ID` is `gemini-3.5-flash-lite` since 2026-12-26.
 
-**[AUDIT/SEC] Bring-your-own-key never touches our server.** The reference does this better than our original design: the browser calls the provider directly with the key in a request header — never a query string, which would land it in browser history, `Referer` headers and every proxy log on the path.
-
-```ts
-// lib/agent/byok.ts — runs in the browser, only when the user has set a key
-export async function askWithUserKey(key: string, body: PlanBody) {
-  return fetch(PROVIDER_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body),
-  });
-}
-```
-
-Two paths: **no key** → `/api/ask`, our key, rate-limited; **user key** → straight to the provider, no limit, nothing of ours in the middle. The key lives in React state only — never `localStorage`, never a cookie, never synced, never in the share fragment. Closing the tab forgets it, and the interface says so.
+The user's own model key was planned for Settings and went with it.
 
 ---
 
 ## 22. [SEC-NEW] The Data Sources relay
 
-**This is the most dangerous code in the project.** It takes a hostname from the user and makes a network connection to it from our server. That is the definition of Server-Side Request Forgery, and the usual target is not the user's database — it is our own infrastructure. Build it last, review it separately, and treat every item below as required rather than advisory.
-
-**The threat.** An attacker types `169.254.169.254`, `localhost`, `10.0.0.5` or an internal hostname. Our server connects from inside the hosting network and relays whatever comes back. Cloud metadata endpoints, internal admin services and other tenants' databases are all reachable that way from somewhere, and the attacker needs no account to try.
-
-**The controls, all of them:**
-
-1. **Resolve first, then validate, then connect to the resolved address.** Resolve the hostname yourself, reject the address if it is private, and dial the **IP you validated** — not the hostname. Validating a name and then letting the driver re-resolve it is DNS rebinding, and it defeats the check.
-2. **Deny list by address, not by string.** Reject loopback (`127/8`, `::1`), private (`10/8`, `172.16/12`, `192.168/16`, `fc00::/7`), link-local (`169.254/16`, `fe80::/10`, which covers the cloud metadata endpoint), `0.0.0.0/8`, multicast, and anything that is not a global unicast address. `RELAY_ALLOW_PRIVATE=true` exists for local development only and must be `false` in production — assert that at boot.
-3. **Ports:** 5432 and 3306 only.
-4. **TLS required**, certificate verified. No `rejectUnauthorized: false`, ever.
-5. **One statement, read-only, row-limited**, composed server-side from the table name and limit — never a SQL string from the client. The table name is validated against the catalogue listing we just fetched, so it is an identifier we have seen, not text we were handed, and it is quoted on the way in.
-6. **Refuse a user that can write.** Check the role's privileges and fail with a message explaining why, as the page's advice panel promises.
-7. **Timeouts and caps:** connect 5 s, query 30 s, 500,000 rows, 64 MB relayed. Then close the connection — no pooling, because a pooled connection is a credential kept alive.
-8. **Rate limit per account**, in the shared store, with a much lower ceiling than `/api/ask`.
-9. **Log the shape, never the content.** When, which kind, how many rows, how long. Never the host, the user, the password, a value, or an error string from the database — driver errors quote your data back at you, so map them to our own messages before they reach the client or a log.
-10. **Hold nothing.** Credentials and rows live in memory for the length of the request. No disk, no cache, no log. The receipt the UI shows says "held on our server now: nothing", and that sentence has to be true.
-
-```ts
-// app/api/import/route.ts — shape only
-const Body = z.object({
-  kind: z.enum(['postgres', 'mysql']),
-  host: z.string().min(1).max(253),
-  port: z.number().int().positive().max(65535),
-  database: z.string().min(1).max(64),
-  user: z.string().min(1).max(64),
-  password: z.string().min(1).max(256),
-  table: z.string().min(1).max(64),       // validated against the catalogue, never interpolated raw
-  limit: z.number().int().positive().max(500_000),
-});
-
-const addr = await resolveToGlobalUnicast(body.host);   // throws on private/link-local/loopback
-if (!addr) return refuse('That address is not reachable from here.');
-// dial addr, not body.host
-```
-
-**The acknowledgement checkbox is not a control.** It is honest interface, and it belongs there, but it protects the user's understanding, not the server. Nothing in this section may be skipped because the user ticked a box.
+**Dropped 2026-12-26 with the owner's scope cut; never built.** The design is in this file's git history before that date. Do not bring it back without asking, and not without its own security review: a relay connects from our server to an address a user types.
 
 ---
 
@@ -1186,7 +1079,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Phase | Build | Done when |
 |---|---|---|
 | 0 | Repo, pins, `.gitattributes`, `.gitignore` check, `lib/types.ts`, lint boundaries | **DONE.** `npm run build` and `npm test` pass, and the code is on GitHub |
-| — | **Frontend stage** (owner's decision): 22 boards, tokens, theme, frame, components, sample state | **DONE.** Every page renders in both themes with its no-data state |
+| — | **Frontend stage** (owner's decision): the boards, tokens, theme, frame, components | **DONE.** Every page renders in both themes with its no-data state |
 | 1 | DuckDB worker, **self-hosted extensions (§8)**, file load with progress, profile, SQL Lab (all three states) | **DONE.** 1M-row Parquet loads and queries without freezing the tab; the guard runs in a real browser against a same-origin extension |
 | 2 | Cleaning engine: detectors, view builder, undo, recipe | **DONE.** A defect is detected, fixed, undone, and the recipe replays on reload |
 | 3 | `/api/ask` with shared rate limiting, structured output, guard, repair loop, agent timeline, Sent tab | **DONE.** A failed query repairs itself, both steps stay in the record, and the limiter holds across two local instances |
@@ -1196,18 +1089,14 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 7 | Gold set incl. two-table, `requires_cleaning` and adversarial; dev/test split | **DONE.** 40+ questions with reference SQL, split recorded |
 | 8 | Harness, `results.json`, `/accuracy`, scheduled workflow | The page renders a real run and names a missing one. **Built; the missing-run half passes, the real run waits on quota** |
 | 9 | Experiments, one factor at a time, incl. raw vs cleaned | Configuration table with paired effect sizes; the cleaning gap published |
-| 10 | Auth, **RLS with its tests**, passphrase-encrypted sync, Settings | User B cannot see user A's rows, proven by a test; delete clears both sides |
-| 11 | Reports, OCR Center | A report downloads with its Data notes; a hard scan shows its uncertain cells |
-| 12 | **Data Sources relay, after its own security review** | The SSRF suite in §16 passes; every claim on the receipt is true |
-| 13 | Share links with guard + inflate cap, Markdown export, a11y pass, red team | axe clean on all twelve routes in both themes; hostile links and relay requests refused |
-| Deploy | Vercel production deploy, environment variables set | A stranger can open the URL signed out, and the acceptance lines for 1, 3, 12 and 13 still pass on the deployed app |
-| 14 | Head-to-head (three bands), case study | Wins, ties, losses and the two credits to the reference all reported |
+| ~~10–12~~ | Accounts and sync, Reports and OCR, the database relay | **Dropped by the owner on 2026-12-26.** The numbers are not reused |
+| 13 | Share links with guard + inflate cap, Markdown export, a11y pass, red team | axe clean on all seven routes in both themes; hostile links refused |
+| Deploy | Vercel production deploy, environment variables set | A stranger can open the URL, and the acceptance lines for 1, 3 and 13 still pass on the deployed app |
+| 14 | Head-to-head (three bands), case study | Wins, ties, losses and the credit to the reference all reported |
 
-**Phase 8 is built and waiting on its first test run**, which the free tier's 20 requests a day cannot finish in one day (§14). Phase 9, the experiments, follows.
+**Phase 8 is built and waiting on its first test run**, which starts again on the new model (§14). Phase 9, the experiments, follows.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
-
-**Phases 10–12 are where this stops being a browser toy and starts holding other people's credentials.** If time runs short, cut 11 and 12 and ship eleven surfaces honestly — a missing page is a scope decision, a leaky relay is a breach.
 
 ---
 
@@ -1225,17 +1114,12 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 - **`json_serialize_sql` does not throw on a non-`SELECT`,** and reports `error:false` for two statements. Check `error` *and* `statements.length === 1`. §10.
 - **Don't set COOP/COEP** unless you are using the COI bundle; they break embeds and buy nothing on the EH bundle. **CSP is worth having** — forbidding inline script turns a successful injection into a blocked load, and it does not break the worker.
 - **[SEC] In-memory anything is per-instance on Vercel.** Rate limits, caches, counters. If two requests must agree about a number, it belongs in a shared store.
-- **[SEC-NEW] A validated hostname that is dialled by name is not validated.** §22.1. The single easiest way to turn this project into an incident.
-- **[SEC-NEW] A Supabase table without an RLS policy is world-readable to anyone holding the anon key**, which is everyone. The policy goes in the migration, and a test proves it.
-- **[SEC-NEW] Reusing an AES-GCM IV across records breaks the encryption**, not just that record. Fresh 12 bytes every time.
 - **Arrow is not JSON.** Convert with `table.toArray()` only for the rows you render; hash and check over Arrow directly for large results.
 - **`JSON.stringify` key order is insertion order.** Build the payload object in a fixed order or the Sent tab's byte count looks unstable between runs.
 - **A cleaning fix is a view, not an `UPDATE`.** The moment one becomes a mutation, the *see the fixes* link is lying and undo stops working.
-- **Sample content must stay labelled.** The frontend was built before the data; an unlabelled sample figure that survives to the deploy step is the one failure that would discredit the whole accuracy claim.
 - **Theme flip and charts.** Vega renders to canvas with resolved colours; subscribe to the theme change and re-render, or dark mode gets light-mode axes.
 - **Four chart series, not five.** Enforce it in `lib/chart.ts`.
 - **No circled numerals.** Out of the type system (§6) as well as the CSS.
 - **`/ui-review` must not ship.** It exists under `COLOPHON_UI_REVIEW=1`; rebuild after browser tests before `npm start`.
-- **tesseract plus DuckDB is the real memory ceiling.** Measure them resident together, and keep tesseract off every route but `/ocr`.
 - **Licences.** Do not bundle a dataset until its licence is confirmed in writing in `public/datasets/README.md`.
-- **Never write "fully private", and never "nothing leaves your device" or "files stay on your device" either.** The claim is two sentences: *files you open are read on this device; a database import passes through our server, and the page says so.* The phrase test in §11 fails the build if it drifts.
+- **Never write "fully private", and never "nothing leaves your device" or "files stay on your device" either.** The claim is two sentences: *files you open are read on this device. Your question and the column names are sent when you ask.* The phrase test in §11 fails the build if it drifts.
