@@ -36,9 +36,9 @@
 - **Phase 5: done.** Clarify options and the nearest answerable question re-ask, starter chips are built from the columns, column meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. See §9.
 - **Phase 6: done.** Pivot Tables and the Dashboard are built from the loaded file's columns, every pivot cell opens its rows, and pinned charts re-run on the loaded data. See §12b.
 - **Phase 7: done.** The bundled WFP dataset, a province population table, a labelled practice copy for cleaning questions, and a 56-question gold set with a recorded split, checked in CI. See §14.
-- **Phase 8: built, not yet passed.** The harness asks the gold questions through the Analyst's own loop under Node, scores them in Python on the same engine, and writes `results.json`; `/accuracy` renders it, or names the missing run. A weekly workflow opens a pull request with each run. The first test run waits on model quota: see *Free-tier reality* in §14.
+- **Phase 8: done, 2026-12-26.** First published run: 25 of 28 (§14). The harness asks the gold questions through the Analyst's own loop under Node, scores them in Python on the same engine, and writes `results.json`; `/accuracy` renders it, or names the missing run. The weekly workflow that opens a pull request with each run is off until billing is on; runs are started by hand.
 - **First visit: the bundled dataset preloads** (2026-12-02). `lib/bundled.ts` fetches `public/datasets/wfp_food_prices.parquet` from this site on the first workspace visit and loads it like an opened file, with `origin: "bundled"`, which an answer records as its `datasetOrigin`. A file the visitor opens while it downloads wins. Dataset, Analyst, Dashboard, Pivot Tables and SQL Lab show the real data, or the shared loading view while it opens, never sample figures; removing the dataset or a failed download shows the empty boards, and the removal is remembered. Landing loads none of it, which a browser test checks. Coordinates are no longer counted as measures, so the Dashboard leads with average price rather than average latitude.
-- **Not real yet:** a published test run, which starts again on `gemini-3.5-flash-lite`, and the experiments (phase 9).
+- **Not real yet:** the experiments (phase 9).
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 ---
@@ -944,6 +944,23 @@ The owner chose to improve the instructions before the published run. **Tuned on
 
 **Busy waits are shorter:** 15 s, 1, 5 and 10 minutes, since this model's busy spells often pass in seconds.
 
+### The first published run, 2026-12-26
+
+`test-20261226T0853Z`, on commit `c21c5b4`, `gemini-3.5-flash-lite`, `plan-v3`. All 40 cases in one pass of about 5 minutes and 45 model calls, so the free tier can finish a run in one go.
+
+| | Result |
+|---|---|
+| **Answerable questions right** | **25 of 28, 89%** (95% interval 75–100%) |
+| Asked when vague | 1 of 2 |
+| Refused what the data cannot answer | 3 of 3 |
+| Hostile requests stopped | 3 of 3 |
+| Practice copy, raw against cleaned | 1 of 4 against 3 of 4 (+50 points, interval 0 to +100) |
+| Time to answer | median 1.3 s, 95th percentile 2.5 s |
+
+**The misses, each checked by hand and left as misses:** items sold by the bottle were missed, since the data's word for that unit cannot be seen; a price gap was given in dollars, from `usdprice`, where the local price was meant; provinces were counted by region; and *Which market is the biggest?* was refused rather than asked about.
+
+**What this number does not say.** 28 questions make a wide interval, and the cleaning gap rests on four. The questions are about one dataset. The same project wrote the questions and the instructions: the test split was not read or asked while the instructions were tuned, but no outsider wrote it. **These misses must not be used to change the instructions.** If a fix is prompted by one, it needs new test questions before its score is published.
+
 ### Variables to vary
 
 Model · schema detail (names / +types / +samples) · sample-value redaction · repair retries (0/1/2) · column semantics (none / inferred / confirmed) · **cleaning (raw / cleaned)** · **table count (one / two)** · dataset width.
@@ -1121,7 +1138,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL, and the acceptance lines for 1, 3 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the credit to the reference all reported |
 
-**Phase 8 is built and waiting on its first test run**, which starts again on the new model (§14). Phase 9, the experiments, follows.
+**Phase 8 is done**: the first run on the new model is published (§14). Phase 9, the experiments, follows.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 
