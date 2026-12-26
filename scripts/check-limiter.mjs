@@ -51,11 +51,12 @@ async function waitFor(port) {
   throw new Error(`The server on port ${port} did not start.`);
 }
 
+// The shape AskRequest in lib/agent/schema.ts accepts. A malformed request is refused before it is counted.
 const body = JSON.stringify({
   purpose: "plan",
   question: "How many rows are there?",
-  table: "check",
-  schema: [{ column: "a", type: "VARCHAR" }],
+  tables: [{ table: "check", schema: [{ column: "a", type: "VARCHAR" }] }],
+  join: null,
   semantics: {},
   rows_included: 0,
 });

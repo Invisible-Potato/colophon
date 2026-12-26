@@ -14,6 +14,7 @@ const positive = (value: string | undefined, fallback: number) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
+type Counted = Awaited<ReturnType<Ratelimit["limit"]>>;
 type Limiters = { daily: Ratelimit; burst: Ratelimit; dailyLimit: number };
 let limiters: Limiters | null | undefined;
 
@@ -54,17 +55,37 @@ export function subjectFor(request: Request) {
     .digest("hex");
 }
 
+/**
+ * The store cannot be reached, so nothing is counted and the model is not called. The library lets a request
+ * through when the store times out, which would leave no cap at all, so a timeout is refused here too.
+ */
+const UNREACHABLE: LimitResult = {
+  ok: false,
+  status: 503,
+  message: "The question counter cannot be reached, so the model was not called. Nothing is wrong with your question.",
+};
+
 export async function takeRequest(request: Request): Promise<LimitResult> {
   const active = getLimiters();
   // Fail closed: without a shared store there is no cap, so the model is not called.
   if (!active) return { ok: false, status: 503, message: "Asking is not set up on this server yet." };
 
   const subject = subjectFor(request);
-  const burst = await active.burst.limit(subject);
-  if (!burst.success) {
-    return { ok: false, status: 429, message: "Too many questions in a minute. Wait a moment and ask again." };
+  let burst: Counted;
+  let daily: Counted;
+  try {
+    burst = await active.burst.limit(subject);
+    if (burst.reason === "timeout") return UNREACHABLE;
+    if (!burst.success) {
+      return { ok: false, status: 429, message: "Too many questions in a minute. Wait a moment and ask again." };
+    }
+    daily = await active.daily.limit(subject);
+    if (daily.reason === "timeout") return UNREACHABLE;
+  } catch (error) {
+    // Log what went wrong, never the store's address or token.
+    console.error(`ask: the rate-limit store failed (${error instanceof Error ? error.name : "unknown"})`);
+    return UNREACHABLE;
   }
-  const daily = await active.daily.limit(subject);
   if (!daily.success) {
     return {
       ok: false,
