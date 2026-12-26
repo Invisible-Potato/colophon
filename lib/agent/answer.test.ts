@@ -48,6 +48,32 @@ describe("the written answer", () => {
     expect(writeAnswer(series).text).toBe("price went from 48.2 on 2025-01-01 to 64.6 on 2025-03-01, up 34.0%.");
   });
 
+  const yearly = (rows: unknown[][], name = "year") => table([[name, "Int64"], ["avg_price", "Float64"]], rows);
+
+  it("reads one row a year as a change, and never measures the year", () => {
+    const rows = [[2024, 100], [2025, 90], [2026, 125]];
+    expect(writeAnswer(yearly(rows)).text).toBe("avg_price went from 100 in 2024 to 125 in 2026, up 25.0%.");
+    expect(writeAnswer(yearly(rows, "date_part('year', date)")).text).toContain("avg_price went from 100 in 2024");
+    expect(writeAnswer(yearly([[2026, 125], [2024, 100], [2025, 90]])).text).toBe("Highest avg_price: 2026 at 125. Lowest: 2025 at 90.");
+  });
+
+  it("names a row by its year and month together", () => {
+    const monthly = table([["year", "Int64"], ["month", "Int64"], ["n", "Int64"]], [[2025, 12, 40], [2026, 1, 1500]]);
+    expect(writeAnswer(monthly).text).toBe("Highest n: year 2026, month 1 at 1,500. Lowest: year 2025, month 12 at 40.");
+  });
+
+  it("writes a year without a thousands comma", () => {
+    expect(writeAnswer(yearly([[2026, 1204.5]])).text).toBe("year: 2026; avg_price: 1,204.5.");
+    expect(writeAnswer(table([["year", "Int64"]], [[2024], [2025]])).text).toBe("2024, 2025.");
+  });
+
+  it("still measures a number that only sounds like a calendar part", () => {
+    const counts = table([["unit", "Utf8"], ["count_per_month", "Int64"]], [["KG", 4], ["L", 9]]);
+    expect(writeAnswer(counts).text).toBe("Highest count_per_month: L at 9. Lowest: KG at 4.");
+    const days = table([["unit", "Utf8"], ["day", "Int64"]], [["KG", 400], ["L", 9]]);
+    expect(writeAnswer(days).text).toBe("Highest day: KG at 400. Lowest: L at 9.");
+  });
+
   it("states a single row as it is", () => {
     const one = table(
       [
@@ -163,6 +189,13 @@ describe("the chart", () => {
     expect(buildChartSpec({ ...suggestion, y: "district" }, byDistrict, "q")).toBeNull();
     expect(buildChartSpec({ ...suggestion, x: "nope" }, byDistrict, "q")).toBeNull();
     expect(buildChartSpec(null, byDistrict, "q")).toBeNull();
+  });
+
+  it("labels a year axis with whole years and no commas", () => {
+    const years = table([["year", "Int64"], ["price", "Float64"]], [[2025, 90], [2026, 125]]);
+    const line = { mark: "line" as const, x: "year", y: "price", rationale: "trend" };
+    expect(buildChartSpec(line, years, "q")).toMatchObject({ encoding: { x: { axis: { format: "d", tickMinStep: 1 } } } });
+    expect(buildChartSpec(suggestion, byDistrict, "q")).not.toHaveProperty("encoding.x.axis");
   });
 
   it("gives the board's bar list each bar's row and share of the largest", () => {

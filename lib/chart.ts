@@ -1,4 +1,4 @@
-import { asNumber, columnKind } from "./agent/result-shape";
+import { asNumber, calendarPart, columnKind } from "./agent/result-shape";
 import type { PlanReply } from "./agent/schema";
 import { chart as palette, color, font, type ThemeId } from "./tokens";
 import type { ResultTable, VegaLiteSpec } from "./types";
@@ -57,6 +57,8 @@ export function buildChartSpec(suggestion: PlanReply["chart"], result: ResultTab
   const x = suggestion.x;
   const y = suggestion.y;
   const xKind = columnKind(result.columns[xi].type);
+  // Years are labelled 2026, not 2,026, with no half years between them.
+  const xAxis = calendarPart(result, xi) ? { axis: { format: "d", tickMinStep: 1 } } : {};
   const seriesIndex = result.columns.findIndex(
     ({ type }, at) => at !== xi && at !== yi && columnKind(type) === "text",
   );
@@ -75,7 +77,7 @@ export function buildChartSpec(suggestion: PlanReply["chart"], result: ResultTab
     data: { values },
     mark: suggestion.mark === "line" ? { type: "line", point: true } : { type: suggestion.mark },
     encoding: {
-      x: { field: x, type: xKind === "date" ? "temporal" : xKind === "number" ? "quantitative" : "nominal" },
+      x: { field: x, type: xKind === "date" ? "temporal" : xKind === "number" ? "quantitative" : "nominal", ...xAxis },
       y: { field: y, type: "quantitative" },
       ...(series ? { color: { field: series, type: "nominal" } } : {}),
     },
