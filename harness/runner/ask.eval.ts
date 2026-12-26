@@ -18,9 +18,9 @@ const casesPath = process.env.EVAL_CASES ?? "";
 const answersPath = process.env.EVAL_ANSWERS ?? "";
 const minGapMs = Number(process.env.EVAL_MIN_GAP_MS ?? 6_000);
 const RESULT_ROW_CAP = 5_000;
-// The free tier is often overloaded for minutes at a time, and a busy reply still counts against the 20 requests
-// a day (measured 2026-11-30), so the waits are few and long: at most three requests lost to one busy spell.
-const BUSY_WAITS = [120_000, 300_000, 600_000];
+// The free tier reports itself busy in spells, and a busy reply may count against the day's quota, so the waits are
+// few. The first is short because the current model's spells usually pass in seconds; a long one still gets 16 minutes.
+const BUSY_WAITS = [15_000, 60_000, 300_000, 600_000];
 const QUOTA_WAITS = [65_000];
 
 function loadEnvFile() {

@@ -18,7 +18,7 @@
 | Surfaces built and working | 7 of 7, both themes, with no-data states |
 | Phases complete | 0–7 |
 | Phases dropped | 10, 11, 12 |
-| Model | `gemini-3.5-flash-lite`, since 2026-12-26 |
+| Model | `gemini-3.5-flash-lite`, instructions `plan-v3`, since 2026-12-26 |
 | Deployed | No — deliberately after phase 13 |
 
 **What is real:** everything on the seven surfaces. DuckDB runs in a browser worker from our own origin, files load and are profiled, six kinds of defect can be fixed and undone, SQL Lab runs through the guard, the Analyst plans, repairs, checks and shows its receipts, two tables join, and Pivot Tables and the Dashboard are built from the loaded columns. The evaluation harness asks the gold questions through the Analyst's own loop. `BUILD.md` §7 and §8 have the proof and its limits.
@@ -26,6 +26,8 @@
 **What is not:** a published test run (phase 8), the experiments (phase 9), share links (phase 13).
 
 **Working end to end on 2026-12-26:** a real question in the app was planned by the new model, run, checked and answered in about 3 seconds, on a new Upstash database. The shared limit held across two local servers: 12 requests at once, 5 let through, 7 refused.
+
+**Instructions improved on 2026-12-26**, on the practice (dev) questions only: 8 of 16 right before, 15 of 16 after, and vague questions now get a question back. Those are tuning figures, not the published accuracy (`BUILD.md` §14).
 
 ---
 
@@ -106,8 +108,8 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 ## Next
 
 1. **Keep the Upstash database alive.** Upstash deletes a free one after 14 days without use, which is what broke the Analyst. Decide before the Deploy step: a small scheduled job that touches it, or a paid plan.
-2. **Start the test run on the new model**: commit, then `./scripts/eval.ps1 -New`. Commit `public/results.json` when it finishes. That passes phase 8.
-3. **Raise the accuracy, on the dev split only.** The first dev run on this model got 8 of 16. `BUILD.md` §14 lists why it misses. Decide whether to improve the instructions before the published run or measure the change in phase 9.
+2. **Start the test run on the new model**, with the improved instructions: `./scripts/eval.ps1 -New`. Commit `public/results.json` when it finishes. That passes phase 8.
+3. **Offer real values when a filter finds nothing.** The model cannot see how a name is written in the data, so a wrong guess gives an empty answer. The browser can look the names up in the tab and offer them, sending none. `BUILD.md` §14 has the case. Decide whether it comes before or after phase 9.
 4. **The app's daily cap against the provider's.** It allows 25 model requests per visitor a day. The new model's free quota for the whole site is not known yet, only that 24 requests in 4 minutes went through. Decide before the Deploy step: billing with a hard cap, or a site-wide cap that matches.
 5. **Rotate the model key and the Upstash token.** Both were pasted into a chat, the key on 2026-11-20 and the new token on 2026-12-26. Do it before the deploy step and before adding it to GitHub for `evaluate.yml`.
 6. **One throwaway preview deploy**, still recommended: it tests the worker, the vendored extensions and the function time limit on Vercel.

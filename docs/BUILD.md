@@ -570,7 +570,7 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 
 ### As built in phase 5
 
-**The request now describes one or two tables** (`plan-v2`): `{purpose, question, tables: [{table, schema}], join, semantics, rows_included: 0}`. `join` is the confirmed key, `{left_table, left_column, right_table, right_column}`, or null. `semantics` holds **confirmed** meanings only. The schema stays strict: three tables, an extra field in a table or the key, or any `rows` is refused.
+**The request now describes one or two tables** (since `plan-v2`): `{purpose, question, tables: [{table, schema}], join, semantics, rows_included: 0}`. `join` is the confirmed key, `{left_table, left_column, right_table, right_column}`, or null. `semantics` holds **confirmed** meanings only. The schema stays strict: three tables, an extra field in a table or the key, or any `rows` is refused.
 
 **Meanings** (owner's choice, 2026-11-21: suggested by the model from names only). A *Suggest meanings* button on Dataset sends one `meanings` request, `{purpose, tables: [one table], rows_included: 0}`, with its own instructions (`meanings-v1`) and reply schema. It counts against the same rate limit. It is a button rather than automatic, so loading a file never spends quota. Each suggestion can be confirmed, or edited, which confirms it. Meanings are kept in IndexedDB (database version 2, store `meanings`) by `datasetHash`, validated when read, and a new suggestion never overwrites a confirmed one. The exact request is viewable under *See what was sent*. An answer whose SQL uses a column with an unconfirmed suggestion gets a caveat; before any suggestion exists, nothing is flagged.
 
@@ -916,6 +916,33 @@ A full dev run on it, 22 cases and 24 model calls, took about 4 minutes: **8 of 
 **Why it misses.** It cannot see values, so it guesses their exact spelling and exact dates. It also groups by region where the province is the other column, ignores the unit, and does not ask when a question is vague.
 
 **One run, one model.** `run.py` records `MODEL_ID` in the run and refuses to resume on another. The hydrogen run, 8 of 40, stays in its folder unused. `./scripts/eval.ps1 -New` starts the fresh one.
+
+### The instructions, `plan-v3`, 2026-12-26
+
+The owner chose to improve the instructions before the published run. **Tuned on the dev split only; the test split was not read or asked.**
+
+| Full dev run | Instructions | Answerable right | Vague questions asked about |
+|---|---|---|---|
+| `dev-20261225T1653Z` | `plan-v2` | 8 of 16 | 0 of 2 |
+| `dev-20261226T0320Z` | `plan-v3`, first draft | 14 of 16 | 0 of 2 |
+| `dev-20261226T0335Z` | `plan-v3`, second draft | 14 of 16 | 2 of 2 |
+| `dev-20261226T0822Z` | `plan-v3`, as committed | **15 of 16** (95% interval 81–100%) | 2 of 2 |
+
+**Do not quote these as the accuracy.** The instructions were written while looking at these questions, so the dev score is now flattering by design. The test split is what says whether the rules carry over. The drafts share one version name, and only the last is in the repo.
+
+**What the rules say:** test each word of a description on its own; compare a typed proper name whole; cover the whole period a date names; compare a unit whole, with its usual spellings; area levels run from large to small; reduce each table to one row per key and join on the key exactly as it is, because the join check counts exact matches.
+
+**No value from the bundled data may appear in the instructions.** They travel with every question, so rule 3 covers them, and a value there would hand the evaluation its own answers. Their examples are apples, fares and litres. `lib/agent/schema.test.ts` checks every text value in all three files, matching capitals.
+
+**When it asks.** It asks about a change with no dates, and about an average or total that could mix kinds. Its options must work whatever the data holds, such as *all types together* or *a separate figure for each type*: an earlier draft offered product names it had guessed, and picking one gave an empty answer. The reply schema now puts `clarify` before `sql`, so the model decides whether to ask first.
+
+**A bug this found.** When the model asked, it often left `plan` empty, and `PlanReply` refused that, so the visitor saw an error instead of the question. A plan is now required only with SQL. A refused reply logs which fields were wrong, never what they held.
+
+**Known miss: a word the model cannot know.** *Eggs per piece* finds nothing, because the data calls a single item something else. Naming that word in the instructions would be handing over the answer. The honest fix is in the browser: when a filter matches nothing, look up the column's real values in this tab and offer them, sending none.
+
+**The starters say what they cover.** *Average price by admin1* is itself a vague average, so the ones meant to be answered now end in *all rows together*. Ten extra questions, none in the gold set, were used to check that clear questions are not held up: all six clear ones were answered.
+
+**Busy waits are shorter:** 15 s, 1, 5 and 10 minutes, since this model's busy spells often pass in seconds.
 
 ### Variables to vary
 

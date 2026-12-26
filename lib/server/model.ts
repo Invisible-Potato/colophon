@@ -85,7 +85,9 @@ async function callModel<T>(
   }
   const reply = parser.safeParse(parsed);
   if (!reply.success) {
-    console.error(`ask: model reply did not match the schema (finish: ${candidate?.finishReason ?? "none"})`);
+    // Which fields were wrong, never what they held.
+    const fields = [...new Set(reply.error.issues.map(({ path, code }) => `${path.join(".") || "reply"} ${code}`))].join(", ");
+    console.error(`ask: model reply did not match the schema (finish: ${candidate?.finishReason ?? "none"}; ${fields})`);
     return { ok: false, status: 502, message: "The model's reply did not match the expected shape, so nothing was used.", reason: "shape" };
   }
   return { ok: true, reply: reply.data, model, tokens: json?.usageMetadata?.totalTokenCount ?? 0 };

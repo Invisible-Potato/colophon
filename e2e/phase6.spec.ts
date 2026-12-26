@@ -120,7 +120,7 @@ test("the dashboard builds from the columns, links its queries, and keeps pins a
         model: "scripted-model",
         tokens: 10,
         ms: 5,
-        promptVersion: "plan-v2",
+        promptVersion: "plan-v3",
         remaining: 20,
       },
     }),

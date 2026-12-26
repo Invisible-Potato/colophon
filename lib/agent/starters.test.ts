@@ -22,9 +22,9 @@ const prices = [
 describe("starter questions", () => {
   it("builds three to answer, one to clarify and one to refuse, from the columns alone", () => {
     expect(buildStarters(prices)).toEqual([
-      { text: "Average price by district", intent: "answer" },
-      { text: "How did price change over price dt?", intent: "answer" },
-      { text: "What are the highest and lowest price?", intent: "answer" },
+      { text: "Average price by district, all rows together", intent: "answer" },
+      { text: "How did the average price change over price dt, all rows together?", intent: "answer" },
+      { text: "What are the highest and lowest price in the whole table?", intent: "answer" },
       { text: "Which district is the biggest?", intent: "clarify" },
       { text: "Does the weather explain the changes in price?", intent: "unanswerable" },
     ]);
@@ -32,17 +32,17 @@ describe("starter questions", () => {
 
   it("asks across both tables when a key is confirmed", () => {
     const starters = buildStarters(prices, { numeric: "population", key: "district" });
-    expect(starters[2]).toEqual({ text: "Compare price with population for each district", intent: "answer" });
+    expect(starters[2]).toEqual({ text: "Compare the average price with population for each district, all rows together", intent: "answer" });
   });
 
   it("does not group by a date that is still stored as text", () => {
     const raw = [column("price_dt", "VARCHAR", 8), column("district", "VARCHAR", 5), column("stock", "BIGINT")];
-    expect(buildStarters(raw)[0].text).toBe("Average stock by district");
+    expect(buildStarters(raw)[0].text).toBe("Average stock by district, all rows together");
   });
 
   it("does not use an id as the measure, nor a concept the table has", () => {
     const starters = buildStarters([column("order_id", "BIGINT"), column("weather", "VARCHAR"), column("amount", "DOUBLE")]);
-    expect(starters[0].text).toBe("Average amount by weather");
+    expect(starters[0].text).toBe("Average amount by weather, all rows together");
     expect(starters[4].text).toBe("Does rainfall explain the changes in amount?");
   });
 

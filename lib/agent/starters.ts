@@ -11,6 +11,9 @@ const ABSENT = ["the weather", "rainfall", "customer age", "the price of oil"];
 /**
  * Five starters built from the column names alone, in this tab, with no request:
  * three the data should answer, one that should make the agent ask, one it should refuse.
+ *
+ * An average on its own leaves open which kinds of row it covers, which the agent asks about, so the ones
+ * meant to be answered say they take every row.
  */
 export function buildStarters(columns: readonly ColumnMeta[], second?: { numeric: string | null; key: string } | null): Starter[] {
   const roles = columnRoles(columns);
@@ -18,13 +21,13 @@ export function buildStarters(columns: readonly ColumnMeta[], second?: { numeric
   const g = roles.group ? words(roles.group) : null;
 
   const answers: string[] = [];
-  if (m && g) answers.push(`Average ${m} by ${g}`);
+  if (m && g) answers.push(`Average ${m} by ${g}, all rows together`);
   else if (g) answers.push(`How many rows does each ${g} have?`);
   else answers.push("How many rows are there?");
-  if (roles.date && m) answers.push(`How did ${m} change over ${words(roles.date)}?`);
+  if (roles.date && m) answers.push(`How did the average ${m} change over ${words(roles.date)}, all rows together?`);
   else if (g) answers.push(`Which ${g} appears most often?`);
-  if (second?.numeric && m) answers.push(`Compare ${m} with ${words(second.numeric)} for each ${words(second.key)}`);
-  else if (m) answers.push(`What are the highest and lowest ${m}?`);
+  if (second?.numeric && m) answers.push(`Compare the average ${m} with ${words(second.numeric)} for each ${words(second.key)}, all rows together`);
+  else if (m) answers.push(`What are the highest and lowest ${m} in the whole table?`);
   else if (g) answers.push(`How many different ${g} values are there?`);
 
   const names = columns.map(({ name }) => words(name).toLowerCase()).join(" ");

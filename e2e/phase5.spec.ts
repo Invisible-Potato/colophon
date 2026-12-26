@@ -32,7 +32,7 @@ const plan = (sql: string, extra: Record<string, unknown> = {}) => ({
   model: "scripted-model",
   tokens: 100,
   ms: 5,
-  promptVersion: "plan-v2",
+  promptVersion: "plan-v3",
   remaining: 20,
 });
 
