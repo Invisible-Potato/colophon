@@ -38,7 +38,7 @@
 - **Phase 7: done.** The bundled WFP dataset, a province population table, a labelled practice copy for cleaning questions, and a 56-question gold set with a recorded split, checked in CI. See §14.
 - **Phase 8: done, 2026-12-26.** First published run: 25 of 28 (§14). The harness asks the gold questions through the Analyst's own loop under Node, scores them in Python on the same engine, and writes `results.json`; `/accuracy` renders it, or names the missing run. The weekly workflow that opens a pull request with each run is off until billing is on; runs are started by hand.
 - **First visit: the bundled dataset preloads** (2026-12-02). `lib/bundled.ts` fetches `public/datasets/wfp_food_prices.parquet` from this site on the first workspace visit and loads it like an opened file, with `origin: "bundled"`, which an answer records as its `datasetOrigin`. A file the visitor opens while it downloads wins. Dataset, Analyst, Dashboard, Pivot Tables and SQL Lab show the real data, or the shared loading view while it opens, never sample figures; removing the dataset or a failed download shows the empty boards, and the removal is remembered. Landing loads none of it, which a browser test checks. Coordinates are no longer counted as measures, so the Dashboard leads with average price rather than average latitude.
-- **Not real yet:** the experiments (phase 9).
+- **Phase 9: done, 2026-12-26.** Ten settings against the published run, one change at a time (§14). Instructions and model each moved the score by 25 points; nothing else was shown to matter over 28 questions.
 - **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
 
 ---
@@ -134,7 +134,7 @@ Vercel Hobby. One route handler, `/api/ask` (Node runtime — `crypto` for the I
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  Analysis ⇄ URL fragment
-├─ harness/     gold/ (wfp.yaml, data/) · goldset.py · datasets.py · check_gold.py · run.py · score.py · test_scoring.py
+├─ harness/     gold/ (wfp.yaml, data/) · goldset.py · datasets.py · check_gold.py · run.py · score.py · experiments.yaml · experiments.py · test_scoring.py
 │               runner/ (ask.eval.ts, workspace.ts: the Analyst's loop under Node) · vitest.config.mts · runs/ (gitignored)
 ├─ public/
 │  ├─ datasets/                     bundled open datasets (+ licence README)
@@ -877,7 +877,8 @@ The contract between harness and site. The accuracy page renders this and nothin
               { "type": "two-table", "n": 8, "point": 0.500, "ci": [0.188, 0.812] }],
   "by_cleaning": { "raw": { "n": 9, "point": 0.444 }, "cleaned": { "n": 9, "point": 0.889 } },
   "by_dataset": [],
-  "configs": [{ "variable": "Column semantics", "setting": "confirmed", "point": 0.784, "effect": 0.059, "ci": [0.011, 0.107] }],
+  "configs": [{ "variable": "Column meanings", "setting": "Written with care, all confirmed", "run_id": "exp-…", "n": 28, "passed": 26,
+                "point": 0.929, "effect": 0.036, "ci": [0.0, 0.107], "p": 1.0, "gained": ["wfp-…"], "lost": [] }],
   "gold": [{ "id": "wfp-009", "question": "...", "pass": false, "note": "read closed as null price", "ms": 2220 }],
   "secondary": { "valid_sql": 0.98, "repair_success": 0.71, "refusal_correct": 0.75, "p50_ms": 2100, "p95_ms": 4300 }
 }
@@ -966,6 +967,49 @@ The owner chose to improve the instructions before the published run. **Tuned on
 Model · schema detail (names / +types / +samples) · sample-value redaction · repair retries (0/1/2) · column semantics (none / inferred / confirmed) · **cleaning (raw / cleaned)** · **table count (one / two)** · dataset width.
 
 One factor at a time, then the best combination.
+
+### As built in phase 9
+
+**What is varied is declared before it is run**, in `harness/experiments.yaml`: the ten settings, the published run they are compared with, and the column meanings. `harness/experiments.py run` asks every setting still missing, `table` writes `configs` into `public/results.json`, and `check` runs in CI. `table` refuses until every setting has finished, and takes the first finished run of each, so no result can be dropped or picked.
+
+**Each setting is asked the same 28 answerable held-out questions** and paired with the published run question by question. Three rows need no new questions, because the published record already holds the answer: one repair, no repairs, and no cleaning.
+
+**One row changes nothing.** The model does not answer the same way twice, so *the same setup, asked again* shows how far the score moves by luck. Read every other row against it.
+
+**When a change counts.** The 95% interval is the paired bootstrap above. With 28 questions it is too easily impressed: four answers lost and none gained already clears zero, where an exact sign test gives p = 0.125. So the page calls a change clear only when the interval stays on one side of zero **and** the sign test is under 0.05. This rule was set while the runs were going and before any score was read. When no answer changed, no interval is given, since resampling identical answers can only return zero.
+
+**These runs measure; they do not choose.** No default in the app changes because of them, since picking the best setting on the test split is tuning on it. For the same reason **the best combination was not run**: it needs questions nobody has scored yet.
+
+**Not run, and why.** *Sample values* and *sample-value redaction* put row values in a model request, which rule 3 forbids. *Dataset width* and *table count* are covered together by opening a second table of 62 columns that the question does not need.
+
+**Two things to know about the meanings rows.** As in the app, only the first table's columns can have them. The careful ones were drafted by the AI assistant building this, not by a person, from what the publisher's column names stand for, and after the published run's misses were known, and two of those misses were about exactly this: which column is the province, and which price is local. Treat that row as the best case.
+
+**The older instructions** are `harness/runner/plan-v2.txt`, exact from git. Only the instructions change in that row: the reply format stays as it is now.
+
+### The experiments, 2026-12-26
+
+Against the published run, 25 of 28 (89.3%):
+
+| What changed | Setting | Right | Change | 95% interval | Sign test |
+|---|---|---|---|---|---|
+| Nothing | The same setup, asked again | 25 | 0.0 | −10.7 to +10.7 | 1.000 |
+| **Instructions** | The version before tuning | 18 | **−25.0** | −42.9 to −10.7 | **0.016** |
+| Column meanings | The model's own, accepted unread | 25 | 0.0 | −14.3 to +14.3 | 1.000 |
+| Column meanings | Written with care, all confirmed | 26 | +3.6 | −7.1 to +14.4 | 1.000 |
+| Column types | Names only | 25 | 0.0 | −14.3 to +14.3 | 1.000 |
+| Tables open | A second one it does not need | 24 | −3.6 | −17.9 to +10.7 | 1.000 |
+| **Model** | `gemini-3.1-flash-lite` | 18 | **−25.0** | −42.9 to −10.7 | **0.016** |
+| Repairs allowed | One, not two | 25 | 0.0 | none changed | 1.000 |
+| Repairs allowed | None | 24 | −3.6 | −10.7 to 0.0 | 1.000 |
+| Cleaning | Defects left in place | 23 | −7.1 | −17.9 to 0.0 | 0.500 |
+
+**What it shows.** The instructions and the model each matter. The instructions were tuned on the dev split and gained 25 points on questions they were not tuned on, so the tuning carried over. Asking again with nothing changed gave the same score, with two answers swapped.
+
+**What it does not show.** The other seven are *not shown to matter*, which is not the same as *shown not to matter*: 28 questions cannot see an effect smaller than about 20 points. Nine changes were tried, so a strict correction for that would put both clear results at about 0.14. The older model was asked with instructions tuned on the newer one. The cleaning row spreads 2 lost answers over 28 questions, though only 4 of them were on damaged data; the page's own cleaning section shows those 4 alone.
+
+**A scoring quirk, left alone.** *In which month of 2023 were red onions dearest?* was answered `1`, for January, in four settings, and the scoring wants a date. The rule was not changed after the results were known. Counting them right raises each of the four by one, leaves the instructions row at −21.4 (p = 0.031), and changes no conclusion. Fix the rule before the next test set is scored, not on this one.
+
+**The free tier allows about 15 requests a minute** on this model, and it answered more than 300 that day without a daily stop. Each setting takes about 3 minutes.
 
 ---
 
@@ -1138,7 +1182,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | Deploy | Vercel production deploy, environment variables set | A stranger can open the URL, and the acceptance lines for 1, 3 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the credit to the reference all reported |
 
-**Phase 8 is done**: the first run on the new model is published (§14). Phase 9, the experiments, follows.
+**Phase 8 is done**: the first run on the new model is published (§14). **Phase 9 is done** too. Phase 13 is next.
 
 **Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
 

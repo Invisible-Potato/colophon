@@ -1,0 +1,93 @@
+# Phase 9: what each part of the setup is worth. Declared before any of these runs, on 2026-12-26.
+#
+# Every setting is asked the same answerable questions as the published run, with one thing changed, and is
+# compared with it question by question. These runs measure. They never choose: no default in the app changes
+# because of a result here, since that would be tuning on the test split.
+#
+# Left out on purpose: sending sample values, and redacting them. Both put row values in a model request,
+# which rule 3 forbids.
+declared: 2026-12-26
+baseline: test-20261226T0853Z
+settings:
+  # The model does not answer the same way twice. This row is how far the score moves with nothing changed.
+  - id: repeat
+    variable: Nothing
+    setting: The same setup, asked again
+    options: {}
+
+  - id: instructions-v2
+    variable: Instructions
+    setting: The version before tuning
+    options: { instructions: plan-v2 }
+
+  - id: meanings-suggested
+    variable: Column meanings
+    setting: The model's own suggestions, accepted unread
+    options: { meanings: suggested }
+
+  - id: meanings-confirmed
+    variable: Column meanings
+    setting: Written with care, all confirmed
+    options: { meanings: confirmed }
+
+  - id: types-hidden
+    variable: Column types
+    setting: Names only
+    options: { hide_types: true }
+
+  - id: second-table
+    variable: Tables open
+    setting: A second one the question does not need
+    options: { second_table: true }
+
+  - id: model-3-1
+    variable: Model
+    setting: gemini-3.1-flash-lite
+    options: { model: gemini-3.1-flash-lite }
+
+  # Worked out from the published run's own record, so nothing is asked again and no luck is involved.
+  - id: repairs-1
+    variable: Repairs allowed
+    setting: One, not two
+    from_baseline: { repairs: 1 }
+
+  - id: repairs-0
+    variable: Repairs allowed
+    setting: None
+    from_baseline: { repairs: 0 }
+
+  - id: cleaning-raw
+    variable: Cleaning
+    setting: Defects left in place
+    from_baseline: { cleaning: raw }
+
+# Written after the results were seen, and shown under the table. The scoring itself was not changed.
+notes:
+  - >-
+    One question asks in which month red onions cost most. Four of the settings answered 1, for January, where the
+    scoring expects a date, so they are marked wrong. The rule was left as it was, because the results were already
+    known. Counting those answers as right would raise each of the four by one and change no conclusion.
+  - >-
+    The meanings written with care were drafted by the AI assistant that helped build this project, from what the
+    publisher's column names stand for, and after the published run's misses were known. Treat that row as the best
+    case.
+
+# For meanings-confirmed. What the publisher's column names stand for, in plain words, and no value from the
+# data. Written after the published run's misses were known, which the docs say beside the result.
+meanings:
+  date: The month the price is for
+  admin1: Region, the largest area
+  admin2: Province, inside a region
+  market: Name of the market where the price was collected
+  market_id: Identifier of the market
+  latitude: Latitude of the market
+  longitude: Longitude of the market
+  category: Food group the commodity belongs to
+  commodity: The item priced, with its variety
+  commodity_id: Identifier of the commodity
+  unit: The quantity the price is for
+  priceflag: How the price was obtained
+  pricetype: The stage of trade the price comes from
+  currency: Currency of the price column
+  price: Price in the local currency
+  usdprice: The same price converted to US dollars

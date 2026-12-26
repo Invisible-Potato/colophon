@@ -54,6 +54,10 @@ jobs:
       - name: Scoring rules
         run: uv run --project harness python harness/test_scoring.py
 
+      # The settings are well formed, and the column meanings they send hold no value from the data.
+      - name: Experiment declarations
+        run: uv run --project harness python harness/experiments.py check
+
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 

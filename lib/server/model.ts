@@ -93,8 +93,9 @@ async function callModel<T>(
   return { ok: true, reply: reply.data, model, tokens: json?.usageMetadata?.totalTokenCount ?? 0 };
 }
 
-export const planWithModel = (userMessage: string) =>
-  callModel(userMessage, SYSTEM_INSTRUCTIONS, PLAN_REPLY_SCHEMA, PlanReply);
+/** The route never passes `instructions`. The evaluation does, to measure an earlier version of them. */
+export const planWithModel = (userMessage: string, instructions: string = SYSTEM_INSTRUCTIONS) =>
+  callModel(userMessage, instructions, PLAN_REPLY_SCHEMA, PlanReply);
 
 export const meaningsWithModel = (userMessage: string) =>
   callModel(userMessage, MEANINGS_INSTRUCTIONS, MEANINGS_REPLY_SCHEMA, MeaningsReply);

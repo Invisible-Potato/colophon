@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseResults } from "./server/results";
-import { isStale, lastScheduledRun, nextScheduledRun, percent, plusMinus, points } from "./results";
+import { Config, isClear, isStale, lastScheduledRun, nextScheduledRun, percent, plusMinus, points } from "./results";
 
 const at = (iso: string) => new Date(iso);
 
@@ -29,6 +29,22 @@ describe("figures", () => {
     expect(plusMinus([0.5, 0.875])).toBe("±18.8");
     expect(points(0.5)).toBe("+50.0");
     expect(points(-0.125)).toBe("−12.5");
+  });
+});
+
+describe("experiments", () => {
+  it("calls a difference clear only when its range and the exact test agree", () => {
+    expect(isClear({ ci: [0.04, 0.3], p: 0.03 })).toBe(true);
+    expect(isClear({ ci: [-0.3, -0.04], p: 0.03 })).toBe(true);
+    expect(isClear({ ci: [-0.3, -0.04], p: 0.125 })).toBe(false); // four lost, none gained
+    expect(isClear({ ci: [-0.1, 0.2], p: 0.6 })).toBe(false);
+    expect(isClear({ ci: null, p: 1 })).toBe(false);
+  });
+
+  it("needs the questions that changed, not only the average", () => {
+    const row = { variable: "Model", setting: "other", run_id: "r", n: 2, passed: 1, point: 0.5, effect: 0, ci: [-1, 1], p: 1, gained: ["a"], lost: ["b"] };
+    expect(Config.safeParse(row).success).toBe(true);
+    expect(Config.safeParse({ ...row, lost: undefined }).success).toBe(false);
   });
 });
 

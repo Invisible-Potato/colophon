@@ -7,7 +7,8 @@ export default defineConfig({
   test: {
     include: ["harness/runner/**/*.eval.ts"],
     testTimeout: 0,
-    hookTimeout: 300_000,
+    // Long enough to wait out a busy spell while asking for column meanings.
+    hookTimeout: 900_000,
     // One question at a time, in order, so the free tier's per-minute limit holds.
     fileParallelism: false,
     reporters: ["default"],

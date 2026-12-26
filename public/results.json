@@ -129,7 +129,227 @@
       ]
     }
   },
-  "configs": [],
+  "configs": [
+    {
+      "variable": "Starting point",
+      "setting": "The published run",
+      "run_id": "test-20261226T0853Z",
+      "n": 28,
+      "passed": 25,
+      "point": 0.8928571428571429,
+      "effect": null,
+      "ci": null,
+      "p": null,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "variable": "Nothing",
+      "setting": "The same setup, asked again",
+      "run_id": "exp-repeat-20261226T0916Z",
+      "n": 28,
+      "passed": 25,
+      "point": 0.8928571428571429,
+      "effect": 0.0,
+      "ci": [
+        -0.10714285714285714,
+        0.10714285714285714
+      ],
+      "p": 1.0,
+      "gained": [
+        "wfp-034"
+      ],
+      "lost": [
+        "wfp-026"
+      ]
+    },
+    {
+      "variable": "Instructions",
+      "setting": "The version before tuning",
+      "run_id": "exp-instructions-v2-20261226T0919Z",
+      "n": 28,
+      "passed": 18,
+      "point": 0.6428571428571429,
+      "effect": -0.25,
+      "ci": [
+        -0.42857142857142855,
+        -0.10714285714285714
+      ],
+      "p": 0.015625,
+      "gained": [],
+      "lost": [
+        "wfp-010",
+        "wfp-014",
+        "wfp-022",
+        "wfp-026",
+        "wfp-052",
+        "wfp-053",
+        "wfp-056"
+      ]
+    },
+    {
+      "variable": "Column meanings",
+      "setting": "The model's own suggestions, accepted unread",
+      "run_id": "exp-meanings-suggested-20261226T0922Z",
+      "n": 28,
+      "passed": 25,
+      "point": 0.8928571428571429,
+      "effect": 0.0,
+      "ci": [
+        -0.14285714285714285,
+        0.14285714285714285
+      ],
+      "p": 1.0,
+      "gained": [
+        "wfp-021",
+        "wfp-034"
+      ],
+      "lost": [
+        "wfp-026",
+        "wfp-029"
+      ]
+    },
+    {
+      "variable": "Column meanings",
+      "setting": "Written with care, all confirmed",
+      "run_id": "exp-meanings-confirmed-20261226T0926Z",
+      "n": 28,
+      "passed": 26,
+      "point": 0.9285714285714286,
+      "effect": 0.03571428571428571,
+      "ci": [
+        -0.07142857142857142,
+        0.143749999999987
+      ],
+      "p": 1.0,
+      "gained": [
+        "wfp-021",
+        "wfp-034"
+      ],
+      "lost": [
+        "wfp-030"
+      ]
+    },
+    {
+      "variable": "Column types",
+      "setting": "Names only",
+      "run_id": "exp-types-hidden-20261226T0928Z",
+      "n": 28,
+      "passed": 25,
+      "point": 0.8928571428571429,
+      "effect": 0.0,
+      "ci": [
+        -0.14285714285714285,
+        0.14285714285714285
+      ],
+      "p": 1.0,
+      "gained": [
+        "wfp-021",
+        "wfp-034"
+      ],
+      "lost": [
+        "wfp-022",
+        "wfp-055"
+      ]
+    },
+    {
+      "variable": "Tables open",
+      "setting": "A second one the question does not need",
+      "run_id": "exp-second-table-20261226T0930Z",
+      "n": 28,
+      "passed": 24,
+      "point": 0.8571428571428571,
+      "effect": -0.03571428571428571,
+      "ci": [
+        -0.17857142857142858,
+        0.10714285714285714
+      ],
+      "p": 1.0,
+      "gained": [
+        "wfp-021",
+        "wfp-034"
+      ],
+      "lost": [
+        "wfp-003",
+        "wfp-014",
+        "wfp-026"
+      ]
+    },
+    {
+      "variable": "Model",
+      "setting": "gemini-3.1-flash-lite",
+      "run_id": "exp-model-3-1-20261226T0916Z",
+      "n": 28,
+      "passed": 18,
+      "point": 0.6428571428571429,
+      "effect": -0.25,
+      "ci": [
+        -0.42857142857142855,
+        -0.10714285714285714
+      ],
+      "p": 0.015625,
+      "gained": [],
+      "lost": [
+        "wfp-010",
+        "wfp-014",
+        "wfp-022",
+        "wfp-026",
+        "wfp-030",
+        "wfp-038",
+        "wfp-052"
+      ]
+    },
+    {
+      "variable": "Repairs allowed",
+      "setting": "One, not two",
+      "run_id": "test-20261226T0853Z",
+      "n": 28,
+      "passed": 25,
+      "point": 0.8928571428571429,
+      "effect": 0.0,
+      "ci": null,
+      "p": 1.0,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "variable": "Repairs allowed",
+      "setting": "None",
+      "run_id": "test-20261226T0853Z",
+      "n": 28,
+      "passed": 24,
+      "point": 0.8571428571428571,
+      "effect": -0.03571428571428571,
+      "ci": [
+        -0.10714285714285714,
+        0.0
+      ],
+      "p": 1.0,
+      "gained": [],
+      "lost": [
+        "wfp-056"
+      ]
+    },
+    {
+      "variable": "Cleaning",
+      "setting": "Defects left in place",
+      "run_id": "test-20261226T0853Z",
+      "n": 28,
+      "passed": 23,
+      "point": 0.8214285714285714,
+      "effect": -0.07142857142857142,
+      "ci": [
+        -0.17857142857142858,
+        0.0
+      ],
+      "p": 0.5,
+      "gained": [],
+      "lost": [
+        "wfp-037",
+        "wfp-038"
+      ]
+    }
+  ],
   "secondary": {
     "valid_sql": {
       "n": 28,
@@ -798,5 +1018,9 @@
       "sql": null,
       "reference_sql": null
     }
+  ],
+  "config_notes": [
+    "One question asks in which month red onions cost most. Four of the settings answered 1, for January, where the scoring expects a date, so they are marked wrong. The rule was left as it was, because the results were already known. Counting those answers as right would raise each of the four by one and change no conclusion.",
+    "The meanings written with care were drafted by the AI assistant that helped build this project, from what the publisher's column names stand for, and after the published run's misses were known. Treat that row as the best case."
   ]
 }

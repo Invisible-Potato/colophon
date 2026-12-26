@@ -5,15 +5,18 @@ import { compactMuted, faintText, GlyphLine, revealAfter, smallText } from "@/co
 import { ButtonLink } from "@/components/ui/Button";
 import {
   CHECKED_PROMISES,
+  isClear,
   PASS_RULES,
   percent,
   plusMinus,
   points,
   seconds,
   TYPE_LABELS,
+  UNCHANGED,
   utcDate,
   MANUAL_RUNS_NOTE,
   WEEKLY_RUNS,
+  type Config,
   type QuestionType,
   type Results,
 } from "@/lib/results";
@@ -100,6 +103,40 @@ function NoRun({ invalid }: { invalid: boolean }) {
       <div className="flex flex-wrap gap-32">
         <Promises />
       </div>
+    </>
+  );
+}
+
+/** Reads the table for the visitor, from its own figures, so the words cannot drift from them. */
+function Experiments({ configs, notes }: { configs: readonly Config[]; notes: readonly string[] }) {
+  const tried = configs.filter((row) => row.effect !== null && row.variable !== UNCHANGED);
+  const clear = tried.filter(isClear);
+  const luck = configs.find((row) => row.variable === UNCHANGED);
+  const flipped = luck ? luck.gained.length + luck.lost.length : 0;
+  return (
+    <>
+      <p className="max-w-measure-prose">
+        {clear.length === 0
+          ? `None of the ${tried.length} changes moved the score by more than luck could explain over this few questions.`
+          : `${clear.length} of the ${tried.length} changes moved the score by more than luck could easily explain. ${clear
+              .map((row) => `${row.variable}, ${row.setting.charAt(0).toLowerCase()}${row.setting.slice(1)}: ${points(row.effect)} points.`)
+              .join(" ")}`}{" "}
+        {luck &&
+          `Asking the same setup again changed ${flipped === 0 ? "no answers" : flipped === 1 ? "1 answer" : `${flipped} answers`} of ${luck.n}.`}
+      </p>
+      <ConfigTable configs={configs} />
+      <p className={`max-w-measure-prose ${smallText}`}>
+        A change counts as more than luck only when its range stays on one side of zero and an exact sign test on the
+        changed answers agrees. Even so, with {tried.length} changes tried, one could pass by chance. A dash means every
+        answer came out the same, so there is no range to give. Gained and lost count the answers that turned right and
+        wrong. The settings were declared before any was run, all are shown, and none was used to choose how the app
+        works. Fewer repairs and skipped cleaning are worked out from the published run, not asked again.
+      </p>
+      {notes.map((note) => (
+        <p key={note} className={`max-w-measure-prose ${smallText}`}>
+          {note}
+        </p>
+      ))}
     </>
   );
 }
@@ -256,11 +293,12 @@ function Run({ results }: { results: Results }) {
         <div>
           <h2 className="type-display-title">What we tried, and what it changed.</h2>
           <p className={`mt-4 max-w-measure-prose ${compactMuted}`}>
-            Same questions each time, one thing changed. The range is the 95% interval on the difference.
+            The same questions with a reference answer each time, one thing changed. The range is the 95% interval on the
+            difference from the starting point, question by question.
           </p>
         </div>
         {results.configs.length > 0 ? (
-          <ConfigTable configs={results.configs} />
+          <Experiments configs={results.configs} notes={results.config_notes} />
         ) : (
           <p className={`max-w-measure-prose ${compactMuted}`}>
             No experiments have run yet. This run is the starting point: {results.scoring.semantics}, up to two repairs,{" "}

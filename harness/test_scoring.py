@@ -6,6 +6,7 @@
 import datetime as dt
 import decimal
 
+from experiments import compare, from_baseline, sign_test
 from goldset import cell, matches
 from score import ci, paired
 
@@ -47,6 +48,19 @@ def main() -> None:
     check("bootstrap point is the mean", point == 0.75 and interval[0] <= 0.75 <= interval[1])
     effect, _ = paired([False, False, True], [True, True, True])
     check("paired effect is cleaned minus raw", abs(effect - 2 / 3) < 1e-9)
+
+    same = compare({"a": True, "b": False}, {"a": True, "b": False})
+    check("no question changed: no range is claimed", same["effect"] == 0 and same["ci"] is None)
+    mixed = compare({"a": True, "b": False, "c": True}, {"a": False, "b": True, "c": True})
+    check("one gained and one lost is no change on average", abs(mixed["effect"]) < 1e-9 and mixed["ci"][0] < 0 < mixed["ci"][1])
+    check("and names both questions", mixed["gained"] == ["b"] and mixed["lost"] == ["a"])
+    check("five answers one way could be luck, six could hardly be", sign_test(0, 5) > 0.05 > sign_test(0, 6))
+    check("an even split, or none, is no evidence", sign_test(3, 3) == 1.0 and sign_test(0, 0) == 1.0)
+    row = lambda i, ok, repairs=0, condition=None: {"id": i, "type": "lookup", "pass": ok, "repairs": repairs, "condition": condition}
+    run = {"gold": [row("a", True), row("b", True, 1), row("c", False, 2), row("d", True, 0, "cleaned"), row("d", False, 0, "raw")]}
+    check("no repairs loses the answers that needed one", from_baseline(run, {"repairs": 0}) == {"a": True, "b": False, "c": False, "d": True})
+    check("one repair keeps them", from_baseline(run, {"repairs": 1}) == {"a": True, "b": True, "c": False, "d": True})
+    check("without cleaning the raw answer counts", from_baseline(run, {"cleaning": "raw"}) == {"a": True, "b": True, "c": False, "d": False})
     print("OK scoring")
 
 

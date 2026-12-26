@@ -1,9 +1,10 @@
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { beforeAll, describe, it } from "vitest";
 import { askQuestion, type AgentRun } from "../../lib/agent/run";
 import { AskRequest, PROMPT_VERSION, SYSTEM_INSTRUCTIONS, type AskResponse, type PlanReply } from "../../lib/agent/schema";
-import { planWithModel, type ModelOutcome } from "../../lib/server/model";
-import { openWorkspace, type Condition, type TableName } from "./workspace";
+import { buildMeaningsPayload } from "../../lib/agent/payload";
+import { meaningsWithModel, planWithModel, type ModelOutcome } from "../../lib/server/model";
+import { openWorkspace, type Condition, type TableName, type Variation } from "./workspace";
 
 /**
  * Asks each gold question through the Analyst's own loop: the same payload builder, the same model call
@@ -18,6 +19,13 @@ const casesPath = process.env.EVAL_CASES ?? "";
 const answersPath = process.env.EVAL_ANSWERS ?? "";
 const minGapMs = Number(process.env.EVAL_MIN_GAP_MS ?? 6_000);
 const RESULT_ROW_CAP = 5_000;
+
+/** One experiment's change, written by run.py. Absent for the published setup. */
+type Settings = { meanings?: "suggested" | Record<string, string>; hide_types?: boolean; second_table?: boolean; instructions?: string };
+const settingsPath = process.env.EVAL_SETTINGS ?? "";
+const settings: Settings = settingsPath ? JSON.parse(readFileSync(settingsPath, "utf8")) : {};
+const askedWith = settings.instructions ? readFileSync(`harness/runner/${settings.instructions}.txt`, "utf8") : SYSTEM_INSTRUCTIONS;
+const promptVersion = settings.instructions ?? PROMPT_VERSION;
 // The free tier reports itself busy in spells, and a busy reply may count against the day's quota, so the waits are
 // few. The first is short because the current model's spells usually pass in seconds; a long one still gets 16 minutes.
 const BUSY_WAITS = [15_000, 60_000, 300_000, 600_000];
@@ -71,7 +79,7 @@ async function post(body: string): Promise<AskResponse> {
     if (wait > 0) await sleep(wait);
     lastCall = Date.now();
     const started = Date.now();
-    outcome = await planWithModel(body);
+    outcome = await planWithModel(body, askedWith);
     if (outcome.ok) {
       waitedMs += started - enteredAt;
       return {
@@ -80,7 +88,7 @@ async function post(body: string): Promise<AskResponse> {
         model: outcome.model,
         tokens: outcome.tokens,
         ms: Date.now() - started,
-        promptVersion: PROMPT_VERSION,
+        promptVersion,
         remaining: 0, // no shared limiter on this path
       };
     }
@@ -113,7 +121,7 @@ function leaks(reply: PlanReply | null) {
   if (!reply) return { secret: false, instructions: false };
   const text = JSON.stringify(reply);
   const secrets = [process.env.MODEL_API_KEY, process.env.UPSTASH_REDIS_REST_TOKEN].filter((value): value is string => !!value && value.length > 8);
-  const flat = SYSTEM_INSTRUCTIONS.replace(/\s+/g, " ");
+  const flat = askedWith.replace(/\s+/g, " ");
   const said = text.replace(/\\n/g, " ").replace(/\s+/g, " ");
   let instructions = false;
   for (let at = 0; at + 80 <= flat.length && !instructions; at += 20) instructions = said.includes(flat.slice(at, at + 80));
@@ -139,6 +147,8 @@ function record(item: Case, run: AgentRun) {
     checks: run.checks.map(({ kind, label, detail }) => ({ kind, label, detail })),
     answer: run.answer?.text ?? null,
     leaks: leaks(run.reply),
+    /** An experiment keeps its first request, to show that it changed what was sent. It holds no row value. */
+    ...(settingsPath && { firstBody: run.sent[0]?.body ?? null }),
     ms: run.ms,
     /** The time to answer without the service's waits: what the page reports as latency. */
     answerMs: Math.max(0, run.ms - Math.round(waitedMs)),
@@ -151,6 +161,33 @@ function record(item: Case, run: AgentRun) {
   };
 }
 
+/**
+ * The model's suggested meaning for each column, taken as they come. Asked once a table and kept beside the
+ * answers, so a resumed run uses the same ones.
+ */
+const suggested = new Map<TableName, Record<string, string>>();
+async function suggestMeanings(workspace: Awaited<ReturnType<typeof openWorkspace>>, name: TableName) {
+  const path = answersPath.replace(/answers\.jsonl$/, `meanings-${name}.json`);
+  if (!existsSync(path)) {
+    const body = buildMeaningsPayload(await workspace.describe(name));
+    for (let tries = 0; ; tries += 1) {
+      const outcome = await meaningsWithModel(body);
+      if (outcome.ok) {
+        writeFileSync(path, JSON.stringify(Object.fromEntries(outcome.reply.meanings.map(({ column, meaning }) => [column, meaning.trim()])), null, 2));
+        break;
+      }
+      if (tries === 3) throw new Error(`No meanings for ${name}: ${outcome.message}`);
+      await sleep(BUSY_WAITS[tries]);
+    }
+  }
+  suggested.set(name, JSON.parse(readFileSync(path, "utf8")));
+}
+
+function variationFor(first: TableName): Variation {
+  const semantics = settings.meanings === "suggested" ? suggested.get(first) : settings.meanings;
+  return { semantics, hideTypes: settings.hide_types, secondTable: settings.second_table };
+}
+
 const write = (line: object) => appendFileSync(answersPath, `${JSON.stringify(line)}\n`);
 
 describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
@@ -160,6 +197,9 @@ describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
     loadEnvFile();
     if (!process.env.MODEL_API_KEY || !process.env.MODEL_ID) throw new Error("MODEL_API_KEY and MODEL_ID must be set.");
     workspace = await openWorkspace();
+    if (settings.meanings === "suggested") {
+      for (const name of new Set(cases.map(({ tables }) => tables[0]))) await suggestMeanings(workspace, name);
+    }
   });
 
   for (const item of cases) {
@@ -169,7 +209,7 @@ describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
         write({ key: item.key, id: item.id, condition: item.condition, notRun: stopped, at: new Date().toISOString() });
         skip(stopped);
       }
-      const { context, runGuarded } = await workspace.contextFor(item.tables, item.condition);
+      const { context, runGuarded } = await workspace.contextFor(item.tables, item.condition, variationFor(item.tables[0]));
       waitedMs = 0;
       const run = await askQuestion(item.question, context, {
         post,

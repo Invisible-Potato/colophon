@@ -25,6 +25,18 @@ const FILES = {
 export type TableName = keyof typeof FILES;
 export type Condition = "cleaned" | "raw" | null;
 
+/** What an experiment changes (harness/experiments.yaml). Empty is the published setup. */
+export type Variation = {
+  /** Meanings for the first table's columns, as if the user had confirmed them. */
+  semantics?: Record<string, string>;
+  /** Every type is replaced by the same words, so only names say anything. */
+  hideTypes?: boolean;
+  /** Opens the population table beside a question about one table. */
+  secondTable?: boolean;
+};
+
+const SECOND: TableName = "ph_population_2025";
+
 type Loaded = { raw: { name: string; type: string }[]; fixes: Fix[]; hash: string };
 
 const hashOf = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 16);
@@ -65,7 +77,8 @@ export async function openWorkspace() {
   }
 
   /** What the Analyst page would hold for these tables: names and types to send, the rest kept for checks. */
-  async function contextFor(tables: readonly TableName[], condition: Condition) {
+  async function contextFor(asked: readonly TableName[], condition: Condition, vary: Variation = {}) {
+    const tables = vary.secondTable && asked.length === 1 && asked[0] !== SECOND ? [asked[0], SECOND] : asked;
     const fixes = await setView(tables[0], condition);
     for (const other of tables.slice(1)) await setView(other, null);
     const { runGuarded } = createSqlClient(engine, () => tables);
@@ -92,10 +105,13 @@ export async function openWorkspace() {
 
     const fixesApplied = fixes.filter((fix) => fix.state === "applied").length;
     const context: AskContext = {
-      tables: tables.map((name, index) => ({ name, columns: profiles[index].map(({ name: column, type }) => ({ name: column, type })) })),
+      tables: tables.map((name, index) => ({
+        name,
+        columns: profiles[index].map(({ name: column, type }) => ({ name: column, type: vary.hideTypes ? "not given" : type })),
+      })),
       join,
-      // No meanings are confirmed: the starting configuration. Phase 9 varies this.
-      semantics: {},
+      // No meanings are confirmed in the published setup. As in the app, only the first table can have them.
+      semantics: Object.fromEntries(Object.entries(vary.semantics ?? {}).filter(([column]) => profiles[0].some(({ name }) => name === column))),
       profile: profiles[0],
       fixes,
       unconfirmed: [],
@@ -107,5 +123,11 @@ export async function openWorkspace() {
     return { context, runGuarded };
   }
 
-  return { contextFor };
+  /** Names and types of one table, for asking what its columns mean. */
+  const describe = async (name: TableName) => {
+    await setView(name, "cleaned");
+    return { name, columns: await describeTable(engine, name) };
+  };
+
+  return { contextFor, describe };
 }

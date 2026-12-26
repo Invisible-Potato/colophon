@@ -151,9 +151,13 @@ test("Accuracy renders the published run, or names the missing one", async ({ pa
   }
   const results = JSON.parse(readFileSync("public/results.json", "utf8")) as {
     accuracy: { point: number };
+    configs: { variable: string; setting: string }[];
     gold: { key: string; pass: boolean }[];
   };
   await expect(heading).toContainText(`${Math.round(results.accuracy.point * 1000) / 10}%`);
+  // Every experiment is shown, or the page says none has run.
+  if (results.configs.length === 0) await expect(page.getByText("No experiments have run yet.", { exact: false })).toBeVisible();
+  else await expect(page.getByRole("region", { name: "Results by configuration" }).locator("tbody tr")).toHaveCount(results.configs.length);
   const failures = results.gold.filter((row) => !row.pass);
   await page.getByRole("button", { name: /^Failures only/ }).click();
   await expect(page.locator("section[aria-labelledby='questions-heading'] li")).toHaveCount(failures.length);

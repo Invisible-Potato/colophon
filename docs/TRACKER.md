@@ -11,19 +11,21 @@
 
 **Scope: seven surfaces**, cut from twelve by the owner on 2026-12-26 ("simplify this and make it work"). The five that went were previews with sample content: Reports, OCR Center, Data Sources, Sign in and Settings. Phases 10–12 went with them. Everything left runs on real data.
 
-**Code: phases 0–8 done. The first published accuracy is 25 of 28 held-out questions, 89% (95% interval 75–100%).**
+**Code: phases 0–9 done. The first published accuracy is 25 of 28 held-out questions, 89% (95% interval 75–100%).**
 
 | | State |
 |---|---|
 | Surfaces built and working | 7 of 7, both themes, with no-data states |
-| Phases complete | 0–8 |
+| Phases complete | 0–9 |
 | Phases dropped | 10, 11, 12 |
 | Model | `gemini-3.5-flash-lite`, instructions `plan-v3`, since 2026-12-26 |
 | Deployed | No — deliberately after phase 13 |
 
 **What is real:** everything on the seven surfaces. DuckDB runs in a browser worker from our own origin, files load and are profiled, six kinds of defect can be fixed and undone, SQL Lab runs through the guard, the Analyst plans, repairs, checks and shows its receipts, two tables join, and Pivot Tables and the Dashboard are built from the loaded columns. The evaluation harness asks the gold questions through the Analyst's own loop. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** the experiments (phase 9), share links (phase 13).
+**What is not:** share links (phase 13).
+
+**The experiments (phase 9), 2026-12-26:** going back to the older instructions, or to the older model, costs 25 points each. Nothing else was shown to matter over 28 questions (`BUILD.md` §14).
 
 **Working end to end on 2026-12-26:** a real question in the app was planned by the new model, run, checked and answered in about 3 seconds, on a new Upstash database. The shared limit held across two local servers: 12 requests at once, 5 let through, 7 refused.
 
@@ -108,8 +110,8 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 ## Next
 
 1. **Keep the Upstash database alive.** Upstash deletes a free one after 14 days without use, which is what broke the Analyst. Decide before the Deploy step: a small scheduled job that touches it, or a paid plan.
-2. **Phase 9, the experiments**, one factor at a time, on the dev split first. The misses in the published run must not be tuned on (`BUILD.md` §14).
-3. **Offer real values when a filter finds nothing.** The model cannot see how a name is written in the data, so a wrong guess gives an empty answer. The browser can look the names up in the tab and offer them, sending none. `BUILD.md` §14 has the case. Decide whether it comes before or after phase 9.
+2. **Phase 13**: share links behind the guard with an inflate cap, Markdown export of one answer, the accessibility pass and the red team set.
+3. **Offer real values when a filter finds nothing.** The model cannot see how a name is written in the data, so a wrong guess gives an empty answer. The browser can look the names up in the tab and offer them, sending none. `BUILD.md` §14 has the case. It changes what the app does, so its score needs new test questions, and those are also what the best combination of settings is waiting for.
 4. **The app's daily cap against the provider's.** It allows 25 model requests per visitor a day. The new model's free quota for the whole site is not known yet, only that 24 requests in 4 minutes went through. Decide before the Deploy step: billing with a hard cap, or a site-wide cap that matches.
 5. **Rotate the model key and the Upstash token.** Both were pasted into a chat, the key on 2026-11-20 and the new token on 2026-12-26. Do it before the deploy step and before adding it to GitHub for `evaluate.yml`.
 6. **One throwaway preview deploy**, still recommended: it tests the worker, the vendored extensions and the function time limit on Vercel.

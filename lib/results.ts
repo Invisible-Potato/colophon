@@ -31,6 +31,35 @@ export const GoldRow = z.object({
 });
 export type GoldRow = z.infer<typeof GoldRow>;
 
+/** One line of the experiments table, written by harness/experiments.py. The first is the published run itself. */
+export const Config = z.object({
+  variable: z.string(),
+  setting: z.string(),
+  run_id: z.string(),
+  n: z.number().int(),
+  passed: z.number().int(),
+  point: z.number(),
+  /** The paired difference from the published run. Null on the starting point. */
+  effect: z.number().nullable(),
+  /** Null when no question changed, because resampling identical answers gives no evidence of a range. */
+  ci: Interval,
+  /** Exact two-sided sign test on the answers that changed. */
+  p: z.number().nullable(),
+  /** The questions this setting newly got right, and newly got wrong. */
+  gained: z.array(z.string()),
+  lost: z.array(z.string()),
+});
+export type Config = z.infer<typeof Config>;
+
+/** The experiment that changes nothing, which shows how far the score moves by luck. */
+export const UNCHANGED = "Nothing";
+
+/**
+ * Whether luck is an unlikely explanation. The range must sit on one side of zero and the exact test must agree:
+ * with this few questions, the range alone clears zero after four lost answers. Set before any result was seen.
+ */
+export const isClear = ({ ci, p }: Pick<Config, "ci" | "p">) => ci !== null && (ci[0] > 0 || ci[1] < 0) && p !== null && p < 0.05;
+
 export const Results = z.object({
   schema: z.literal(1),
   run_id: z.string(),
@@ -61,9 +90,9 @@ export const Results = z.object({
     cleaned: Share,
     effect: z.object({ point: z.number().nullable(), ci: Interval }),
   }),
-  configs: z.array(
-    z.object({ variable: z.string(), setting: z.string(), point: z.number(), effect: z.number().nullable(), ci: Interval }),
-  ),
+  configs: z.array(Config),
+  /** What a reader of the experiments should know, written in harness/experiments.yaml. */
+  config_notes: z.array(z.string()).default([]),
   secondary: z.object({
     valid_sql: Share,
     repair_success: Share,

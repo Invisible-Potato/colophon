@@ -200,6 +200,7 @@ def score(folder: Path) -> dict:
             "effect": {"point": effect, "ci": effect_ci},
         },
         "configs": [],
+        "config_notes": [],
         "secondary": {
             "valid_sql": share([a["attempts"][0]["status"] == "ok" for a in with_sql]),
             "repair_success": share([a["status"] == "answered" for a in failed_first]),

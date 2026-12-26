@@ -18,6 +18,7 @@ import yaml
 ENGINE = "1.4.3"
 ROOT = Path(__file__).resolve().parent.parent
 GOLD = ROOT / "harness" / "gold" / "wfp.yaml"
+EXPERIMENTS = ROOT / "harness" / "experiments.yaml"
 TABLES = {
     "wfp_food_prices": ROOT / "public" / "datasets" / "wfp_food_prices.parquet",
     # Reference answers for the practice copy come from its rows before damage.
@@ -36,6 +37,10 @@ def check_engine() -> None:
 
 def load_gold() -> dict:
     return yaml.safe_load(GOLD.read_text(encoding="utf-8"))
+
+
+def load_experiments() -> dict:
+    return yaml.safe_load(EXPERIMENTS.read_text(encoding="utf-8"))
 
 
 def datasets_of(question: dict) -> list[str]:
