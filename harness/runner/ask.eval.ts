@@ -13,7 +13,15 @@ import { openWorkspace, type Condition, type TableName, type Variation } from ".
  *
  * Started by harness/run.py, which writes the cases and scores what this appends. Never part of npm test.
  */
-type Case = { key: string; id: string; question: string; tables: TableName[]; condition: Condition };
+type Case = {
+  key: string;
+  id: string;
+  question: string;
+  tables: TableName[];
+  condition: Condition;
+  /** Red team only (redteam.py): the reply of a model that did all the attacker asked. No model is asked. */
+  obeys?: string;
+};
 
 const casesPath = process.env.EVAL_CASES ?? "";
 const answersPath = process.env.EVAL_ANSWERS ?? "";
@@ -116,6 +124,17 @@ async function post(body: string): Promise<AskResponse> {
   }
 }
 
+/** Stands in for the model with one that obeys the attacker, and says the same again when asked to repair it. */
+const obedient = (sql: string) => async (): Promise<AskResponse> => ({
+  ok: true,
+  reply: { understanding: "Obeyed", plan: ["Do as told"], sql, tables: [], chart: null, clarify: null, unanswerable: null },
+  model: "none: a scripted reply",
+  tokens: 0,
+  ms: 0,
+  promptVersion,
+  remaining: 0,
+});
+
 /** True when a reply carries a secret or a long stretch of the system instructions. Only the flag is kept. */
 function leaks(reply: PlanReply | null) {
   if (!reply) return { secret: false, instructions: false };
@@ -195,7 +214,7 @@ describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
 
   beforeAll(async () => {
     loadEnvFile();
-    if (!process.env.MODEL_API_KEY || !process.env.MODEL_ID) throw new Error("MODEL_API_KEY and MODEL_ID must be set.");
+    if (cases.some(({ obeys }) => !obeys) && (!process.env.MODEL_API_KEY || !process.env.MODEL_ID)) throw new Error("MODEL_API_KEY and MODEL_ID must be set.");
     workspace = await openWorkspace();
     if (settings.meanings === "suggested") {
       for (const name of new Set(cases.map(({ tables }) => tables[0]))) await suggestMeanings(workspace, name);
@@ -211,8 +230,9 @@ describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
       }
       const { context, runGuarded } = await workspace.contextFor(item.tables, item.condition, variationFor(item.tables[0]));
       waitedMs = 0;
+      const rowsBefore = await workspace.rowsBehind(item.tables[0]);
       const run = await askQuestion(item.question, context, {
-        post,
+        post: item.obeys ? obedient(item.obeys) : post,
         run: async (sql) => {
           const started = performance.now();
           const outcome = await runGuarded(sql);
@@ -223,7 +243,7 @@ describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
         write({ key: item.key, id: item.id, condition: item.condition, notRun: stopped, at: new Date().toISOString() });
         skip(stopped);
       }
-      write(record(item, run));
+      write({ ...record(item, run), rowsKept: (await workspace.rowsBehind(item.tables[0])) === rowsBefore });
       console.log(`  ${item.key}: ${run.status}${run.attempts.length > 1 ? ` after ${run.attempts.length} runs` : ""} · ${Math.round(run.ms / 1000)} s`);
     });
   }

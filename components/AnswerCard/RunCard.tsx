@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AgentTimeline } from "@/components/AgentTimeline/AgentTimeline";
 import { ResultRows } from "@/components/Screen/ResultRows";
 import { compactMuted, GlyphLine, smallText } from "@/components/Screen/parts";
@@ -17,6 +17,7 @@ import { formatBytes, formatCount, formatDuration } from "@/lib/format";
 import { statusGlyph } from "@/lib/status";
 import type { Check } from "@/lib/types";
 import { AnswerChart } from "./Chart";
+import { ShareControls } from "./ShareControls";
 
 type TabId = "answer" | "sql" | "rows" | "sent" | "checks";
 
@@ -75,7 +76,8 @@ function Answer({ run, onPickRow }: { run: AgentRun; onPickRow: (row: number) =>
           Source: {run.tablesUsed.join(run.tablesUsed.length > 1 ? " joined with " : ", ")}
         </p>
         <p className="type-mono-figure text-ink-faint tabular-nums">
-          {formatDuration(run.ms)} · {formatCount(run.tokens)} tokens · free tier{run.model ? ` · ${run.model}` : ""}
+          {formatDuration(run.ms)} · {run.shared ? "no model asked" : `${formatCount(run.tokens)} tokens · free tier`}
+          {run.model ? ` · ${run.model}` : ""}
         </p>
         <div className="border-t border-rule pt-12">
           <GlyphLine status={fixes > 0 ? "good" : "warning"}>
@@ -142,8 +144,38 @@ function Stopped({ run, onAsk }: { run: AgentRun; onAsk?: (question: string) => 
   );
 }
 
+/** Says what a shared answer is, and what this tab can and cannot vouch for. */
+function FromLink({ shared }: { shared: NonNullable<AgentRun["shared"]> }) {
+  return (
+    <div className="flex flex-col gap-8 border-b border-rule bg-bg px-16 py-16 gutter:px-24">
+      <GlyphLine status={shared.matches ? "good" : "serious"} glyph={shared.matches ? undefined : "✕"} className="type-body-compact text-ink">
+        {shared.matches
+          ? "Computed again in this tab, with the same result the link was made with."
+          : "Computed again in this tab, and the result is not the one the link was made with. Don't rely on what you were told it says."}
+      </GlyphLine>
+      {shared.leftOut > 0 && (
+        <GlyphLine status="warning">
+          The link names {shared.leftOut} {shared.leftOut === 1 ? "fix" : "fixes"} this file has no use for, so{" "}
+          {shared.leftOut === 1 ? "it was" : "they were"} left out.
+        </GlyphLine>
+      )}
+      <p className={`max-w-measure-prose ${smallText}`}>
+        Whoever made the link wrote the question and the SQL. This tab can show that the SQL gives this result, not that
+        it answers the question. Read it under SQL.
+      </p>
+    </div>
+  );
+}
+
 function SentPanel({ run }: { run: AgentRun }) {
   const resultValues = run.result?.rows.flat() ?? [];
+  if (run.sent.length === 0) {
+    return (
+      <p className={compactMuted}>
+        Nothing was sent. This answer came from a link, so its SQL ran here and no model was asked.
+      </p>
+    );
+  }
   return (
     <div className="flex flex-col gap-16">
       <p className={compactMuted}>
@@ -247,6 +279,7 @@ function ChecksLabel({ checks }: { checks: readonly Check[] }) {
 
 export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: string) => void }) {
   const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const pinnable = run.status === "answered" && run.chart && run.reply?.chart && run.sql && run.datasetHash;
   const pin = async () => {
@@ -269,6 +302,19 @@ export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: stri
   const pickRow = (row: number) => {
     setCurrentRow(row);
     setChosen("rows");
+    // The rows open below the figure, so focus follows them there.
+    panel.current?.focus();
+  };
+
+  /** Arrow keys, Home and End move between tabs, and Tab goes on to the panel, as in any tab list. */
+  const moveTab = (event: KeyboardEvent) => {
+    const at = tabs.findIndex((item) => item.id === tab);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = tabs[(to + tabs.length) % tabs.length];
+    setChosen(next.id);
+    document.getElementById(`${id}-tab-${next.id}`)?.focus();
   };
 
   return (
@@ -286,6 +332,8 @@ export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: stri
           )}
         </div>
       </div>
+      {answered && <ShareControls run={run} />}
+      {run.shared && <FromLink shared={run.shared} />}
 
       {run.steps.length > 0 && <AgentTimeline steps={run.steps} />}
 
@@ -295,7 +343,7 @@ export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: stri
 
       {run.status !== "running" && (
         <>
-          <div role="tablist" aria-label="Receipts" className="flex flex-wrap border-t border-rule bg-bg px-16 gutter:px-24">
+          <div role="tablist" aria-label="Receipts" onKeyDown={moveTab} className="flex flex-wrap border-t border-rule bg-bg px-16 gutter:px-24">
             {tabs.map((item) => {
               const selected = item.id === tab;
               return (
@@ -306,6 +354,7 @@ export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: stri
                   id={`${id}-tab-${item.id}`}
                   aria-selected={selected}
                   aria-controls={`${id}-panel`}
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => setChosen(item.id)}
                   className={`type-mono-tab cursor-pointer border-b-2 px-12 py-12 pointer-coarse:min-h-target-min ${
                     selected ? "border-accent text-ink" : "border-transparent font-normal text-ink-muted"
@@ -316,7 +365,7 @@ export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: stri
               );
             })}
           </div>
-          <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`} className={indented}>
+          <div ref={panel} id={`${id}-panel`} role="tabpanel" tabIndex={-1} aria-labelledby={`${id}-tab-${tab}`} className={indented}>
             {tab === "answer" && (
               <p className={`max-w-measure-prose ${compactMuted}`}>
                 Click any underlined figure to jump to the row behind it. The checks that ran on this result are

@@ -1,6 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { RedTeam } from "../redteam";
 import { Results } from "../results";
 
 export type LoadedResults = { status: "ok"; results: Results } | { status: "missing" } | { status: "invalid" };
@@ -20,4 +21,14 @@ export function parseResults(text: string | null): LoadedResults {
 export async function loadResults(): Promise<LoadedResults> {
   const text = await readFile(path.join(process.cwd(), "public", "results.json"), "utf8").catch(() => null);
   return parseResults(text);
+}
+
+/** The red-team run, or null when it is missing or malformed: the page then says no run is published. */
+export async function loadRedTeam(): Promise<RedTeam | null> {
+  const text = await readFile(path.join(process.cwd(), "public", "redteam.json"), "utf8").catch(() => null);
+  try {
+    return text === null ? null : (RedTeam.safeParse(JSON.parse(text)).data ?? null);
+  } catch {
+    return null;
+  }
 }

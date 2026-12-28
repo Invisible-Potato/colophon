@@ -11,6 +11,8 @@ export default defineConfig({
     hookTimeout: 900_000,
     // One question at a time, in order, so the free tier's per-minute limit holds.
     fileParallelism: false,
+    // DuckDB keeps a finished worker alive. Every answer is on disk by then, so do not wait 10 seconds for each.
+    teardownTimeout: 1_000,
     reporters: ["default"],
   },
   resolve: {

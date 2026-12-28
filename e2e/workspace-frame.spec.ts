@@ -20,7 +20,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(page).toHaveTitle(`${route.label} · Colophon`);
 
         const results = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
           .analyze();
         expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
       });

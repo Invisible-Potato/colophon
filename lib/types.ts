@@ -89,6 +89,9 @@ export type Fix = {
   params?: FixParams;
 };
 
+/** One loaded file, as an answer names it: the file, the table it became, and its bytes' fingerprint. */
+export type SourceFile = { file: string; table: string; hash: string | null };
+
 export type CleaningRecipe = {
   id: string;
   datasetHash: string; // binds a recipe to a file's bytes, not its name

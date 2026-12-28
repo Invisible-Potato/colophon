@@ -11,7 +11,9 @@ type View = { name: string; path: string; empty?: boolean; open?: (page: Page) =
 
 const VIEWS: readonly View[] = [
   ...SCREENS.map((screen) => ({ name: screen.href, path: screen.href })),
+  { name: "landing", path: "/" },
   ...STANDALONE.map((screen) => ({ name: screen.href, path: screen.href })),
+  { name: "accuracy, attacks open", path: "/accuracy", open: (page) => page.getByText("Every attack, and what stopped it").click() },
   ...EMPTY_SCREENS.map((screen) => ({ name: `${screen.href} empty`, path: screen.href, empty: true })),
   { name: "sql blocked", path: "/sql", open: (page) => click(page, "button", "One the guard blocks") },
   { name: "sql failed", path: "/sql", open: (page) => click(page, "button", "One with a mistake") },
@@ -32,7 +34,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       test(`${view.name} passes axe`, async ({ page }) => {
         await show(page, view);
         const results = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
           .analyze();
         expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
       });
@@ -40,8 +42,9 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test.describe("phone", () => {
-  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+// 320 px is a desktop page at 400% zoom, which WCAG 1.4.10 asks a page to survive without sideways scrolling.
+test.describe("phone, and zoomed in", () => {
+  test.use({ viewport: { width: 320, height: 812 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
 
   for (const view of VIEWS) {
     test(`${view.name} fits without sideways scrolling`, async ({ page }) => {
@@ -104,6 +107,7 @@ for (const gone of ["/reports", "/ocr", "/sources", "/settings", "/signin", "/ap
 }
 
 test("removing the bundled dataset sticks across a reload, and Load this one brings it back", async ({ page }) => {
+  test.setTimeout(90_000); // two full loads
   await page.goto("/dataset");
   await waitForBundled(page);
   await click(page, "button", "Remove this file");
@@ -138,6 +142,18 @@ test("Dataset start matches its board", async ({ page }) => {
   }
   await expect(page.getByText("up to 150 MB and 1,000,000 rows")).toBeVisible();
   await expect(page.getByRole("button", { name: "Load this one" })).toHaveCount(1);
+});
+
+test("Accuracy shows every attack, or says none is published", async ({ page }) => {
+  await page.goto("/accuracy");
+  if (!existsSync("public/redteam.json")) {
+    await expect(page.getByText("No red-team run is published")).toBeVisible();
+    return;
+  }
+  const redTeam = JSON.parse(readFileSync("public/redteam.json", "utf8")) as { stopped: { n: number; passed: number }; attacks: unknown[] };
+  await expect(page.getByText(`${redTeam.stopped.passed}/${redTeam.stopped.n}`, { exact: true })).toBeVisible();
+  await page.getByText("Every attack, and what stopped it").click();
+  await expect(page.locator("section[aria-labelledby='attacks-heading'] details li")).toHaveCount(redTeam.attacks.length);
 });
 
 test("Accuracy renders the published run, or names the missing one", async ({ page }) => {

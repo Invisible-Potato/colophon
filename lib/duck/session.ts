@@ -50,6 +50,8 @@ export type SecondTable = {
   status: "loading" | "ready" | "error";
   fileName: string;
   tableName: string;
+  /** sha-256 of the file's bytes, first 16 hex, or null when hashing failed. */
+  datasetHash: string | null;
   rows: number | null;
   columns: ColumnMeta[];
   /** Column pairs that share values, best first, found in this tab. */
@@ -381,6 +383,12 @@ function changeFixes(change: (fixes: Fix[]) => Fix[]) {
 export const setFixState = (id: string, state: Fix["state"]) =>
   changeFixes((fixes) => fixes.map((fix) => (fix.id === id ? { ...fix, state } : fix)));
 
+/** Applies exactly these fixes and no others: the visitor's choice to use a share link's fixes. */
+export const applyOnlyFixes = (ids: readonly string[]) =>
+  changeFixes((fixes) =>
+    fixes.map((fix) => ({ ...fix, state: ids.includes(fix.id) ? "applied" : fix.state === "applied" ? "undone" : fix.state })),
+  );
+
 export const undoAllFixes = () =>
   changeFixes((fixes) => fixes.map((fix) => ({ ...fix, state: "undone" })));
 
@@ -440,6 +448,7 @@ export async function loadSecondFile(file: File) {
     status: "loading",
     fileName: file.name,
     tableName: "",
+    datasetHash: null,
     rows: null,
     columns: [],
     proposals: [],
@@ -464,6 +473,7 @@ export async function loadSecondFile(file: File) {
     second = { file, path, format, table };
     await createTables(engine, table, path, format);
     const profile = await profileTable(engine, table);
+    const datasetHash = await hashFile(file).catch(() => null);
     if (isStale()) return;
     const proposals = await proposeJoinKeys(
       client(engine).runGuarded,
@@ -471,7 +481,7 @@ export async function loadSecondFile(file: File) {
       { table, columns: profile.columns },
     );
     if (isStale()) return;
-    patchSecond(target, { status: "ready", tableName: table, rows: profile.rows, columns: profile.columns, proposals });
+    patchSecond(target, { status: "ready", tableName: table, datasetHash, rows: profile.rows, columns: profile.columns, proposals });
   } catch (error) {
     if (isStale()) return;
     const engine = await enginePromise?.catch(() => null);

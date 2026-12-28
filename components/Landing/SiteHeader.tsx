@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
+import { SkipLink } from "@/components/ui/SkipLink";
 
 export const siteContainer = "mx-auto w-full max-w-screen-width px-16 gutter:px-48";
 
@@ -8,6 +9,7 @@ const headerLink = "type-nav inline-flex items-center pointer-coarse:min-h-targe
 export function SiteHeader({ current }: { current?: "accuracy" }) {
   return (
     <header className="border-b border-rule">
+      <SkipLink />
       <div className={`${siteContainer} flex flex-wrap items-center justify-between gap-x-32 gap-y-8 py-16`}>
         <Link href="/" className="type-display-answer font-medium text-ink hover:text-ink">
           Colophon

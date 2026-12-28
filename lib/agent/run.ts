@@ -2,7 +2,7 @@ import { buildChartSpec } from "../chart";
 import type { GuardedResult } from "../duck/client";
 import { RESULT_ROW_LIMIT } from "../duck/client";
 import { formatCount } from "../format";
-import type { AgentStep, Analysis, Check, ColumnMeta, Fix, ResultTable, SentRecord, VegaLiteSpec } from "../types";
+import type { AgentStep, Analysis, Check, ColumnMeta, Fix, ResultTable, SentRecord, SourceFile, VegaLiteSpec } from "../types";
 import { toAnalysis } from "./analysis";
 import { writeAnswer, type WrittenAnswer } from "./answer";
 import { mentions, runChecks, tally, worstKind, type JoinStats } from "./checks";
@@ -47,6 +47,12 @@ export type AgentRun = {
   datasetHash: string | null;
   recipeId: string | null;
   fixesApplied: number;
+  /** The fixes in force when this ran, for the export and for a share link. */
+  appliedFixes: Fix[];
+  /** The loaded files, the first table's first. */
+  sources: SourceFile[];
+  /** Set when this ran from a share link: whether the result is the one the link was made with. */
+  shared: { matches: boolean; leftOut: number } | null;
   at: string;
 };
 
@@ -60,6 +66,7 @@ export type AskContext = PayloadContext & {
   datasetOrigin?: Analysis["datasetOrigin"];
   recipeId: string | null;
   fixesApplied: number;
+  sources?: readonly SourceFile[];
 };
 
 export type AgentDeps = {
@@ -69,7 +76,7 @@ export type AgentDeps = {
   now?: () => number;
 };
 
-function failureText(outcome: GuardedResult) {
+export function failureText(outcome: GuardedResult) {
   switch (outcome.status) {
     case "refused":
       return `Refused by the guard: ${outcome.reason}`;
@@ -86,13 +93,16 @@ function failureText(outcome: GuardedResult) {
 
 const rowsText = (result: ResultTable) => `${formatCount(result.rows.length)} ${result.rows.length === 1 ? "row" : "rows"}`;
 
-export async function askQuestion(
+/**
+ * The record of one question, and the steps that need no model. A question and a share link both keep their
+ * record here, so an answer opened from a link gets the same checks and the same receipts.
+ */
+export function openRecord(
   question: string,
   context: AskContext,
-  deps: AgentDeps,
+  now: () => number,
   onUpdate: (run: AgentRun) => void = () => undefined,
-): Promise<AgentRun> {
-  const now = deps.now ?? (() => performance.now());
+) {
   const startedAt = now();
   const run: AgentRun = {
     id: crypto.randomUUID(),
@@ -119,6 +129,9 @@ export async function askQuestion(
     datasetHash: context.datasetHash,
     recipeId: context.recipeId,
     fixesApplied: context.fixesApplied,
+    appliedFixes: (context.fixes ?? []).filter((fix) => fix.state === "applied"),
+    sources: [...(context.sources ?? [])],
+    shared: null,
     at: new Date().toISOString(),
   };
 
@@ -139,27 +152,8 @@ export async function askQuestion(
     return run;
   };
 
-  async function call(body: string, purpose: SentRecord["purpose"]) {
-    run.sent.push({ purpose, body, bytes: byteLength(body), at: new Date().toISOString() });
-    publish();
-    const started = now();
-    let response: AskResponse;
-    try {
-      response = await deps.post(body);
-    } catch {
-      response = { ok: false, error: "The request could not reach the server." };
-    }
-    if (response.ok) {
-      run.tokens += response.tokens;
-      run.model = response.model;
-      run.promptVersion = response.promptVersion;
-      run.remaining = response.remaining;
-    }
-    return { response, ms: Math.round(now() - started) };
-  }
-
   /** Steps 5 and 6 run here, on the result, with nothing sent anywhere. */
-  async function conclude(result: ResultTable, sql: string, reply: PlanReply) {
+  async function conclude(result: ResultTable, sql: string, reply: Pick<PlanReply, "plan" | "tables" | "chart">) {
     const checkStarted = now();
     run.checks = runChecks(result, {
       question: run.question,
@@ -213,6 +207,45 @@ export async function askQuestion(
     });
   }
 
+  return { run, publish, setStep, finish, conclude };
+}
+
+/** The tables a statement names, or the first table when it names none. */
+export function tablesIn(sql: string, names: readonly string[]) {
+  const named = names.filter((name) => mentions(sql, name));
+  return named.length > 0 ? named : names.slice(0, 1);
+}
+
+export const ranFrom = (result: ResultTable, tables: readonly string[]) => `${rowsText(result)} from ${tables.join(" joined with ")}`;
+
+export async function askQuestion(
+  question: string,
+  context: AskContext,
+  deps: AgentDeps,
+  onUpdate?: (run: AgentRun) => void,
+): Promise<AgentRun> {
+  const now = deps.now ?? (() => performance.now());
+  const { run, publish, setStep, finish, conclude } = openRecord(question, context, now, onUpdate);
+
+  async function call(body: string, purpose: SentRecord["purpose"]) {
+    run.sent.push({ purpose, body, bytes: byteLength(body), at: new Date().toISOString() });
+    publish();
+    const started = now();
+    let response: AskResponse;
+    try {
+      response = await deps.post(body);
+    } catch {
+      response = { ok: false, error: "The request could not reach the server." };
+    }
+    if (response.ok) {
+      run.tokens += response.tokens;
+      run.model = response.model;
+      run.promptVersion = response.promptVersion;
+      run.remaining = response.remaining;
+    }
+    return { response, ms: Math.round(now() - started) };
+  }
+
   const plan = await call(buildPlanPayload(run.question, context), "plan");
   if (!plan.response.ok) {
     setStep({ n: "1", label: "Understand", detail: plan.response.error, ms: plan.ms, status: "critical" });
@@ -246,8 +279,7 @@ export async function askQuestion(
   let repairMs = 0;
   for (let repairs = 0; ; ) {
     run.sql = sql;
-    const named = context.tables.map(({ name }) => name).filter((name) => mentions(sql, name));
-    run.tablesUsed = named.length > 0 ? named : [run.table];
+    run.tablesUsed = tablesIn(sql, context.tables.map(({ name }) => name));
     const { outcome, ms } = await deps.run(sql);
     const error = failureText(outcome);
     run.attempts.push({ sql, status: outcome.status, error, ms });
@@ -255,7 +287,7 @@ export async function askQuestion(
     if (outcome.status === "ok") {
       run.result = outcome.result;
       if (repairs === 0) {
-        setStep({ n: "4", label: "Run", detail: `${rowsText(outcome.result)} from ${run.tablesUsed.join(" joined with ")}`, ms });
+        setStep({ n: "4", label: "Run", detail: ranFrom(outcome.result, run.tablesUsed), ms });
       } else {
         // The failed run keeps its step: a failure that disappears once fixed is not evidence.
         setStep({

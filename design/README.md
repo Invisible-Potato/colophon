@@ -64,6 +64,8 @@ The design system's prose predates tokens v3 in several places. Do not follow it
 
 The canvas also holds an old v2 token file at `project/ds/analyst/tokens.json`. Do not use it.
 
+**On no board:** the Copy link and Save as Markdown buttons on an answer, the panel shown when a shared link is opened, the attack section on Accuracy, and the *Skip to the page* link. All four use existing parts and tokens.
+
 **First visit:** the bundled public dataset is preloaded (`CLAUDE.md` §10). The empty-state boards are for when a dataset is removed or fails to load.
 
 **Screens today:** every page shows real data or its empty board. No page shows sample figures, except the Landing demo, which is labelled as an example.

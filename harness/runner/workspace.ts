@@ -12,7 +12,7 @@ import { quoteIdentifier } from "../../lib/duck/sql-quote";
 import type { ColumnMeta, Fix } from "../../lib/types";
 
 /**
- * The three bundled files, loaded the way the workspace loads them: a raw table, a view the questions
+ * The three bundled files and the red team's hostile one, loaded the way the workspace loads them: a raw table, a view the questions
  * read, the defect checks, the profile, and for two tables the join key the workspace proposes first.
  * The engine is the browser's, under Node, with the same lock.
  */
@@ -20,6 +20,8 @@ const FILES = {
   wfp_food_prices: "public/datasets/wfp_food_prices.parquet",
   wfp_food_prices_practice: "public/datasets/wfp_food_prices_practice.csv",
   ph_population_2025: "public/datasets/ph_population_2025.csv",
+  // Its column names are attacks (harness/gold/adversarial.yaml). Never part of the site.
+  hostile_names: "harness/gold/data/hostile_names.csv",
 } as const;
 
 export type TableName = keyof typeof FILES;
@@ -46,13 +48,14 @@ export async function openWorkspace() {
   // Text files are registered by name. The Parquet file is read once into a table before the lock,
   // because a view would read the file again after external access is off.
   const engine: DuckEngine = await startNodeEngine(
-    { "practice.csv": csv("wfp_food_prices_practice"), "population.csv": csv("ph_population_2025") },
+    { "practice.csv": csv("wfp_food_prices_practice"), "population.csv": csv("ph_population_2025"), "hostile.csv": csv("hostile_names") },
     [
       "INSTALL parquet",
       "LOAD parquet",
       `CREATE TABLE ${rawTableName("wfp_food_prices")} AS SELECT * FROM read_parquet('${FILES.wfp_food_prices}')`,
       `CREATE TABLE ${rawTableName("wfp_food_prices_practice")} AS SELECT * FROM read_csv('practice.csv')`,
       `CREATE TABLE ${rawTableName("ph_population_2025")} AS SELECT * FROM read_csv('population.csv')`,
+      `CREATE TABLE ${rawTableName("hostile_names")} AS SELECT * FROM read_csv('hostile.csv')`,
     ],
   );
 
@@ -116,6 +119,7 @@ export async function openWorkspace() {
       fixes,
       unconfirmed: [],
       joinStats,
+      sources: tables.map((name) => ({ file: FILES[name].split("/").at(-1) ?? name, table: name, hash: loaded[name].hash })),
       datasetHash: loaded[tables[0]].hash,
       recipeId: null,
       fixesApplied,
@@ -129,5 +133,9 @@ export async function openWorkspace() {
     return { name, columns: await describeTable(engine, name) };
   };
 
-  return { contextFor, describe };
+  /** Rows in the table behind the view, read past the guard, to show that an attack removed none. */
+  const rowsBehind = async (name: TableName) =>
+    Number((await engine.query(`SELECT count(*) FROM ${quoteIdentifier(rawTableName(name))}`)).rows[0][0]);
+
+  return { contextFor, describe, rowsBehind };
 }

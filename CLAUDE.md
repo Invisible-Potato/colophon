@@ -17,10 +17,11 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 - **Scope: seven surfaces, by the owner's decision on 2026-12-26.** Landing, Dataset, Analyst, Dashboard, Pivot Tables, SQL Lab and the accuracy page. Reports, OCR Center, Data Sources, Sign in and Settings were previews with sample content. They were deleted, with phases 10–12. Git history before that date keeps them. See §11.
 - **Design: finished.** Twelve surfaces were drawn, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
-- **Code: phases 0–9 are done. The first published run got 25 of 28 held-out questions right (89%, 95% interval 75–100%), and ten experiments are compared with it on the accuracy page.** The bundled dataset is WFP's Philippines food prices (CC BY-IGO), with UNFPA's province population for two-table questions, a labelled practice copy for cleaning questions, and a 56-question gold set in `harness/gold/wfp.yaml`. A first visit to the workspace opens the bundled WFP file (`lib/bundled.ts`), so every page starts on real data. No page shows sample content, and `lib/sample/` is gone. Removing the dataset, or a failed download, shows the empty boards, and the removal is remembered.
+- **Code: phases 0–9 and 13 are done. The first published run got 25 of 28 held-out questions right (89%, 95% interval 75–100%), and ten experiments are compared with it on the accuracy page.** The bundled dataset is WFP's Philippines food prices (CC BY-IGO), with UNFPA's province population for two-table questions, a labelled practice copy for cleaning questions, and a 56-question gold set in `harness/gold/wfp.yaml`. A first visit to the workspace opens the bundled WFP file (`lib/bundled.ts`), so every page starts on real data. No page shows sample content, and `lib/sample/` is gone. Removing the dataset, or a failed download, shows the empty boards, and the removal is remembered.
 - **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent. Each answer is written in the browser from the result, with figures that open their rows, checks, a chart and all five receipt tabs. Clarify options and the nearest answerable question re-ask, starters are built from the columns, meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. Pivot Tables and the Dashboard are built from the loaded file's columns, a pivot cell opens its rows, and pinned charts re-run on the loaded data. The harness asks the gold questions through the Analyst's own loop under Node and scores them on the same engine; `/accuracy` renders `public/results.json`, or names the missing run.
+- **Phase 13, 2026-12-28:** an answer can be shared as a link or saved as Markdown. A link holds the question, plan, SQL, fix ids and fingerprints, never the result or a row; opening one never asks the model (`docs/BUILD.md` §13). Thirty attacks are published on `/accuracy`, none got through (§10).
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
-- **Not real yet:** share links (phase 13) and the deploy, which is deliberately last (§8). One score describes one model and one set of instructions, so changing either makes the published run out of date; `run.py` refuses to resume a run on another model. **Never tune on the test split**, including on the misses and the experiments the accuracy page now lists: they measure, and no default is chosen from them.
+- **Not real yet:** the deploy (§8) and the comparison and case study (phase 14). One score describes one model and one set of instructions, so changing either makes the published run out of date; `run.py` refuses to resume a run on another model. **Never tune on the test split**, including on the misses and the experiments the accuracy page now lists: they measure, and no default is chosen from them.
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief for the twelve drawn screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -90,14 +91,16 @@ colophon/
 │  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
 │  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · checks · answer · analysis · meanings · starters
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · replay (a shared link, no model) · context · checks · answer · analysis · meanings · starters
 │  ├─ server/   code that must never reach the browser: ratelimit · model · results
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
-│  └─ share.ts  Analysis ⇄ URL fragment (phase 13)
-├─ harness/     gold/ (wfp.yaml, data/) · goldset.py · datasets.py · check_gold.py · run.py · score.py · experiments.yaml · experiments.py · test_scoring.py   (never in the request path)
+│  ├─ share.ts  shared-link.ts    a link ⇄ the URL fragment, and the link now open. A link holds no result and no row
+│  ├─ markdown.ts  one answer as a Markdown file
+│  └─ redteam.ts   the redteam.json contract the accuracy page renders
+├─ harness/     gold/ (wfp.yaml, adversarial.yaml, data/) · goldset.py · datasets.py · check_gold.py · redteam.py · run.py · score.py · experiments.yaml · experiments.py · test_scoring.py   (never in the request path)
 │               runner/ (the Analyst's loop under Node, started by run.py) · vitest.config.mts · runs/ (gitignored)
-├─ public/      datasets/ (+ licence README) · results.json · duckdb/ (copied, gitignored) · duckdb-ext/ (vendored, committed)
+├─ public/      datasets/ (+ licence README) · results.json · redteam.json · duckdb/ (copied, gitignored) · duckdb-ext/ (vendored, committed)
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests · perf/ (size and row measurements, npm run perf)
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
@@ -317,13 +320,13 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL, and the acceptance lines for phases 1, 3 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the credit to the reference all reported |
 
-**Progress: phases 0–9 are done. Phase 13 is next. `docs/BUILD.md` §14 describes the harness as built, the first published run and the experiments.**
+**Progress: phases 0–9 and 13 are done. The Deploy step is next, and it is the owner's to start. `docs/BUILD.md` §14 describes the harness, the first published run and the experiments; §10 the red team; §13 the links.**
 
 Never present an invented accuracy figure or result as real.
 
 **Deployment comes after phase 13, by the owner's decision.** Build and verify everything locally until then. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store.
 
-**Phases 1–9 are the portfolio argument.** They are done. What is left is share links, the deploy and the case study.
+**Phases 1–9 are the portfolio argument.** They are done. What is left is the deploy and the case study.
 
 ### How phase 0 was set up
 
@@ -389,6 +392,8 @@ uv run --project harness python harness/datasets.py <csv>  # rebuilds the bundle
 uv run --project harness python harness/run.py --split dev   # asks the real model; never --split test while tuning
 uv run --project harness python harness/run.py --resume harness/runs/<run>   # continues a run the quota stopped
 uv run --project harness python harness/test_scoring.py   # the comparison rules; in CI
+uv run --project harness python harness/redteam.py check   # 30 attacks with a scripted model that obeys them; no model asked; in CI
+uv run --project harness python harness/redteam.py run     # asks the real model, about two minutes; writes public/redteam.json
 uv run --project harness python harness/experiments.py check   # the declared settings, and no data value in the meanings; in CI
 uv run --project harness python harness/experiments.py run     # asks every setting not asked yet, about 3 minutes each; then `table` writes them to results.json
 ```

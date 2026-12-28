@@ -17,7 +17,7 @@ export async function hashResult(result: ResultTable) {
 export type AnalysisParts = {
   id: string;
   question: string;
-  reply: PlanReply;
+  reply: Pick<PlanReply, "plan" | "tables">;
   sql: string;
   table: string;
   result: ResultTable;

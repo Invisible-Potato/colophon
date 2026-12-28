@@ -20,9 +20,11 @@ import {
   type QuestionType,
   type Results,
 } from "@/lib/results";
-import { loadResults } from "@/lib/server/results";
+import type { RedTeam } from "@/lib/redteam";
+import { loadRedTeam, loadResults } from "@/lib/server/results";
 import { ConfigTable } from "./ConfigTable";
 import { QuestionList } from "./QuestionList";
+import { Attacks } from "./Attacks";
 import { NextRun, StaleNotice } from "./RunTiming";
 
 export const metadata: Metadata = { title: "How often is this right?" };
@@ -33,6 +35,11 @@ const banner = "type-body-compact rounded-md border border-rule-strong bg-surfac
 async function getResults() {
   "use cache";
   return loadResults();
+}
+
+async function getRedTeam() {
+  "use cache";
+  return loadRedTeam();
 }
 
 const ruleFor = (type: QuestionType) =>
@@ -141,7 +148,7 @@ function Experiments({ configs, notes }: { configs: readonly Config[]; notes: re
   );
 }
 
-function Run({ results }: { results: Results }) {
+function Run({ results, redTeam }: { results: Results; redTeam: RedTeam | null }) {
   const { accuracy, secondary, by_cleaning: cleaning } = results;
   const published = results.split === "test" && results.complete && !results.subset;
   const interval = plusMinus(accuracy.ci);
@@ -307,20 +314,22 @@ function Run({ results }: { results: Results }) {
         )}
       </section>
 
+      <Attacks redTeam={redTeam} />
+
       <QuestionList rows={results.gold} />
     </>
   );
 }
 
 export default async function Page() {
-  const loaded = await getResults();
+  const [loaded, redTeam] = await Promise.all([getResults(), getRedTeam()]);
 
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader current="accuracy" />
 
-      <main className={`${siteContainer} flex flex-col gap-48 py-24`}>
-        {loaded.status === "ok" ? <Run results={loaded.results} /> : <NoRun invalid={loaded.status === "invalid"} />}
+      <main id="main" tabIndex={-1} className={`${siteContainer} flex flex-col gap-48 py-24 outline-none`}>
+        {loaded.status === "ok" ? <Run results={loaded.results} redTeam={redTeam} /> : <NoRun invalid={loaded.status === "invalid"} />}
       </main>
 
       <footer className="border-t border-rule">

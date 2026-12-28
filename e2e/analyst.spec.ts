@@ -102,7 +102,7 @@ test("a failed query repairs itself and both steps stay in the record", async ({
 
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
 });
@@ -146,7 +146,7 @@ test("the answer card: a written answer, figures that open their rows, checks an
 
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
 });
@@ -206,7 +206,9 @@ test("clarify, unanswerable and a refusal from the server each stop without runn
   await expect(page.getByText("Stopped to ask: Busiest by rows or by stock?")).toBeVisible();
   await page.getByLabel("Ask the data a question.").fill("Does rainfall matter?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page.getByText("Missing: rainfall", { exact: false })).toBeVisible();
+  await expect(page.getByRole("article").getByText("Missing: rainfall", { exact: false })).toBeVisible();
+  // Said to a screen reader too, since the card appears without moving focus.
+  await expect(page.getByRole("status").filter({ hasText: "Missing: rainfall" })).toBeAttached();
   await page.getByLabel("Ask the data a question.").fill("One more?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByText("Daily limit reached: 25 model requests a day", { exact: false }).first()).toBeVisible();

@@ -7,8 +7,8 @@ import { Rail, smallText } from "@/components/Screen/parts";
 import { useDataSession } from "@/components/Screen/SampleState";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
-import { confirmedSemantics, unconfirmedColumns } from "@/lib/agent/meanings";
-import { askQuestion, postToRoute, type AgentRun, type AskContext } from "@/lib/agent/run";
+import { contextFor } from "@/lib/agent/context";
+import { askQuestion, postToRoute, type AgentRun } from "@/lib/agent/run";
 import { MAX_QUESTION_CHARS } from "@/lib/agent/schema";
 import { buildStarters } from "@/lib/agent/starters";
 import { runSql, type LoadedFile } from "@/lib/duck/session";
@@ -16,30 +16,23 @@ import { formatCount } from "@/lib/format";
 
 const isNumber = (type: string) => /^(U?TINYINT|U?SMALLINT|U?INTEGER|U?BIGINT|U?HUGEINT|FLOAT|DOUBLE|DECIMAL)/i.test(type);
 
-/** Built from the loaded file. Only names, types, the confirmed key and confirmed meanings reach a request. */
-function contextFor(file: LoadedFile): AskContext {
-  const names = file.columns.map(({ name }) => name);
-  const second = file.second?.status === "ready" && file.second.key ? file.second : null;
-  const fixesApplied = file.cleaning.fixes.filter((fix) => fix.state === "applied").length;
-  return {
-    tables: [
-      { name: file.tableName, columns: file.columns.map(({ name, type }) => ({ name, type })) },
-      ...(second ? [{ name: second.tableName, columns: second.columns.map(({ name, type }) => ({ name, type })) }] : []),
-    ],
-    join: second?.key ?? null,
-    semantics: confirmedSemantics(file.meanings, names),
-    profile: file.columns,
-    fixes: file.cleaning.fixes,
-    unconfirmed: unconfirmedColumns(file.meanings, names),
-    joinStats: second?.stats ?? null,
-    datasetHash: file.datasetHash,
-    datasetOrigin: file.origin,
-    recipeId: fixesApplied > 0 ? file.cleaning.recipeId : null,
-    fixesApplied,
-  };
-}
-
 const intentMark = { clarify: { mark: "⚠", tone: "text-warning", word: "should ask" }, unanswerable: { mark: "✕", tone: "text-critical", word: "should refuse" } } as const;
+
+/** What a screen reader hears when a question finishes, since the card appears without moving focus. */
+function outcomeOf(run: AgentRun | undefined) {
+  switch (run?.status) {
+    case "answered":
+      return `Answered. ${run.answer?.text ?? ""}`;
+    case "clarify":
+      return `It asks which you mean: ${run.reply?.clarify?.question ?? ""}`;
+    case "unanswerable":
+      return `This table cannot answer that. Missing: ${run.reply?.unanswerable?.missing ?? ""}`;
+    case "failed":
+      return `Not answered. ${run.error ?? ""}`;
+    default:
+      return "";
+  }
+}
 
 function Ask({ file }: { file: LoadedFile }) {
   // A question handed over from the Pivot page waits here, unsent, until the user asks.
@@ -72,6 +65,9 @@ function Ask({ file }: { file: LoadedFile }) {
   return (
     <div className="flex flex-col gap-32">
       <h1 className="sr-only">Analyst</h1>
+      <p role="status" className="sr-only">
+        {outcomeOf(runs[0])}
+      </p>
       <Rail>
         <form onSubmit={submit} className="flex flex-col gap-12">
           <label htmlFor="question" className="type-display-title">

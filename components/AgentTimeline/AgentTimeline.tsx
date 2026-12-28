@@ -5,6 +5,9 @@ import { statusGlyph } from "@/lib/status";
 
 export type { TimelineStep };
 
+/** Said, not only drawn: a glyph alone tells a screen reader nothing (CLAUDE.md rule 9). */
+const spoken = { good: "Passed: ", warning: "To note: ", serious: "Problem: ", critical: "Failed: " } as const;
+
 const glyphColor = {
   good: "text-good",
   warning: "text-warning",
@@ -27,7 +30,10 @@ function StepRow({ step }: { step: TimelineStep }) {
             {statusGlyph[step.status]}
           </span>
         )}
-        <span className={`min-w-0 break-words ${step.status ? "text-ink-muted" : "text-ink"}`}>{step.detail}</span>
+        <span className={`min-w-0 break-words ${step.status ? "text-ink-muted" : "text-ink"}`}>
+          {step.status && <span className="sr-only">{spoken[step.status]}</span>}
+          {step.detail}
+        </span>
       </span>
       <span className="type-mono-figure col-start-3 row-start-1 text-right text-ink-faint tabular-nums gutter:col-auto gutter:row-auto">
         {step.msLabel ?? formatDuration(step.ms)}

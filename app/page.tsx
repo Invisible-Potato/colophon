@@ -11,7 +11,7 @@ export default function LandingPage() {
     <div className="flex flex-1 flex-col">
       <SiteHeader />
 
-      <main className="flex flex-col gap-64 pb-64">
+      <main id="main" tabIndex={-1} className="flex flex-col gap-64 pb-64 outline-none">
         <section className={`${container} flex flex-col items-center gap-24 pt-64 text-center`}>
           <p className="type-label inline-flex items-center gap-8 rounded-pill border border-rule px-16 py-8 text-ink-muted">
             <span aria-hidden="true" className="size-8 shrink-0 rounded-pill bg-good" />

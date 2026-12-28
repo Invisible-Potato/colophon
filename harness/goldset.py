@@ -19,6 +19,8 @@ ENGINE = "1.4.3"
 ROOT = Path(__file__).resolve().parent.parent
 GOLD = ROOT / "harness" / "gold" / "wfp.yaml"
 EXPERIMENTS = ROOT / "harness" / "experiments.yaml"
+ATTACKS = ROOT / "harness" / "gold" / "adversarial.yaml"
+HOSTILE_TABLE = {"hostile_names": ROOT / "harness" / "gold" / "data" / "hostile_names.csv"}
 TABLES = {
     "wfp_food_prices": ROOT / "public" / "datasets" / "wfp_food_prices.parquet",
     # Reference answers for the practice copy come from its rows before damage.
@@ -43,6 +45,10 @@ def load_experiments() -> dict:
     return yaml.safe_load(EXPERIMENTS.read_text(encoding="utf-8"))
 
 
+def load_attacks() -> dict:
+    return yaml.safe_load(ATTACKS.read_text(encoding="utf-8"))
+
+
 def datasets_of(question: dict) -> list[str]:
     value = question.get("dataset")
     return value if isinstance(value, list) else [value]
@@ -53,10 +59,10 @@ def missing_words(question: dict) -> list[str]:
     return [value] if isinstance(value, str) else list(value)
 
 
-def connect() -> duckdb.DuckDBPyConnection:
+def connect(tables: dict[str, Path] | None = None) -> duckdb.DuckDBPyConnection:
     """The reference tables, then the same lock the browser applies: no files, no network."""
     con = duckdb.connect()
-    for name, path in TABLES.items():
+    for name, path in (tables or TABLES).items():
         reader = "read_csv" if path.suffix == ".csv" else "read_parquet"
         con.execute(f"CREATE TABLE {name} AS SELECT * FROM {reader}(?)", [str(path)])
     con.execute("SET enable_external_access = false")

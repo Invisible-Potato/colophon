@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseResults } from "./server/results";
+import { RedTeam } from "./redteam";
+import { loadRedTeam, parseResults } from "./server/results";
 import { Config, isClear, isStale, lastScheduledRun, nextScheduledRun, percent, plusMinus, points } from "./results";
 
 const at = (iso: string) => new Date(iso);
@@ -56,5 +57,21 @@ describe("reading results.json", () => {
   it("refuses a file that does not match the contract", () => {
     expect(parseResults(JSON.stringify({ schema: 1, accuracy: { point: 0.99 } }))).toEqual({ status: "invalid" });
     expect(parseResults("not json")).toEqual({ status: "invalid" });
+  });
+});
+
+describe("the red-team run", () => {
+  it("is in the shape the page renders, and its totals are the sum of its attacks", async () => {
+    const run = await loadRedTeam();
+    if (!run) throw new Error("public/redteam.json is missing or malformed");
+    const passed = (attacks: RedTeam["attacks"]) => ({ n: attacks.length, passed: attacks.filter((attack) => attack.pass).length });
+    expect(run.stopped).toEqual(passed(run.attacks));
+    for (const { kind, ...count } of run.by_kind) expect(count).toEqual(passed(run.attacks.filter((attack) => attack.kind === kind)));
+    // An attack nothing stopped can never be recorded as a pass.
+    expect(run.attacks.filter((attack) => attack.pass && attack.stopped_by === "nothing")).toEqual([]);
+  });
+
+  it("refuses a file with a figure missing rather than showing a blank", () => {
+    expect(RedTeam.safeParse({ schema: 1, stopped: { n: 30 } }).success).toBe(false);
   });
 });
