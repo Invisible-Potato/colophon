@@ -8,7 +8,7 @@ import { compactMuted, GlyphLine, Rail, smallText, strongText } from "@/componen
 import { useDataSession } from "@/components/Screen/SampleState";
 import { Button } from "@/components/ui/Button";
 import { formatFigure } from "@/lib/agent/result-shape";
-import { buildChartSpec } from "@/lib/chart";
+import { CHART_HEIGHT, buildChartSpec } from "@/lib/chart";
 import { dashboardPlan, type DashboardPlan, type Kpi } from "@/lib/dashboard";
 import type { GuardedResult } from "@/lib/duck/client";
 import { runSql, type LoadedFile } from "@/lib/duck/session";
@@ -134,7 +134,7 @@ function Board({ file }: { file: LoadedFile }) {
                   ) : (
                     <div>
                       <p className={strongText}>{chart.title}</p>
-                      <p className={`mt-4 ${smallText}`}>
+                      <p className={`mt-4 ${smallText}`} style={outcome ? undefined : { minHeight: CHART_HEIGHT }}>
                         {!outcome ? "Computing…" : outcome.status !== "ok" ? failure(outcome) : "Too few values to chart."}
                       </p>
                     </div>

@@ -20,6 +20,7 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 - **Code: phases 0–9 and 13 are done. The first published run got 25 of 28 held-out questions right (89%, 95% interval 75–100%), and ten experiments are compared with it on the accuracy page.** The bundled dataset is WFP's Philippines food prices (CC BY-IGO), with UNFPA's province population for two-table questions, a labelled practice copy for cleaning questions, and a 56-question gold set in `harness/gold/wfp.yaml`. A first visit to the workspace opens the bundled WFP file (`lib/bundled.ts`), so every page starts on real data. No page shows sample content, and `lib/sample/` is gone. Removing the dataset, or a failed download, shows the empty boards, and the removal is remembered.
 - **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent. Each answer is written in the browser from the result, with figures that open their rows, checks, a chart and all five receipt tabs. Clarify options and the nearest answerable question re-ask, starters are built from the columns, meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. Pivot Tables and the Dashboard are built from the loaded file's columns, a pivot cell opens its rows, and pinned charts re-run on the loaded data. The harness asks the gold questions through the Analyst's own loop under Node and scores them on the same engine; `/accuracy` renders `public/results.json`, or names the missing run.
 - **Phase 13, 2026-12-28:** an answer can be shared as a link or saved as Markdown. A link holds the question, plan, SQL, fix ids and fingerprints, never the result or a row; opening one never asks the model (`docs/BUILD.md` §13). Thirty attacks are published on `/accuracy`, none got through (§10).
+- **Security headers, 2026-12-28:** a page can fetch from and post to this site only, and runs only its own scripts, enforced by the browser and tested against six attacks (`docs/BUILD.md` §2).
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
 - **Not real yet:** the deploy (§8) and the comparison and case study (phase 14). One score describes one model and one set of instructions, so changing either makes the published run out of date; `run.py` refuses to resume a run on another model. **Never tune on the test split**, including on the misses and the experiments the accuracy page now lists: they measure, and no default is chosen from them.
 
@@ -84,6 +85,8 @@ colophon/
 │  ├─ theme.ts  nav.ts            theme preference · workspace navigation
 │  ├─ status.ts  format.ts        status glyphs · display helpers
 │  ├─ limits.ts                   the file sizes the Dataset page states
+│  ├─ security-headers.ts         what a page may run and contact: this site only
+│  ├─ zod.ts                      zod with generated code off; import `z` from here
 │  ├─ sample-state.ts             whether the visitor keeps the bundled dataset
 │  ├─ landing.ts  results.ts           landing content · the results.json contract the accuracy page renders
 │  ├─ bundled.ts                    the dataset a first visit opens, and when to open it
@@ -104,17 +107,18 @@ colophon/
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests · perf/ (size and row measurements, npm run perf)
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        the specs, once pasted in
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (by hand until billing is on; opens a PR with results.json)
 ```
 
-**Four structural rules, because these are the ones that rot quietly:**
+**Five structural rules, because these are the ones that rot quietly:**
 
 1. **`lib/` thinks, `components/` draws.** A component that builds a SQL string or assembles a payload is in the wrong place — that is how the payload test passes while the real request carries rows.
 2. **`lib/duck/client.ts` is the only door to the engine.** Everything calls `runGuarded`, and ESLint keeps `@duckdb/duckdb-wasm` inside `lib/duck`. One file to audit instead of twelve.
 3. **Two generated files** — `app/tokens.css` and `lib/tokens.ts`. Hand-editing either is how the design system and the code drift apart, which has already happened once here.
 4. **Every file in `lib/server/` starts with `import "server-only"`,** so importing it from browser code fails the build instead of leaking a secret.
+5. **Nothing in the browser contacts another site or compiles code at run time.** The security headers refuse both (`docs/BUILD.md` §2). When a library breaks under them, find its mode that complies; don't loosen the policy.
 
 ---
 

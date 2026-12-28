@@ -135,3 +135,31 @@ for (const path of ["/", "/accuracy", ...SCREENS.map(({ href }) => href)]) {
     }
   });
 }
+
+// The sidebar is as tall as the page, so its last line drops when results arrive. The browser used to follow that line
+// and throw the window to the bottom, away from the control in use. Holding the engine back makes it happen every time.
+for (const { path, name } of [
+  { path: "/pivot", name: "Columns: group dates by" },
+  { path: "/dashboard", name: "See the dataset" },
+]) {
+  test(`${path}: results that arrive late do not move the page away from the control in use`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      const send = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, ...message: unknown[]) {
+        const late = document.body?.innerText.includes("Computing…");
+        setTimeout(() => Reflect.apply(send, this, message), late ? 200 : 0);
+      } as typeof send;
+    });
+    await page.goto(path);
+    const pending = page.getByText("Computing…");
+    await expect(pending.first()).toBeVisible({ timeout: 45_000 });
+    const control = page.getByRole("main").getByLabel(name).or(page.getByRole("main").getByRole("link", { name })).first();
+    await tabTo(page, control);
+    expect(await pending.count()).toBeGreaterThan(0);
+    await expect(pending).toHaveCount(0, { timeout: 45_000 });
+    await expect(page.getByRole("main").locator("table, svg[role='img']").first()).toBeVisible();
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport();
+  });
+}

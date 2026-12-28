@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { MEANINGS, openStore } from "../store";
 import type { SentRecord } from "../types";
 import { buildMeaningsPayload, byteLength, type Semantics, type TableSource } from "./payload";

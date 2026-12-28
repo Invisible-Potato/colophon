@@ -3,6 +3,9 @@ import type { PlanReply } from "./agent/schema";
 import { chart as palette, color, font, type ThemeId } from "./tokens";
 import type { ResultTable, VegaLiteSpec } from "./types";
 
+/** In pixels. A chart's box keeps this height while it loads, so nothing below it moves when it is drawn. */
+export const CHART_HEIGHT = 220;
+
 /** Rule 7: four categorical slots. A fifth series folds into Other, never a new hue. */
 export const MAX_SERIES = 4;
 export const MAX_BARS = 30;

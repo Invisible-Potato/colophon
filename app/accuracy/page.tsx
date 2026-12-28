@@ -32,16 +32,6 @@ export const metadata: Metadata = { title: "How often is this right?" };
 const card = "rounded-card border border-rule bg-surface p-24 shadow-card";
 const banner = "type-body-compact rounded-md border border-rule-strong bg-surface px-16 py-12";
 
-async function getResults() {
-  "use cache";
-  return loadResults();
-}
-
-async function getRedTeam() {
-  "use cache";
-  return loadRedTeam();
-}
-
 const ruleFor = (type: QuestionType) =>
   type === "ambiguous" || type === "unanswerable" || type === "adversarial" ? PASS_RULES[type] : PASS_RULES.answer;
 
@@ -321,8 +311,9 @@ function Run({ results, redTeam }: { results: Results; redTeam: RedTeam | null }
   );
 }
 
-export default async function Page() {
-  const [loaded, redTeam] = await Promise.all([getResults(), getRedTeam()]);
+export default function Page() {
+  const loaded = loadResults();
+  const redTeam = loadRedTeam();
 
   return (
     <div className="flex flex-1 flex-col">

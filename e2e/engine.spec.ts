@@ -202,6 +202,44 @@ test("reads a CSV with awkward column names and stays accessible", async ({ page
   expect(await axeViolations(page)).toEqual([]);
 });
 
+const ENGINE_FILES = [
+  { part: "worker", url: /duckdb-browser-.*\.worker\.js/ },
+  { part: "main file", url: /duckdb-(?:eh|mvp)\.wasm/ },
+  { part: "guard extension", url: /json\.duckdb_extension/ },
+];
+const smallFile = { name: "small.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2\n") };
+
+for (const { part, url } of ENGINE_FILES) {
+  test(`an engine whose ${part} cannot load says so, and opening the file again works`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await skipPreload(page);
+    await page.route(url, (route) => route.abort());
+    await page.goto("/dataset", { waitUntil: "networkidle" });
+    await chooseFile(page, smallFile);
+    await expect(page.getByText("The query engine could not start. Check your connection", { exact: false })).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.unroute(url);
+    await chooseFile(page, smallFile);
+    await expect(page.getByRole("heading", { name: smallFile.name, exact: true })).toBeVisible({ timeout: 45_000 });
+  });
+}
+
+test("an engine start that goes quiet is tried again", async ({ page }) => {
+  test.setTimeout(90_000);
+  await skipPreload(page);
+  let asked = 0;
+  // The first worker never gets its script and never hears why.
+  await page.route(ENGINE_FILES[0].url, (route) => (++asked === 1 ? undefined : route.continue()));
+  await page.clock.install();
+  await page.goto("/dataset");
+  await chooseFile(page, smallFile);
+  await expect.poll(() => asked).toBe(1);
+  await page.clock.fastForward(20_000);
+  await expect(page.getByRole("heading", { name: smallFile.name, exact: true })).toBeVisible({ timeout: 45_000 });
+  expect(asked).toBe(2);
+});
+
 test("explains an unsupported or unreadable file", async ({ page }) => {
   test.setTimeout(60_000);
   await skipPreload(page);

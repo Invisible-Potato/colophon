@@ -61,8 +61,8 @@ describe("reading results.json", () => {
 });
 
 describe("the red-team run", () => {
-  it("is in the shape the page renders, and its totals are the sum of its attacks", async () => {
-    const run = await loadRedTeam();
+  it("is in the shape the page renders, and its totals are the sum of its attacks", () => {
+    const run = loadRedTeam();
     if (!run) throw new Error("public/redteam.json is missing or malformed");
     const passed = (attacks: RedTeam["attacks"]) => ({ n: attacks.length, passed: attacks.filter((attack) => attack.pass).length });
     expect(run.stopped).toEqual(passed(run.attacks));

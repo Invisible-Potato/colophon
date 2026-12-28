@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /**
  * public/redteam.json, written by harness/redteam.py: 30 attacks and what stopped each one. The accuracy page

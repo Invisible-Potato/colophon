@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /**
  * public/results.json, written by harness/score.py: the contract between the harness and /accuracy

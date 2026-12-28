@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { openStore, RECIPES as STORE } from "../store";
 import type { CleaningRecipe, Fix } from "../types";
 

@@ -8,6 +8,7 @@ import {
   DUCKDB_ENGINE_VERSION,
   ENGINE_FILE_PATH,
   ENGINE_QUERY_CONFIG,
+  ENGINE_START_QUIET_MS,
   EXTENSION_REPOSITORY_PATH,
   LOCAL_FILE_DIRECTORY,
 } from "./config";
@@ -22,7 +23,27 @@ type Runtime = { worker: Worker; db: duckdb.AsyncDuckDB; connection: duckdb.Asyn
 
 const RESTARTED = "The engine restarted before this query finished.";
 
-async function startRuntime(): Promise<Runtime> {
+type StartWatch = {
+  /** Rejects when the start fails or goes quiet. */
+  signal: Promise<never>;
+  alive: () => void;
+  fail: (reason: string) => void;
+  end: () => void;
+};
+
+/** The library drops its pending requests when a worker fails, so without this a failed start never ends. */
+function watchStart(quietMs: number): StartWatch {
+  const { signal, halt } = haltSignal();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => halt(new Error(`Nothing happened for ${quietMs / 1000} seconds.`)), quietMs);
+  };
+  alive();
+  return { signal, alive, fail: (reason) => halt(new Error(reason)), end: () => clearTimeout(timer) };
+}
+
+async function startRuntime(watch: StartWatch, onWorker: (worker: Worker) => void): Promise<Runtime> {
   const base = `${window.location.origin}${ENGINE_FILE_PATH}`;
   const bundle = await duckdb.selectBundle({
     mvp: { mainModule: `${base}/duckdb-mvp.wasm`, mainWorker: `${base}/duckdb-browser-mvp.worker.js` },
@@ -31,8 +52,19 @@ async function startRuntime(): Promise<Runtime> {
   if (!bundle.mainWorker) throw new Error("No DuckDB worker is available for this browser.");
 
   const worker = new Worker(bundle.mainWorker);
+  onWorker(worker);
+  worker.addEventListener("error", () => watch.fail("Its worker did not load."));
+  // The worker never reports a main module it could not fetch, so ask here too. Not from the cache: the worker is
+  // filling it.
+  void fetch(bundle.mainModule, { method: "HEAD", cache: "no-store" }).then(
+    (response) => {
+      if (!response.ok) watch.fail(`Its main file was not found (HTTP ${response.status}).`);
+    },
+    () => watch.fail("Its main file could not be downloaded."),
+  );
   const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
-  await db.instantiate(bundle.mainModule);
+  await db.instantiate(bundle.mainModule, null, watch.alive);
+  watch.alive();
   await db.open({
     allowUnsignedExtensions: false,
     query: ENGINE_QUERY_CONFIG,
@@ -53,7 +85,7 @@ function haltSignal() {
 export async function createBrowserEngine(
   onRestart: (engine: BrowserEngine) => Promise<void>,
 ): Promise<BrowserEngine> {
-  let runtime = await startRuntime();
+  let runtime: Runtime;
   let queue: Promise<unknown> = Promise.resolve();
   let generation = 0;
   let current = haltSignal();
@@ -76,10 +108,15 @@ export async function createBrowserEngine(
     return result;
   };
 
-  const prepare = async () => {
+  const prepare = async (watch: StartWatch) => {
     const origin = window.location.origin;
+    const query = async (sql: string) => {
+      const result = await run(sql);
+      watch.alive();
+      return result;
+    };
     await hardenEngine(
-      { query: run },
+      { query },
       {
         extensionRepository: `${origin}${EXTENSION_REPOSITORY_PATH}`,
         extensions: BROWSER_EXTENSIONS,
@@ -92,7 +129,38 @@ export async function createBrowserEngine(
     }
   };
 
-  await prepare();
+  /** Starts a worker and locks it down. A start that fails or goes quiet is thrown away and tried once more. */
+  const start = async () => {
+    for (const [attempt, quietMs] of ENGINE_START_QUIET_MS.entries()) {
+      const startedIn = (generation += 1);
+      current.halt(new Error(RESTARTED));
+      current = haltSignal();
+      queue = Promise.resolve();
+      const watch = watchStart(quietMs);
+      let worker: Worker | undefined;
+      const boot = async () => {
+        const started = await startRuntime(watch, (created) => {
+          worker = created;
+        });
+        if (startedIn !== generation) return;
+        runtime = started;
+        await prepare(watch);
+      };
+      try {
+        await Promise.race([boot(), watch.signal]);
+        return;
+      } catch (error) {
+        worker?.terminate();
+        if (attempt < ENGINE_START_QUIET_MS.length - 1) continue;
+        const cause = error instanceof Error ? error.message : String(error);
+        throw new Error(`The query engine could not start. Check your connection, then open the file again. ${cause}`);
+      } finally {
+        watch.end();
+      }
+    }
+  };
+
+  await start();
 
   const registerFile = async (path: string, file: File) => {
     await runtime.db.registerFileHandle(path, file, duckdb.DuckDBDataProtocol.BROWSER_FILEREADER, true);
@@ -102,13 +170,8 @@ export async function createBrowserEngine(
   };
 
   const rebuild = async () => {
-    generation += 1;
-    current.halt(new Error(RESTARTED));
-    current = haltSignal();
-    await runtime.worker.terminate();
-    runtime = await startRuntime();
-    queue = Promise.resolve();
-    await prepare();
+    runtime.worker.terminate();
+    await start();
     await onRestart({ ...engine, query: run, registerFile, dropFile });
   };
 

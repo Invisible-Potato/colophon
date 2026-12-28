@@ -1,5 +1,5 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { RedTeam } from "../redteam";
 import { Results } from "../results";
@@ -17,15 +17,24 @@ export function parseResults(text: string | null): LoadedResults {
   }
 }
 
-/** Read at build time. The path is fixed, so the build traces this one file rather than the project. */
-export async function loadResults(): Promise<LoadedResults> {
-  const text = await readFile(path.join(process.cwd(), "public", "results.json"), "utf8").catch(() => null);
-  return parseResults(text);
+/**
+ * Read while the page is built, and synchronously so the whole page is prebuilt: a published run changes only with a
+ * deploy. A page the server rebuilt later would also lose its list of allowed scripts (scripts/lock-scripts.mjs).
+ * The path is fixed, so the build traces these two files rather than the project.
+ */
+function readPublished(name: "results.json" | "redteam.json"): string | null {
+  try {
+    return readFileSync(path.join(process.cwd(), "public", name), "utf8");
+  } catch {
+    return null;
+  }
 }
 
+export const loadResults = (): LoadedResults => parseResults(readPublished("results.json"));
+
 /** The red-team run, or null when it is missing or malformed: the page then says no run is published. */
-export async function loadRedTeam(): Promise<RedTeam | null> {
-  const text = await readFile(path.join(process.cwd(), "public", "redteam.json"), "utf8").catch(() => null);
+export function loadRedTeam(): RedTeam | null {
+  const text = readPublished("redteam.json");
   try {
     return text === null ? null : (RedTeam.safeParse(JSON.parse(text)).data ?? null);
   } catch {

@@ -97,6 +97,23 @@ No Docker, no WSL2, no Makefiles. PowerShell scripts under `scripts/`.
 
 Vercel Hobby. One route handler, `/api/ask` (Node runtime — `crypto` for the IP hash).
 
+### Security headers — as built, 2026-12-28
+
+A content security policy tells the browser what a page may run and which sites it may contact. Ours says: this site only. So even a script that got into a page could not post the opened rows to another server. It is in two parts, because each does what the other cannot:
+
+- **The header**, `lib/security-headers.ts`, sent with every response. Requests, images, fonts, forms and workers go to this site only, no other site can frame a page, and `eval` is refused. It also sends `nosniff`, `X-Frame-Options`, `Referrer-Policy: same-origin` and a `Permissions-Policy` that switches off the camera, microphone, location, payment and USB.
+- **The list of allowed inline scripts**, written into each prebuilt page by `scripts/lock-scripts.mjs` right after `next build`. Next puts inline scripts of its own in every page, and they differ per page and per build. Each page lists the hash of its own, and the browser refuses every other inline script.
+
+**Why not the usual nonce:** it needs every page rendered per visit, which gives up prebuilt pages, and Next documents it as incompatible with the partial prerendering this project uses. **Why not `'unsafe-inline'` alone:** an injected script would run. The header still carries it, so a page served without its list keeps working with the weaker rule instead of going blank. `e2e/security.spec.ts` fails if any page lacks its list.
+
+**What had to change:** Vega reads its chart expressions instead of compiling them (`ast: true`), zod's generated code is off (`lib/zod.ts`), and `/accuracy` is fully static. It used to be rebuilt by the server every 15 minutes, though a published run changes only with a deploy, and a rebuilt page has no list.
+
+**The engine's worker has its own policy**, because a worker obeys the headers of its own script: WebAssembly and this site, nothing else.
+
+**Proof, `e2e/security.spec.ts`:** every page loads with no complaint from the browser. The path from opening a file to a line chart and two downloads works, and contacts no other site. An injected script, an event handler, text run as code, an outside script, an image beacon and a request to another site are all refused, and all six work once the policy is taken off, so the test can fail.
+
+**Limits:** the policy does not stop a script that already runs from navigating the tab to another address. `next dev` is looser, because React's debugging needs `eval`. **Check on the first deploy:** that Vercel serves the pages with their lists, since the list is added after `next build`, and that it sends `Strict-Transport-Security`, which we leave to it.
+
 ---
 
 ## 3. Repo layout — as built
@@ -145,7 +162,7 @@ Vercel Hobby. One route handler, `/api/ask` (Node runtime — `crypto` for the I
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
@@ -412,6 +429,8 @@ Every extension must load **before** the lock, because the lock also blocks exte
 `registerFileHandle` with `BROWSER_FILEREADER` reads the file in place. **Parquet becomes a view over the file; CSV, TSV and JSON are read into a table.** Either way a `<table>_raw` object holds the source and a `<table>` view sits on top, which the cleaning fixes rebuild (§7). Only `<table>` is on the guard's allow-list for user SQL. The defect checks use a separate guarded client that can read only the raw table. The profile is one guarded aggregate. Its distinct count comes from `approx_count_distinct`, is labelled approximate on screen, and is capped at the column's filled cells, because the estimate can exceed the row count.
 
 ### Timeouts and restart
+
+**A start can fail without saying so** (found 2026-12-28). When the worker script or the main WebAssembly file does not arrive, DuckDB-WASM 1.32.0 drops the pending request instead of failing it, and the page waited forever on "Starting the engine". `lib/duck/browser.ts` now listens for the worker's own error, asks for the main file separately, and gives up on a start that shows no progress (`ENGINE_START_QUIET_MS`: 20 s, then 120 s). A failed start is tried once more, and a second failure says the engine could not start. `e2e/engine.spec.ts` loses each file in turn and stalls one start.
 
 A query gets 10 s. `cancelPendingQuery` then gets **1 s to answer** (`CANCEL_GRACE_MS`). **The single-threaded worker cannot read a cancel message while it is executing, so on a real runaway query that answer never comes.** Awaiting it without a limit hung forever; a browser test found this after a fake engine had passed. No answer means terminate the worker, start a new one, harden it, re-register the file and rebuild the tables. Outside callers wait on `ready` during that time, so nothing can reach a new worker before it is locked down, and work queued on the old worker fails instead of hanging.
 
@@ -1075,6 +1094,7 @@ Open a PR rather than pushing to `main`: a run that collapses should be reviewed
 - **axe** at WCAG 2.2 AA finds nothing on all seven routes, in both themes, with reduced motion forced, and on the shared-answer states (`e2e/screens.spec.ts`, `e2e/share.spec.ts`).
 - **No mouse:** `e2e/keyboard.spec.ts` loads a file, fixes a defect, confirms a meaning, asks, moves through the receipt tabs with the arrow keys, opens a figure's row, then edits and runs SQL twice. It never clicks.
 - **Every page** offers *Skip to the page* on the first Tab, and each of the next 25 stops is on screen with a visible ring.
+- **Nothing moves under you:** results that arrive late leave the control in use where it was. Two causes were found and fixed on 2026-12-28: the browser followed the sidebar's last line to the bottom of a page that grew (`overflow-anchor`), and a chart's box had no height until it was drawn (`CHART_HEIGHT`).
 - **Zoom:** every page fits a 320 px window, which is a desktop page at 400%, with no sideways scrolling.
 - **Screen readers:** a finished question is announced, and a step's status is said as a word, not only drawn as a glyph.
 - **Not done:** a run with a real screen reader. The tests check names, roles, focus and announcements, not how it sounds.
@@ -1223,7 +1243,7 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 - **The package version is not the engine version.** `@duckdb/duckdb-wasm@1.32.0` is engine `1.4.3`. Check with `pragma_version()`, and keep the Python harness equal to it.
 - **[SEC-NEW] Pin DuckDB exactly.** Two 2025 versions of the DuckDB npm packages were briefly compromised; a floating range on that package buys nothing.
 - **`json_serialize_sql` does not throw on a non-`SELECT`,** and reports `error:false` for two statements. Check `error` *and* `statements.length === 1`. §10.
-- **Don't set COOP/COEP** unless you are using the COI bundle; they break embeds and buy nothing on the EH bundle. **CSP is worth having** — forbidding inline script turns a successful injection into a blocked load, and it does not break the worker.
+- **Don't set COOP/COEP** unless you are using the COI bundle; they break embeds and buy nothing on the EH bundle. **The CSP forbids inline script** except the hashes each page lists, which turns a successful injection into a blocked load. §2 has how. A new library that compiles code at run time will fail under it: look for a mode that does not before loosening the policy.
 - **[SEC] In-memory anything is per-instance on Vercel.** Rate limits, caches, counters. If two requests must agree about a number, it belongs in a shared store.
 - **Arrow is not JSON.** Convert with `table.toArray()` only for the rows you render; hash and check over Arrow directly for large results.
 - **`JSON.stringify` key order is insertion order.** Build the payload object in a fixed order or the Sent tab's byte count looks unstable between runs.

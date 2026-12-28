@@ -113,7 +113,7 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 ## Next
 
 1. **Keep the Upstash database alive.** Upstash deletes a free one after 14 days without use, which is what broke the Analyst. Decide before the Deploy step: a small scheduled job that touches it, or a paid plan.
-2. **The Deploy step**: set the environment variables on Vercel, and add security headers first. `next.config.ts` sets none, so there is no content security policy yet.
+2. **The Deploy step**: set the environment variables on Vercel. The security headers are built (`BUILD.md` §2). On the first deploy, check in the live pages' source that each one carries its list of allowed scripts, and that Vercel sends `Strict-Transport-Security`. The browser tests start their own local server, so they do not check this.
 3. **Offer real values when a filter finds nothing.** The model cannot see how a name is written in the data, so a wrong guess gives an empty answer. The browser can look the names up in the tab and offer them, sending none. `BUILD.md` §14 has the case. It changes what the app does, so its score needs new test questions, and those are also what the best combination of settings is waiting for.
 4. **The app's daily cap against the provider's.** It allows 25 model requests per visitor a day. The new model's free quota for the whole site is not known yet, only that 24 requests in 4 minutes went through. Decide before the Deploy step: billing with a hard cap, or a site-wide cap that matches.
 5. **Rotate the model key and the Upstash token.** Both were pasted into a chat, the key on 2026-11-20 and the new token on 2026-12-26. Do it before the deploy step and before adding it to GitHub for `evaluate.yml`.

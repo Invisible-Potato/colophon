@@ -18,6 +18,15 @@ describe("server code stays on the server", () => {
   });
 });
 
+describe("code that runs in the browser builds no code of its own", () => {
+  it("takes zod from lib/zod.ts, which switches its generated code off", () => {
+    const direct = ["app", "components", "lib"]
+      .flatMap((root) => readdirSync(root, { recursive: true, encoding: "utf8" }).map((name) => `${root}/${name.replaceAll("\\", "/")}`))
+      .filter((file) => /\.tsx?$/.test(file) && /^import (?!type).*from "zod/m.test(readFileSync(file, "utf8")));
+    expect(direct).toEqual(["lib/zod.ts"]);
+  });
+});
+
 const RESTRICTED = new Set(["no-restricted-imports", "no-restricted-syntax"]);
 
 async function violations(code: string, filePath: string) {

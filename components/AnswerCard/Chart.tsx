@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { formatFigure } from "@/lib/agent/result-shape";
-import { barsFrom, chartConfig, chartMark } from "@/lib/chart";
+import { barsFrom, CHART_HEIGHT, chartConfig, chartMark } from "@/lib/chart";
 import { motion, type ThemeId } from "@/lib/tokens";
 import type { VegaLiteSpec } from "@/lib/types";
 
@@ -27,8 +27,9 @@ function VegaChart({ spec, label }: { spec: VegaLiteSpec; label: string }) {
     // Loaded only when a chart is drawn, so the Analyst page does not carry Vega.
     void import("vega-embed").then(async ({ default: embed }) => {
       if (cancelled) return;
-      const sized = { ...spec, width: "container", height: 220, autosize: { type: "fit", contains: "padding" } } as VegaLiteSpec;
-      const result = await embed(element, sized, { actions: false, renderer: "svg", config: chartConfig(theme) });
+      const sized = { ...spec, width: "container", height: CHART_HEIGHT, autosize: { type: "fit", contains: "padding" } } as VegaLiteSpec;
+      // `ast` makes Vega read its expressions instead of compiling them, which the security policy refuses.
+      const result = await embed(element, sized, { actions: false, ast: true, renderer: "svg", config: chartConfig(theme) });
       const svg = element.querySelector("svg");
       svg?.setAttribute("aria-label", label);
       svg?.setAttribute("role", "img");
@@ -41,7 +42,7 @@ function VegaChart({ spec, label }: { spec: VegaLiteSpec; label: string }) {
     };
   }, [spec, theme, label]);
 
-  return <div ref={container} className="w-full" />;
+  return <div ref={container} className="w-full" style={{ minHeight: CHART_HEIGHT }} />;
 }
 
 export function AnswerChart({

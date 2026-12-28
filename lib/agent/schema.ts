@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 
 /** Bump whenever the instructions or the reply schema change, so results stay comparable. */
 export const PROMPT_VERSION = "plan-v3";

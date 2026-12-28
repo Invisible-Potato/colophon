@@ -26,7 +26,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col gutter:flex-row">
       <SkipLink />
-      <aside className="flex w-full shrink-0 flex-col gap-24 border-b border-rule bg-surface py-24 gutter:w-sidebar-width gutter:border-r gutter:border-b-0">
+      <aside className="[overflow-anchor:none] flex w-full shrink-0 flex-col gap-24 border-b border-rule bg-surface py-24 gutter:w-sidebar-width gutter:border-r gutter:border-b-0">
         <Link href="/" className="type-display-answer px-24 font-medium text-ink hover:text-ink">
           Colophon
         </Link>
