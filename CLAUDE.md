@@ -108,7 +108,7 @@ colophon/
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests · perf/ (size and row measurements, npm run perf)
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · build-adapter.mjs (the same step on Vercel) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        the specs, once pasted in
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (by hand until billing is on; opens a PR with results.json)
 ```

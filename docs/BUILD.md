@@ -102,7 +102,7 @@ Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the 
 A content security policy tells the browser what a page may run and which sites it may contact. Ours says: this site only. So even a script that got into a page could not post the opened rows to another server. It is in two parts, because each does what the other cannot:
 
 - **The header**, `lib/security-headers.ts`, sent with every response. Requests, images, fonts, forms and workers go to this site only, no other site can frame a page, and `eval` is refused. It also sends `nosniff`, `X-Frame-Options`, `Referrer-Policy: same-origin` and a `Permissions-Policy` that switches off the camera, microphone, location, payment and USB.
-- **The list of allowed inline scripts**, written into each prebuilt page by `scripts/lock-scripts.mjs` right after `next build`. Next puts inline scripts of its own in every page, and they differ per page and per build. Each page lists the hash of its own, and the browser refuses every other inline script.
+- **The list of allowed inline scripts**, written into each prebuilt page by `scripts/lock-scripts.mjs` right after `next build`. **Vercel takes the pages before that**, through a Next.js build hook it sets with `NEXT_ADAPTER_PATH`, and Next then stores them in another folder. The first deploy failed on this (2026-12-29): the step found no pages and stopped the build. On such a host, `next.config.ts` puts `scripts/build-adapter.mjs` in front, which locks the pages and then calls the host's own hook. Next puts inline scripts of its own in every page, and they differ per page and per build. Each page lists the hash of its own, and the browser refuses every other inline script.
 
 **Why not the usual nonce:** it needs every page rendered per visit, which gives up prebuilt pages, and Next documents it as incompatible with the partial prerendering this project uses. **Why not `'unsafe-inline'` alone:** an injected script would run. The header still carries it, so a page served without its list keeps working with the weaker rule instead of going blank. `e2e/security.spec.ts` fails if any page lacks its list.
 
@@ -163,7 +163,7 @@ A content security policy tells the browser what a page may run and which sites 
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs · build-adapter.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
