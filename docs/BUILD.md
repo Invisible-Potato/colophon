@@ -95,7 +95,7 @@ No Docker, no WSL2, no Makefiles. PowerShell scripts under `scripts/`.
 
 ### Hosting
 
-Vercel Hobby. One route handler, `/api/ask` (Node runtime — `crypto` for the IP hash).
+Vercel Hobby. Two route handlers: `/api/ask` (Node runtime — `crypto` for the IP hash; `maxDuration` 150 s, because the model may take 120), and `/api/keep-alive`, which Vercel's cron calls once a day with `CRON_SECRET` so that Upstash does not delete the free store for being idle. Without the secret it answers 401 and touches nothing. Vercel calls cron jobs a legacy feature (checked 2026-12-28); their replacement, Schedules, is still in beta and needs another package.
 
 ### Security headers — as built, 2026-12-28
 
@@ -130,7 +130,8 @@ A content security policy tells the browser what a page may run and which sites 
 │  │  ├─ dataset/   analyst/   dashboard/   pivot/   sql/
 │  │  └─ ui-review/                 component check page; 404 in normal production builds
 │  └─ api/
-│     └─ ask/route.ts               the model call, and the only server route
+│     ├─ ask/route.ts               the model call
+│     └─ keep-alive/route.ts        one write a day, called by Vercel only
 ├─ components/                      RENDER ONLY. No SQL, no payloads.
 │  ├─ AnswerCard/  AgentTimeline/  CleanPanel/  PivotGrid/  WorkspaceFrame/
 │  ├─ Landing/  Screen/             page sections · shared screen parts, loading and the dataset panel

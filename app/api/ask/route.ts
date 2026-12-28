@@ -10,6 +10,9 @@ import {
 import { meaningsWithModel, planWithModel } from "@/lib/server/model";
 import { takeRequest } from "@/lib/server/ratelimit";
 
+/** In seconds. Longer than the two minutes the model may take, so a slow model gets its own message, not the host's. */
+export const maxDuration = 150;
+
 const reply = (body: AskResponse | MeaningsResponse, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 

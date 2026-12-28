@@ -18,15 +18,20 @@ type Counted = Awaited<ReturnType<Ratelimit["limit"]>>;
 type Limiters = { daily: Ratelimit; burst: Ratelimit; dailyLimit: number };
 let limiters: Limiters | null | undefined;
 
-function getLimiters(): Limiters | null {
-  if (limiters !== undefined) return limiters;
+/** The shared store, or null when this server has no address and token for it. */
+export function openStore(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token || !process.env.DAILY_SALT) {
+  return url && token ? new Redis({ url, token }) : null;
+}
+
+function getLimiters(): Limiters | null {
+  if (limiters !== undefined) return limiters;
+  const redis = openStore();
+  if (!redis || !process.env.DAILY_SALT) {
     limiters = null;
     return limiters;
   }
-  const redis = new Redis({ url, token });
   // ASK_* settings exist so the cross-instance check can use a small limit and its own keys.
   const prefix = process.env.ASK_LIMIT_PREFIX || "ask";
   const dailyLimit = positive(process.env.ASK_DAILY_LIMIT, 25);

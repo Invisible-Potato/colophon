@@ -74,7 +74,8 @@ colophon/
 │  │  ├─ dataset/   analyst/   dashboard/   pivot/   sql/
 │  │  └─ ui-review/               component check page; 404 in normal production builds
 │  └─ api/
-│     └─ ask/route.ts             the model call, and the only server route
+│     ├─ ask/route.ts             the model call
+│     └─ keep-alive/route.ts      one write a day, called by Vercel only, so Upstash keeps the free store
 ├─ components/                    RENDER ONLY. No SQL, no payloads.
 │  ├─ AnswerCard/  AgentTimeline/  CleanPanel/  PivotGrid/  WorkspaceFrame/
 │  ├─ Landing/  Screen/           page sections · shared screen parts, loading and the dataset panel
@@ -358,14 +359,14 @@ Then: `.gitattributes` with `* text=auto eol=lf` (or Windows line endings churn 
 | Service | Plan | From | For |
 |---|---|---|---|
 | GitHub | Free | P0 | Repo + Actions for the scheduled evaluation |
-| Vercel | Hobby | Deploy step | Hosting, one route handler. **Non-commercial only** — a portfolio piece qualifies |
+| Vercel | Hobby | Deploy step | Hosting, two route handlers, one daily cron job (`vercel.json`). **Non-commercial only** — a portfolio piece qualifies |
 | Google AI Studio | Free, no billing | P3 | The model, behind `MODEL_ID` so a rename is a redeploy. `gemini-3.5-flash-lite` since 2026-12-26: it answers in 1–4 s, where `gemini-4-hydrogen` took up to two minutes and allowed 20 requests a day |
 | Upstash Redis | Free | P3 | The shared rate-limit store |
 
 **Three facts about those tiers that change the build:**
 
 - **Free-tier model requests may be used by the provider to improve its products.** This project prints what it sends, so **the Sent panel must say so**, in one line beside the payload. Don't leave it to a privacy policy.
-- **Upstash deletes a free database after 14 days without use.** It happened here, found on 2026-12-26, and its *Restore* only copies the data into a new database with a new address. `/api/ask` then refuses with a clear message and never calls the model, because an uncounted request is an uncapped one. The fix is a new database and its two values in `.env.local`, which the owner saves with `scripts/save-upstash.ps1`. Before the Deploy step, something must touch the database at least weekly.
+- **Upstash deletes a free database after 14 days without use.** It happened here, found on 2026-12-26, and its *Restore* only copies the data into a new database with a new address. `/api/ask` then refuses with a clear message and never calls the model, because an uncounted request is an uncapped one. The fix is a new database and its two values in `.env.local`, which the owner saves with `scripts/save-upstash.ps1`. On the live site, `/api/keep-alive` writes to it once a day (owner's decision, 2026-12-28).
 - **Vercel Hobby stops serving rather than billing overages.** Pair it with a hard spending cap at the model provider: the worst case is an outage, not a bill.
 
 ```
@@ -374,6 +375,7 @@ MODEL_ID=
 DAILY_SALT=
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
+CRON_SECRET=                       # Vercel only: 16+ random letters and digits, proves a daily call is Vercel's
 ```
 
 ### Commands
@@ -415,6 +417,7 @@ Open `/ui-review` under `npm run dev` to see every shared component. Run `npm ru
 5. **Light-mode twins: open.** Only Landing has a light board. Every built page already works and passes accessibility tests in both themes, so the decision is whether to keep workspace light mode without drawn boards.
 6. **The written answer: decided, written in the browser** (2026-11-20). Step 6, Explain, makes no model call. The answer sentence is composed in `lib/` from the result table, the plan and the checks, so rule 3 holds with no exception and the payload test does not change. Never send a result, aggregated or not, to the model to have it explained.
 7. **Scope: decided, seven surfaces** (2026-12-26). See §11.
+8. **The model's quota: decided, free tier, no billing** (2026-12-28). It can never cost money. When the shared quota is used up, the Analyst says so and everything else keeps working.
 
 ---
 
