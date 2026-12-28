@@ -1,4 +1,3 @@
-import { faintText } from "@/components/Screen/parts";
 import { ButtonLink } from "@/components/ui/Button";
 import { NavIcon } from "@/components/WorkspaceFrame/icons";
 
@@ -18,9 +17,6 @@ export function Empty() {
           Go to Dataset
         </ButtonLink>
       </span>
-      <p className={faintText}>
-        Your earlier questions are still saved. They reappear when the dataset they belong to is loaded.
-      </p>
     </div>
   );
 }

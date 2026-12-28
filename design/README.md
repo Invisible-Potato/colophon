@@ -76,4 +76,6 @@ The canvas also holds an old v2 token file at `project/ds/analyst/tokens.json`. 
 
 **Privacy wording:** Dataset also uses the approved claims in place of "stays on this device" and "nothing leaves this device".
 
+**Analyst with no dataset:** the board says earlier questions are still saved and reappear. They are kept only until the page reloads, so that line is not on the page.
+
 **Landing:** the board's "files stay on your device" and "Rows stay on this device" are replaced by the approved claims, because the question and the column names are sent. Its demo figures are labelled as an example.
