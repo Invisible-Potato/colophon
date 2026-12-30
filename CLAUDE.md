@@ -17,12 +17,14 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 - **Scope: seven surfaces, by the owner's decision on 2026-12-26.** Landing, Dataset, Analyst, Dashboard, Pivot Tables, SQL Lab and the accuracy page. Reports, OCR Center, Data Sources, Sign in and Settings were previews with sample content. They were deleted, with phases 10–12. Git history before that date keeps them. See §11.
 - **Design: finished.** Twelve surfaces were drawn, on a Claude Design canvas: https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
 - **Design tokens: finished, v3.** `project/tokens.json` at https://claude.ai/artifact/5c2sTrRgwjHSd8z9hB1sES, copied to `design/tokens.json` — the only source of colour, type, spacing, radius, shadow and motion values. `design/README.md` maps boards to routes and says which source wins when they disagree.
-- **Code: phases 0–9 and 13 are done. The first published run got 25 of 28 held-out questions right (89%, 95% interval 75–100%), and ten experiments are compared with it on the accuracy page.** The bundled dataset is WFP's Philippines food prices (CC BY-IGO), with UNFPA's province population for two-table questions, a labelled practice copy for cleaning questions, and a 56-question gold set in `harness/gold/wfp.yaml`. A first visit to the workspace opens the bundled WFP file (`lib/bundled.ts`), so every page starts on real data. No page shows sample content, and `lib/sample/` is gone. Removing the dataset, or a failed download, shows the empty boards, and the removal is remembered.
+- **Code: every phase that was kept is done: 0–9, 13, the deploy and 14. The first published run got 25 of 28 held-out questions right (89%, 95% interval 75–100%), and ten experiments are compared with it on the accuracy page.** The bundled dataset is WFP's Philippines food prices (CC BY-IGO), with UNFPA's province population for two-table questions, a labelled practice copy for cleaning questions, and a 56-question gold set in `harness/gold/wfp.yaml`. A first visit to the workspace opens the bundled WFP file (`lib/bundled.ts`), so every page starts on real data. No page shows sample content, and `lib/sample/` is gone. Removing the dataset, or a failed download, shows the empty boards, and the removal is remembered.
 - **Real now:** DuckDB runs in a browser worker from our own origin. Dataset loads and profiles a real CSV, TSV, JSON or Parquet file, detects six kinds of defect, and applies fixes that can be undone and that replay when the same file is reopened. SQL Lab runs real queries through the guard. The Analyst asks the model through `/api/ask` behind a shared rate limit, runs the SQL through the guard, repairs a failure at most twice, and shows the timeline and the exact bytes sent. Each answer is written in the browser from the result, with figures that open their rows, checks, a chart and all five receipt tabs. Clarify options and the nearest answerable question re-ask, starters are built from the columns, meanings are suggested from names and confirmed, and a second table joins on a key proposed from shared values. Pivot Tables and the Dashboard are built from the loaded file's columns, a pivot cell opens its rows, and pinned charts re-run on the loaded data. The harness asks the gold questions through the Analyst's own loop under Node and scores them on the same engine; `/accuracy` renders `public/results.json`, or names the missing run.
 - **Phase 13, 2026-12-28:** an answer can be shared as a link or saved as Markdown. A link holds the question, plan, SQL, fix ids and fingerprints, never the result or a row; opening one never asks the model (`docs/BUILD.md` §13). Thirty attacks are published on `/accuracy`, none got through (§10).
 - **Security headers, 2026-12-28:** a page can fetch from and post to this site only, and runs only its own scripts, enforced by the browser and tested against six attacks (`docs/BUILD.md` §2).
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
-- **Not real yet:** the deploy (§8) and the comparison and case study (phase 14). One score describes one model and one set of instructions, so changing either makes the published run out of date; `run.py` refuses to resume a run on another model. **Never tune on the test split**, including on the misses and the experiments the accuracy page now lists: they measure, and no default is chosen from them.
+- **Live since 2026-12-29: https://colophon-nine.vercel.app** (Vercel Hobby). Every push to `main` deploys to it, even if GitHub's checks fail, so run the checks first. A changed setting on Vercel takes effect only after a redeploy.
+- **Phase 14, 2026-12-30:** Nexora's own code was asked the same 36 questions. Where both can express the answer it is a tie, 17 of 19 against 16: 3 wins, 14 ties, 2 losses. `docs/CASE-STUDY.md` tells it, `docs/comparison.json` is the record, and CI fails if their figures differ (`docs/BUILD.md` §14). Never write that Colophon is more accurate than Nexora: this does not show it.
+- **One score describes one model and one set of instructions, so changing either makes the published run out of date;** `run.py` refuses to resume a run on another model. **Never tune on the test split**, including on the misses and the experiments the accuracy page now lists: they measure, and no default is chosen from them.
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief for the twelve drawn screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
 
@@ -102,14 +104,14 @@ colophon/
 │  ├─ share.ts  shared-link.ts    a link ⇄ the URL fragment, and the link now open. A link holds no result and no row
 │  ├─ markdown.ts  one answer as a Markdown file
 │  └─ redteam.ts   the redteam.json contract the accuracy page renders
-├─ harness/     gold/ (wfp.yaml, adversarial.yaml, data/) · goldset.py · datasets.py · check_gold.py · redteam.py · run.py · score.py · experiments.yaml · experiments.py · test_scoring.py   (never in the request path)
-│               runner/ (the Analyst's loop under Node, started by run.py) · vitest.config.mts · runs/ (gitignored)
+├─ harness/     gold/ (wfp.yaml, adversarial.yaml, data/) · goldset.py · datasets.py · check_gold.py · redteam.py · run.py · score.py · experiments.yaml · experiments.py · comparison.yaml · compare.py · test_scoring.py   (never in the request path)
+│               runner/ (the Analyst's loop under Node, started by run.py) · vitest.config.mts · runs/ and reference/ (gitignored; reference/ holds Nexora's own files, never commit them)
 ├─ public/      datasets/ (+ licence README) · results.json · redteam.json · duckdb/ (copied, gitignored) · duckdb-ext/ (vendored, committed)
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests · perf/ (size and row measurements, npm run perf)
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · build-adapter.mjs (the same step on Vercel) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
-├─ docs/        the specs, once pasted in
+├─ docs/        BUILD.md · TRACKER.md · CASE-STUDY.md · comparison.json (written by compare.py) · images/
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (by hand until billing is on; opens a PR with results.json)
 ```
 
@@ -325,13 +327,13 @@ Each ends with something demonstrable. **Do not start the next until the accepta
 | Deploy | Vercel production deploy, with environment variables set | A stranger can open the URL, and the acceptance lines for phases 1, 3 and 13 still pass on the deployed app |
 | 14 | Head-to-head (three bands), case study | Wins, ties, losses and the credit to the reference all reported |
 
-**Progress: phases 0–9 and 13 are done. The Deploy step is next, and it is the owner's to start. `docs/BUILD.md` §14 describes the harness, the first published run and the experiments; §10 the red team; §13 the links.**
+**Progress: every phase above is done. What is left is in `docs/TRACKER.md`. `docs/BUILD.md` §23 has the proof from the live site, §14 describes the harness, the first published run, the experiments and the comparison; §10 the red team; §13 the links.**
 
 Never present an invented accuracy figure or result as real.
 
-**Deployment comes after phase 13, by the owner's decision.** Build and verify everything locally until then. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store.
+**Deployment came after phase 13, by the owner's decision.** Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store.
 
-**Phases 1–9 are the portfolio argument.** They are done. What is left is the deploy and the case study.
+**Phases 1–9 are the portfolio argument,** and phase 14 is where it is told.
 
 ### How phase 0 was set up
 
@@ -400,6 +402,8 @@ uv run --project harness python harness/run.py --resume harness/runs/<run>   # c
 uv run --project harness python harness/test_scoring.py   # the comparison rules; in CI
 uv run --project harness python harness/redteam.py check   # 30 attacks with a scripted model that obeys them; no model asked; in CI
 uv run --project harness python harness/redteam.py run     # asks the real model, about two minutes; writes public/redteam.json
+uv run --project harness python harness/compare.py check   # the comparison's rules are unchanged and the case study matches its record; in CI
+uv run --project harness python harness/compare.py run     # after `fetch`: asks both tools again, about 12 minutes; then `table --run <folder>`
 uv run --project harness python harness/experiments.py check   # the declared settings, and no data value in the meanings; in CI
 uv run --project harness python harness/experiments.py run     # asks every setting not asked yet, about 3 minutes each; then `table` writes them to results.json
 ```

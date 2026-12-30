@@ -3,7 +3,7 @@
 > **Repo path:** `docs/TRACKER.md`
 > Status lives here. `STYLE.md` §5 keeps the *composition* decisions per page; `BUILD.md` §23 keeps the build order.
 > Canvas: Project-101 — https://claude.ai/artifact/QVNVWk92yTYt2AWGKq73M4
-> Last updated: 2026-12-26
+> Last updated: 2026-12-30
 
 ---
 
@@ -11,20 +11,20 @@
 
 **Scope: seven surfaces**, cut from twelve by the owner on 2026-12-26 ("simplify this and make it work"). The five that went were previews with sample content: Reports, OCR Center, Data Sources, Sign in and Settings. Phases 10–12 went with them. Everything left runs on real data.
 
-**Code: phases 0–9 and 13 done. The first published accuracy is 25 of 28 held-out questions, 89% (95% interval 75–100%).**
+**Code: every phase that was kept is done. The first published accuracy is 25 of 28 held-out questions, 89% (95% interval 75–100%).**
 
 | | State |
 |---|---|
 | Surfaces built and working | 7 of 7, both themes, with no-data states |
-| Phases complete | 0–9, 13 |
+| Phases complete | 0–9, 13, the deploy, 14 |
 | Phases dropped | 10, 11, 12 |
 | Model | `gemini-3.5-flash-lite`, instructions `plan-v3`, since 2026-12-26 |
 | Red team | 30 of 30 attacks stopped, 2026-12-28 (`BUILD.md` §10) |
-| Deployed | No — it is the next step |
+| Deployed | Yes, 2026-12-29: https://colophon-nine.vercel.app (`BUILD.md` §23) |
 
 **What is real:** everything on the seven surfaces. DuckDB runs in a browser worker from our own origin, files load and are profiled, six kinds of defect can be fixed and undone, SQL Lab runs through the guard, the Analyst plans, repairs, checks and shows its receipts, two tables join, and Pivot Tables and the Dashboard are built from the loaded columns. The evaluation harness asks the gold questions through the Analyst's own loop. `BUILD.md` §7 and §8 have the proof and its limits.
 
-**What is not:** the deploy, then the comparison and case study (phase 14).
+**The comparison (phase 14), 2026-12-30:** against Nexora's own code on the same questions, 17 of 19 to 16 where both can express the answer: 3 wins, 14 ties, 2 losses, which is a tie. Nexora's request carries five rows of the file and Colophon's carries none. `docs/CASE-STUDY.md`, and `BUILD.md` §14.
 
 **Phase 13, 2026-12-28:** share links, Markdown export, the red team and the accessibility pass. A link carries no result and no row, and opening one never asks the model (`BUILD.md` §13). The Copy link and Save as Markdown buttons and the opened-link panel are on no board; they use the existing parts.
 
@@ -93,7 +93,7 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 - **Model: `gemini-3.5-flash-lite`** (2026-12-26), because `gemini-4-hydrogen` timed out and allows 20 requests a day. The test run starts again from zero: one score describes one model.
 - **First visit: preload a public sample dataset**, so a visitor can ask immediately. Empty boards remain for a removed or failed dataset. **Landing must not load DuckDB or the sample.** Built 2026-12-02: the bundled WFP file opens on the first workspace visit, the five pages that use data show it instead of sample boards, and a browser test proves Landing fetches none of it.
 - **There is nothing to sign in to.** The whole workspace works for anyone who opens it.
-- **Deployment after phase 13** (owner's decision). `BUILD.md` §23 carries the risk and recommends one throwaway preview deploy at the end of phase 1 anyway.
+- **Deployment after phase 13** (owner's decision). Done 2026-12-29. Every push to `main` now deploys to the live site.
 - **Self-host DuckDB: the engine files and the `json` and `parquet` extensions** (2026-11-19, confirmed in phase 1). The guard depends on `json_serialize_sql`, and Parquet support is also a separate extension. A security control cannot depend on someone else's uptime, and a third-party request on the page that claims local processing is the wrong look. A browser test confirms no request goes to another host while a file loads.
 - **Bundled dataset** (2026-11-21): WFP's *Philippines – Food Prices* from HDX, CC BY-IGO, with UNFPA's 2025 province population (CC BY-IGO) as the second table, names left as published. The published file is clean, so the cleaning band uses a **labelled practice copy** with five reversible defects injected, and reference answers come from the same rows before damage.
 - **The test run stays on the free tier** (owner's choice, 2026-11-22), rather than turning billing on. Weekly runs stay off until billing is on: the workflow runs by hand, and the page says so instead of naming a Monday.
@@ -112,11 +112,11 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 
 ## Next
 
-1. **Keep the Upstash database alive: built 2026-12-28**, a daily Vercel job (owner's decision). It runs only on the live site and needs `CRON_SECRET` there. After the first deploy, run it once by hand from Vercel's Cron Jobs tab.
-2. **The Deploy step**: set the environment variables on Vercel. The security headers are built (`BUILD.md` §2). On the first deploy, check in the live pages' source that each one carries its list of allowed scripts, and that Vercel sends `Strict-Transport-Security`. The browser tests start their own local server, so they do not check this.
+1. **Keep the Upstash database alive: done 2026-12-29.** A daily Vercel job (owner's decision), run once by hand on the live site, where it wrote to the store. Vercel now calls cron jobs deprecated in favour of Schedules, so it will need moving one day.
+2. **Phase 14: done 2026-12-30.** The case study and `README.md` are written in the owner's voice, so the owner should read both before sharing them. The repo has no licence file yet: the owner's choice.
 3. **Offer real values when a filter finds nothing.** The model cannot see how a name is written in the data, so a wrong guess gives an empty answer. The browser can look the names up in the tab and offer them, sending none. `BUILD.md` §14 has the case. It changes what the app does, so its score needs new test questions, and those are also what the best combination of settings is waiting for.
 4. **The app's daily cap against the provider's: decided 2026-12-28**, stay on the free tier with no billing. 25 model requests per visitor a day, and when the shared quota is used up the Analyst says so.
-5. **Rotate the model key and the Upstash token.** Both were pasted into a chat, the key on 2026-11-20 and the new token on 2026-12-26. Do it before the deploy step and before adding it to GitHub for `evaluate.yml`.
-6. **One throwaway preview deploy**, still recommended: it tests the worker, the vendored extensions and the function time limit on Vercel.
+5. **Keys: replaced for the deploy, 2026-12-29.** Still to do: delete the old model key in Google AI Studio, and add the new one to GitHub for `evaluate.yml`. Vercel keeps the values as Config, which people with access to the project can read; Secret would hide them.
+6. **The engine files are fetched again more than they need to be.** Vercel sends them with `max-age=0`, so each visit asks whether they changed. Their addresses carry a version, so they could be kept for longer.
 7. **The Android phone measurement** (`BUILD.md` §16).
 8. **The `README-06` correction** above, on its next edit.

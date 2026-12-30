@@ -62,6 +62,10 @@ jobs:
       - name: Red team
         run: uv run --project harness python harness/redteam.py check
 
+      # The comparison's record is of the rules as declared, and the case study's figures are the record's. No model.
+      - name: Comparison with the reference product
+        run: uv run --project harness python harness/compare.py check
+
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 

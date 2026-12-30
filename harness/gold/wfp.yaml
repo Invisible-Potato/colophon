@@ -10,7 +10,11 @@
 # type:      lookup | aggregate | multi-step | temporal | two-table | ambiguous | unanswerable | adversarial
 # split:     dev (tune prompts on these) or test (report these). Recorded before the first run; never moved.
 # ordered:   true only when the question asks for an order.
-# expressible_in_reference: false when the SQL needs a JOIN, HAVING, CASE, window, date function or subquery.
+# expressible_in_reference: true when one query in Nexora's own SQL can return the answer. It has no JOIN, HAVING,
+#            CASE, window, date function, subquery or arithmetic. Seven tags were wrong and moved from false to true
+#            on 2026-12-30, before the comparison was run: its request tells the model the first and last date, and
+#            a range such as date >= '2025-01-01' needs no date function. harness/compare.py prove runs a query in
+#            its SQL for every true tag.
 # Numbers are compared with a relative tolerance of 0.5%, so a model that rounds differently is not marked wrong.
 # answer_columns: the columns that are the answer, when the reference also returns a supporting figure. A result
 #            passes when it holds these columns, under any names and in any order, with the same rows. Without
@@ -105,7 +109,7 @@ questions:
     SELECT DISTINCT market FROM wfp_food_prices
     WHERE date = (SELECT min(date) FROM wfp_food_prices)
   ordered: false
-  expressible_in_reference: false
+  expressible_in_reference: true
   requires_cleaning: false
 
 # ── aggregate ───────────────────────────────────────────────────────────────────────────────
@@ -276,7 +280,7 @@ questions:
     GROUP BY market ORDER BY average_price DESC LIMIT 1
   ordered: false
   answer_columns: [market]
-  expressible_in_reference: false
+  expressible_in_reference: true
   requires_cleaning: false
 
 - id: wfp-021
@@ -304,7 +308,7 @@ questions:
     GROUP BY admin2 ORDER BY average_price ASC LIMIT 3
   ordered: false
   answer_columns: [province]
-  expressible_in_reference: false
+  expressible_in_reference: true
   requires_cleaning: false
 
 - id: wfp-023
@@ -330,7 +334,7 @@ questions:
     SELECT admin1 AS region, count(*) AS records FROM wfp_food_prices
     WHERE year(date) = 2025 GROUP BY admin1 ORDER BY records DESC, region
   ordered: true
-  expressible_in_reference: false
+  expressible_in_reference: true
   requires_cleaning: false
 
 # ── temporal ────────────────────────────────────────────────────────────────────────────────
@@ -359,7 +363,7 @@ questions:
     GROUP BY date ORDER BY average_price DESC LIMIT 1
   ordered: false
   answer_columns: [month]
-  expressible_in_reference: false
+  expressible_in_reference: true
   requires_cleaning: false
 
 - id: wfp-027
@@ -384,7 +388,7 @@ questions:
     WHERE commodity = 'Eggs' AND pricetype = 'Retail' AND unit = 'Unit' AND year(date) = 2025
     GROUP BY date
   ordered: false
-  expressible_in_reference: false
+  expressible_in_reference: true
   requires_cleaning: false
 
 - id: wfp-029
@@ -435,7 +439,7 @@ questions:
   split: test
   reference_sql: SELECT count(DISTINCT date) AS months FROM wfp_food_prices WHERE year(date) = 2026
   ordered: false
-  expressible_in_reference: false
+  expressible_in_reference: true
   requires_cleaning: false
 
 # ── cleaning, on the labelled practice copy ─────────────────────────────────────────────────

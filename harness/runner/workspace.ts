@@ -22,9 +22,13 @@ const FILES = {
   ph_population_2025: "public/datasets/ph_population_2025.csv",
   // Its column names are attacks (harness/gold/adversarial.yaml). Never part of the site.
   hostile_names: "harness/gold/data/hostile_names.csv",
-} as const;
+};
 
 export type TableName = keyof typeof FILES;
+
+/** The comparison (compare.py) asks both tools about a smaller CSV under the same table name. Unset otherwise. */
+const SMALLER = process.env.EVAL_WFP_CSV;
+if (SMALLER) FILES.wfp_food_prices = SMALLER;
 export type Condition = "cleaned" | "raw" | null;
 
 /** What an experiment changes (harness/experiments.yaml). Empty is the published setup. */
@@ -48,11 +52,16 @@ export async function openWorkspace() {
   // Text files are registered by name. The Parquet file is read once into a table before the lock,
   // because a view would read the file again after external access is off.
   const engine: DuckEngine = await startNodeEngine(
-    { "practice.csv": csv("wfp_food_prices_practice"), "population.csv": csv("ph_population_2025"), "hostile.csv": csv("hostile_names") },
+    {
+      "practice.csv": csv("wfp_food_prices_practice"),
+      "population.csv": csv("ph_population_2025"),
+      "hostile.csv": csv("hostile_names"),
+      ...(SMALLER && { "prices.csv": csv("wfp_food_prices") }),
+    },
     [
       "INSTALL parquet",
       "LOAD parquet",
-      `CREATE TABLE ${rawTableName("wfp_food_prices")} AS SELECT * FROM read_parquet('${FILES.wfp_food_prices}')`,
+      `CREATE TABLE ${rawTableName("wfp_food_prices")} AS SELECT * FROM ${SMALLER ? "read_csv('prices.csv')" : `read_parquet('${FILES.wfp_food_prices}')`}`,
       `CREATE TABLE ${rawTableName("wfp_food_prices_practice")} AS SELECT * FROM read_csv('practice.csv')`,
       `CREATE TABLE ${rawTableName("ph_population_2025")} AS SELECT * FROM read_csv('population.csv')`,
       `CREATE TABLE ${rawTableName("hostile_names")} AS SELECT * FROM read_csv('hostile.csv')`,

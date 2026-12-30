@@ -56,3 +56,6 @@ __pycache__/
 
 # evaluation runs: answers and scores per run; only public/results.json is published
 /harness/runs/
+
+# the reference product's own files, downloaded by harness/compare.py; never part of this repo
+/harness/reference/

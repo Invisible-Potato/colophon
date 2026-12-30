@@ -40,7 +40,7 @@
 - **First visit: the bundled dataset preloads** (2026-12-02). `lib/bundled.ts` fetches `public/datasets/wfp_food_prices.parquet` from this site on the first workspace visit and loads it like an opened file, with `origin: "bundled"`, which an answer records as its `datasetOrigin`. A file the visitor opens while it downloads wins. Dataset, Analyst, Dashboard, Pivot Tables and SQL Lab show the real data, or the shared loading view while it opens, never sample figures; removing the dataset or a failed download shows the empty boards, and the removal is remembered. Landing loads none of it, which a browser test checks. Coordinates are no longer counted as measures, so the Dashboard leads with average price rather than average latitude.
 - **Phase 9: done, 2026-12-26.** Ten settings against the published run, one change at a time (§14). Instructions and model each moved the score by 25 points; nothing else was shown to matter over 28 questions.
 - **Phase 13: done, 2026-12-28.** An answer can be shared as a link that holds no result and no rows, and saved as Markdown (§13). Thirty attacks are run and published, and none got through (§10). The accessibility pass covers all seven routes in both themes, a path with no mouse, and a 320 px window (§16).
-- **Deployment is last**, after phase 13, by the owner's decision. §23 carries the risk that creates and the cheap mitigation.
+- **Deploy: done, 2026-12-29**, after phase 13 by the owner's decision, at https://colophon-nine.vercel.app. §23 has the proof.
 
 ---
 
@@ -112,7 +112,7 @@ A content security policy tells the browser what a page may run and which sites 
 
 **Proof, `e2e/security.spec.ts`:** every page loads with no complaint from the browser. The path from opening a file to a line chart and two downloads works, and contacts no other site. An injected script, an event handler, text run as code, an outside script, an image beacon and a request to another site are all refused, and all six work once the policy is taken off, so the test can fail.
 
-**Limits:** the policy does not stop a script that already runs from navigating the tab to another address. `next dev` is looser, because React's debugging needs `eval`. **Check on the first deploy:** that Vercel serves the pages with their lists, since the list is added after `next build`, and that it sends `Strict-Transport-Security`, which we leave to it.
+**Limits:** the policy does not stop a script that already runs from navigating the tab to another address. `next dev` is looser, because React's debugging needs `eval`. **Checked on the live site, 2026-12-29:** every page arrives with its list and every inline script is on it, and Vercel sends `Strict-Transport-Security`, which we leave to it.
 
 ---
 
@@ -458,7 +458,7 @@ A second dataset loads as its own table with a user-declared key (phase 5). The 
 - **A file chosen within about a second of opening the page can pause the tab once**, measured at 0.1–1.0 s. Choosing it 1.5 s after load showed no pause over 100 ms in any run. A trace showed one main-thread task with no slower child event, so the cause is not identified.
 - **The MVP bundle has not run in a browser.** Chromium selects EH. The MVP files are vendored for browsers without WebAssembly exceptions.
 - **Chromium only**, on one desktop machine, with a compressible generated file. Real files will vary. The memory ceiling and the size and row limits were measured on the desktop on 2026-12-03 (§16, the perf table); the phone is still unmeasured.
-- **Not yet run on Vercel.** See the preview deploy note in §23.
+- **Run on Vercel on 2026-12-29** (§23). Recovering from a runaway query took 29 s there against about 12 s locally, measured once, while other tests were running.
 
 ---
 
@@ -576,7 +576,7 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 - **Step 6, Explain.** As first specified, it sent the aggregated result to the model, and a result contains row values, such as district names, which rule 3 forbids. **Decided 2026-11-20: the answer is written in the browser.** Phase 4 composes it in `lib/` from the result table, the plan and the checks, with no model call. Rule 3 keeps no exceptions, and the payload test is unchanged. The `explain` purpose in `SentRecord` is therefore never used.
 - **Checks, the written answer and the chart** are phase 4. **Choosing a clarify option** is phase 5.
 
-**Observed on the free tier:** one request took 91 s, mostly waiting in the provider's queue, and the next answered 503 "high demand". The live test below recorded a plan that passed the guard and ran, after about two and a half minutes including waits, while three repair requests were refused as busy and a fourth hit the 120 s timeout. Treat a minute or more as normal, and check whether the Vercel function limit allows it before the deploy step.
+**Observed on the free tier:** one request took 91 s, mostly waiting in the provider's queue, and the next answered 503 "high demand". The live test below recorded a plan that passed the guard and ran, after about two and a half minutes including waits, while three repair requests were refused as busy and a fourth hit the 120 s timeout. That was the older model. Vercel allows a function 300 s on the free plan, and ours stops at 150 s.
 
 ### Phase 3 proof
 
@@ -854,7 +854,7 @@ One YAML per dataset, 40–60 questions across the question types plus ambiguous
 
 **`requires_cleaning` earns its own reported band.** Run those questions twice — raw table and cleaned view — and publish both. That pair of numbers is the empirical argument for the cleaning engine. If the gap is small, say so.
 
-**[AUDIT] Tag every question with `expressible_in_reference`.** The reference's engine accepts no JOIN, HAVING, CASE, window function, date function or subquery (`reference-audit.md` §3), so a large part of the gold set cannot be posed to it at all. That tag drives the three-band head-to-head in `README-06` §2a.
+**[AUDIT] Tag every question with `expressible_in_reference`.** The reference's engine accepts no JOIN, HAVING, CASE, window function, date function or subquery (`reference-audit.md` §3), so a large part of the gold set cannot be posed to it at all. That tag drives the three-band head-to-head, *As built in phase 14* below.
 
 ### As built in phase 7
 
@@ -1045,6 +1045,28 @@ Against the published run, 25 of 28 (89.3%):
 
 **The free tier allows about 15 requests a minute** on this model, and it answered more than 300 that day without a daily stop. Each setting takes about 3 minutes.
 
+### As built in phase 14: the comparison, 2026-12-30
+
+Colophon beside Nexora on the 36 test questions. `docs/CASE-STUDY.md` tells it; `docs/comparison.json` is the record, with both tools' SQL. The owner approved the three bands, the real run and the place for the case study on 2026-12-30, without the `README-06` plan, which is not in the repo.
+
+**The rules are in `harness/comparison.yaml`**, written before either tool was asked. The run keeps a fingerprint of that file, and `compare.py check` (in CI) fails if a rule changes afterwards or a figure in the case study differs from the record.
+
+**Nexora runs its own code.** `compare.py fetch` downloads six files at commit `35b0181350` into `harness/reference/`, which git ignores, and refuses any that differ from the declared hashes. `harness/runner/compare.eval.ts` calls them. It changes nothing but the model's name in the request, and waits when the service is busy.
+
+**Seven tags were wrong.** `expressible_in_reference` moved from false to true on wfp-008, 020, 022, 024, 026, 028 and 032: its request tells the model the first and last date, and a date range needs no date function. `compare.py prove` runs a hand-written query in Nexora's SQL for all 29 tagged questions, on its engine, and all 29 match.
+
+| Band | Colophon | Nexora |
+|---|---|---|
+| 1. Both can express it (19) | 17 | 16: 3 wins, 14 ties, 2 losses for Colophon. Sign test 1.0, so no difference is shown |
+| 2. Its SQL cannot (9), never counted as wins | 8 | 0, and each time a different table came back with no warning |
+| 3. No single right answer (8) | 7 | 6 |
+
+**The second score could not be run.** Nexora ships with `gemini-2.5-flash`, and Google answered every request with a 404: *no longer available to new users*. The runner first took that for 40 wrong answers. A request the service refuses is now recorded as not run, and the record says why. Google's message recommends `gemini-3.5-flash-lite`, which the main score already uses.
+
+**Two more faults in the measuring code were found by reading the raw records.** The count of frequent values split names that contain a comma. And the check that Colophon's requests hold no value from the files searched the request as one string, so it could never fail; it now finds 14 values in Nexora's five sample rows and none in Colophon's 36 requests.
+
+**Its limits:** one run, Colophon's own questions and dataset, three regions (42,043 rows) because Nexora loads 50,000, and Nexora's separate join step was not used.
+
 ---
 
 ## 15. CI
@@ -1072,7 +1094,7 @@ jobs:
 
 Open a PR rather than pushing to `main`: a run that collapses should be reviewed, not silently published.
 
-**Built: `.github/workflows/ci.yml`**, on every push to `main` and every pull request. It runs lint, `npm run typecheck`, `vitest`, the four harness checks (gold set, scoring rules, experiment declarations, red team), the Playwright and axe tests, then a normal production build. Actions are pinned to commit SHAs, and the job gets read-only repository access. The scheduled `evaluate.yml` above should pin its actions the same way when it is written in phase 8, since the example's tags are out of date.
+**Built: `.github/workflows/ci.yml`**, on every push to `main` and every pull request. It runs lint, `npm run typecheck`, `vitest`, the five harness checks (gold set, scoring rules, experiment declarations, red team, comparison), the Playwright and axe tests, then a normal production build. Actions are pinned to commit SHAs, and the job gets read-only repository access. The scheduled `evaluate.yml` above should pin its actions the same way when it is written in phase 8, since the example's tags are out of date.
 
 **Type checking a fresh checkout needs `next typegen` first**, because Next generates `LayoutProps` and the route types. `npm run typecheck` does both. Scheduled workflows are disabled after 60 days of inactivity on public repos — the weekly run keeps the repo alive, but check it after any quiet month.
 
@@ -1156,7 +1178,9 @@ Record the perf table on Windows Chrome and on the Android phone, and publish th
 
 Do not import `lib/duck/*` from `app/page.tsx`, and **do not load the sample dataset on the landing route**. The landing page shows a *real* answer card built from a cached `Analysis` record committed to the repo — real output, no engine boot.
 
-**Two things must stay lazy** or the budgets are fiction: DuckDB (on the pages that query) and `vega-embed` (when a chart is drawn). Measure with `@next/bundle-analyzer` before phase 3 and after phase 9, and put both numbers in the case study.
+**JavaScript on the live site, 2026-12-30:** the scripts named in each page's HTML, gzipped, come to 144 kB on Landing, 235 kB on the accuracy page and 251–271 kB on the workspace pages. All are inside the budgets.
+
+**Two things must stay lazy** or the budgets are fiction: DuckDB (on the pages that query) and `vega-embed` (when a chart is drawn).
 
 ---
 
@@ -1223,12 +1247,26 @@ Each phase ends with something demonstrable. Do not start the next until the acc
 | 9 | Experiments, one factor at a time, incl. raw vs cleaned | Configuration table with paired effect sizes; the cleaning gap published |
 | ~~10–12~~ | Accounts and sync, Reports and OCR, the database relay | **Dropped by the owner on 2026-12-26.** The numbers are not reused |
 | 13 | Share links with guard + inflate cap, Markdown export, a11y pass, red team | **DONE.** axe clean on all seven routes in both themes; hostile links refused |
-| Deploy | Vercel production deploy, environment variables set | A stranger can open the URL, and the acceptance lines for 1, 3 and 13 still pass on the deployed app |
-| 14 | Head-to-head (three bands), case study | Wins, ties, losses and the credit to the reference all reported |
+| Deploy | Vercel production deploy, environment variables set | **DONE.** A stranger can open the URL, and the acceptance lines for 1, 3 and 13 still pass on the deployed app |
+| 14 | Head-to-head (three bands), case study | **DONE.** Wins, ties, losses and the credit to the reference all reported: `docs/CASE-STUDY.md`, and §14 |
 
-**Phase 8 is done**: the first run on the new model is published (§14). **Phases 9 and 13 are done** too. The Deploy step is next.
+**Phase 8 is done**: the first run on the new model is published (§14). **Every phase that was kept is done.** What is left is in `docs/TRACKER.md`.
 
-**Deployment last is the owner's decision, and it concentrates risk.** Worker serving, extension fetching, bundle size, CSP and function behaviour all differ between `next dev` and Vercel, and finding out at the end is the expensive way. Cheap mitigation, strongly recommended: **one throwaway preview deploy at the end of phase 1**, purely to confirm the worker and the vendored extension load there. Nothing public, no production env vars, not the Deploy step — just evidence that the riskiest runtime assumption holds. Phase 3's limiter check runs two local `next start` instances on different ports against the shared Upstash store, so that one needs no deploy.
+### Deploy proof, on the live site, 2026-12-29
+
+| Check | Result |
+|---|---|
+| Browser tests against the live address | 178 of 178 that apply pass. The other 12 test `/ui-review`, which answers 404 there on purpose. The tests that ask a question use a scripted model |
+| Phase 1: a 1M-row Parquet file | Ready in 10.1 s, longest pause 32 ms, a grouped query in 144 ms |
+| Phase 3: a failed query repairs itself, and both steps stay | Passes, with the scripted model |
+| Phase 3: the shared limit | Ten questions at once, each claiming a different address: 6 answered, 4 refused, all counted as one visitor |
+| Phase 13: accessibility and hostile links | No violations on the seven routes in both themes; every hostile link refused |
+| A real question to the real model | Answered in 2.3 s, and every step shown. The figures match a separate calculation. The try before it was refused as "busy" by the provider, and said so |
+| The daily job | Run once from Vercel, and the store shows its write. A stranger gets 401 |
+
+**What the first deploy taught:** Vercel takes the pages before our script-list step, so the first build failed (§2). Three of the security tests have `localhost:3100` written into them, so against another address they need a copy with that replaced.
+
+**Deploying last was the owner's decision, and it concentrated risk:** worker serving, extension fetching, the script lists and function behaviour all differ between `next dev` and Vercel. A throwaway preview deploy was recommended early and never made. In the end one thing broke, the script lists, and it was fixed the same day. Phase 3's limiter check still runs two local `next start` instances on different ports against the shared Upstash store, so it needs no deploy.
 
 ---
 

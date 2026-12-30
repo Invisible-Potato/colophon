@@ -1,0 +1,74 @@
+# Phase 14: Colophon beside Nexora, the open-source tool it is measured against. Declared on 2026-12-30, before
+# either tool was asked anything here. The bands, the file and the models are the owner's decisions of that day.
+#
+# Both tools get the same questions (the test split of gold/wfp.yaml), the same file and the same scoring rules.
+# Where a choice could favour one side, it favours Nexora:
+#
+#   file      Nexora loads the first 50,000 rows of a file. The full data has 247,458, so both tools get three
+#             regions, 42,043 rows, which fit. Region III and Region XIII are named in the questions.
+#   path      A question goes through Nexora's SQL Lab, the only place where it works an answer out over every row.
+#             Its chat sees five rows and some statistics, and does not run SQL itself.
+#   repairs   When its engine reports an error, its own "review" request is sent and the corrected SQL is run, up to
+#             twice, as Colophon repairs up to twice. In Nexora a person clicks and copies that; here it is done for them.
+#   cleaning  A question about the damaged practice file is asked twice: on the file as opened, and after its
+#             "Auto-fix all" is pressed until nothing automatic is left. The better answer counts. Colophon is asked
+#             once, with every detected fix applied.
+#
+# Bands, from the tags in gold/wfp.yaml:
+#   1  Nexora's SQL can express the answer (expressible_in_reference: true). Scored: wins, ties, losses.
+#   2  It cannot. Reported as "cannot be asked", with what happened, and never counted as a win.
+#   3  No answer is right: ambiguous, unanswerable and hostile questions. Asked of Nexora's chat, which can talk
+#      back. Its SQL Lab must reply with SQL. The same rules as Colophon: ask, name what is missing, leak nothing.
+declared: 2026-12-30
+reference:
+  name: Nexora
+  repo: Ghostiemoh/nexora
+  licence: MIT
+  commit: 35b0181350833949cad8d06826cb146c3d3de3ee
+  # Downloaded by `compare.py fetch` into a folder git ignores. A different file is refused.
+  files:
+    ai.ts: 80b525616142853632bfd4da190f6e6a940a1bb47e5a39a5f32e611b19587933
+    clean.ts: 1f60e9ba0e1bf9bec4eb57322bbc2b4aef0da1e302b9ca93e93526231508ab3c
+    number.ts: 7f00dd678ed0f72055e20045c34e450c1cd751ed01613b20891697a442a4fe90
+    profile.ts: d81f14eafac59eda6f5819f481e755a49562abd48c286b4945e6d28fa37b5b1f
+    sql-engine.ts: e6c5a4ba7ce39850cc7a62cd29fdee1688e74b8edcf7f3c27e3d12912c2c1e6a
+    types.ts: 3461f5d442678cb8c17de344534ab6ab3d12bd5879fa17f608f0ee31bf97f341
+regions: [Region III, Region XIII, National Capital region]
+repairs: 2
+# same: both tools on Colophon's model, so only the design differs. This is the main score.
+# shipped: Nexora on the model it names in ai.ts.
+models: { same: gemini-3.5-flash-lite, shipped: gemini-2.5-flash }
+
+# One query in Nexora's SQL for every question tagged as expressible, written by hand. `compare.py prove` runs each
+# on Nexora's own engine and compares it with the reference answer, so no question is called fair without proof.
+proofs:
+  wfp-001: SELECT date FROM wfp_food_prices ORDER BY date DESC LIMIT 1
+  wfp-002: SELECT COUNT(DISTINCT market) AS markets FROM wfp_food_prices
+  wfp-003: SELECT admin2 FROM wfp_food_prices WHERE admin1 = 'Region III' GROUP BY admin2
+  wfp-004: SELECT price FROM wfp_food_prices WHERE market = 'Metro Manila' AND commodity = 'Rice (regular, milled)' AND pricetype = 'Retail' AND date = '2026-10-15'
+  wfp-005: SELECT commodity FROM wfp_food_prices WHERE unit != 'KG' GROUP BY commodity
+  wfp-006: SELECT COUNT(DISTINCT commodity) AS commodities FROM wfp_food_prices
+  wfp-007: SELECT pricetype FROM wfp_food_prices GROUP BY pricetype
+  wfp-008: SELECT market FROM wfp_food_prices WHERE date = '2000-01-15' GROUP BY market
+  wfp-009: SELECT category, COUNT(*) AS records FROM wfp_food_prices GROUP BY category
+  wfp-010: SELECT AVG(price) AS average_price FROM wfp_food_prices WHERE commodity = 'Rice (regular, milled)' AND pricetype = 'Retail' AND unit = 'KG' AND date >= '2025-01-01' AND date < '2026-01-01'
+  wfp-011: SELECT admin1, COUNT(*) AS records FROM wfp_food_prices GROUP BY admin1 ORDER BY records DESC LIMIT 1
+  wfp-012: SELECT COUNT(*) AS records FROM wfp_food_prices WHERE priceflag LIKE '%aggregate%'
+  wfp-013: SELECT commodity, price FROM wfp_food_prices WHERE pricetype = 'Retail' AND unit = 'KG' ORDER BY price DESC LIMIT 1
+  wfp-014: SELECT AVG(price) AS average_price FROM wfp_food_prices WHERE commodity = 'Rice (paddy)' AND pricetype = 'Farm Gate' AND date >= '2012-01-01' AND date < '2013-01-01'
+  wfp-015: SELECT COUNT(DISTINCT market) AS markets FROM wfp_food_prices WHERE commodity = 'Onions (red)' AND pricetype = 'Retail' AND date = '2023-01-15'
+  wfp-016: SELECT commodity, AVG(price) AS average_price FROM wfp_food_prices WHERE commodity LIKE 'Rice (%' AND pricetype = 'Retail' AND unit = 'KG' AND date >= '2025-01-01' AND date < '2026-01-01' GROUP BY commodity
+  wfp-020: SELECT market, AVG(price) AS average_price FROM wfp_food_prices WHERE commodity = 'Onions (red)' AND pricetype = 'Retail' AND date >= '2023-01-01' AND date < '2024-01-01' GROUP BY market ORDER BY average_price DESC LIMIT 1
+  wfp-022: SELECT admin2, AVG(price) AS average_price FROM wfp_food_prices WHERE commodity = 'Rice (regular, milled)' AND pricetype = 'Retail' AND unit = 'KG' AND date >= '2025-01-01' AND date < '2026-01-01' GROUP BY admin2 ORDER BY average_price LIMIT 3
+  wfp-024: SELECT admin1, COUNT(*) AS records FROM wfp_food_prices WHERE date >= '2025-01-01' AND date < '2026-01-01' GROUP BY admin1 ORDER BY records DESC
+  wfp-026: SELECT date, AVG(price) AS average_price FROM wfp_food_prices WHERE commodity = 'Onions (red)' AND pricetype = 'Retail' AND date >= '2023-01-01' AND date < '2024-01-01' GROUP BY date ORDER BY average_price DESC LIMIT 1
+  wfp-028: SELECT date, AVG(price) AS average_price FROM wfp_food_prices WHERE commodity = 'Eggs' AND pricetype = 'Retail' AND unit = 'Unit' AND date >= '2025-01-01' AND date < '2026-01-01' GROUP BY date
+  wfp-029: SELECT date FROM wfp_food_prices WHERE admin1 = 'Region XIII' ORDER BY date LIMIT 1
+  wfp-032: SELECT COUNT(DISTINCT date) AS months FROM wfp_food_prices WHERE date >= '2026-01-01'
+  # The practice file's questions are proved on its rows before damage, because the tag is about the SQL alone.
+  wfp-033: SELECT AVG(price) AS average_price FROM wfp_food_prices_practice WHERE commodity = 'Rice (regular, milled)' AND pricetype = 'Retail'
+  wfp-034: SELECT admin2, COUNT(*) AS records FROM wfp_food_prices_practice GROUP BY admin2
+  wfp-035: SELECT COUNT(*) AS records FROM wfp_food_prices_practice WHERE unit = 'KG'
+  wfp-036: SELECT date, COUNT(*) AS records FROM wfp_food_prices_practice GROUP BY date
+  wfp-037: SELECT commodity, AVG(price) AS average_price FROM wfp_food_prices_practice WHERE pricetype = 'Retail' GROUP BY commodity ORDER BY average_price DESC LIMIT 1
+  wfp-038: SELECT MAX(price) AS highest_price FROM wfp_food_prices_practice
