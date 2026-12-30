@@ -1128,6 +1128,8 @@ Open a PR rather than pushing to `main`: a run that collapses should be reviewed
 | Perf | Playwright + `performance.memory` | 10k / 100k / 1M / 5M rows: load, query, peak memory. |
 | Security | vitest + Playwright | hostile share links (§13), hostile SQL through the guard (§10), the limiter refusing when its store is down (§9) |
 
+**Browser tests run five at a time locally** (2026-12-30). Most of them start the engine, and with eight at once, on a computer in use, an engine start once took over 45 seconds and its test failed. Timed apart from the suite, about 200 starts all finished, the slowest in 6 seconds. A test that waits for the engine to fail also waits for its main file to arrive twice, so it allows 45 seconds.
+
 ### The accessibility pass, phase 13
 
 - **axe** at WCAG 2.2 AA finds nothing on all seven routes, in both themes, with reduced motion forced, and on the shared-answer states (`e2e/screens.spec.ts`, `e2e/share.spec.ts`).

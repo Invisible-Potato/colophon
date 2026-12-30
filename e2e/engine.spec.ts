@@ -211,13 +211,15 @@ const smallFile = { name: "small.csv", mimeType: "text/csv", buffer: Buffer.from
 
 for (const { part, url } of ENGINE_FILES) {
   test(`an engine whose ${part} cannot load says so, and opening the file again works`, async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     await skipPreload(page);
     await page.route(url, (route) => route.abort());
     await page.goto("/dataset", { waitUntil: "networkidle" });
     await chooseFile(page, smallFile);
+    // A start is tried twice, and the extension is asked for only once the 34 MB main file has arrived. With the
+    // whole suite downloading it from a new server, each arrival takes 4 to 6 seconds, so 15 was too close.
     await expect(page.getByText("The query engine could not start. Check your connection", { exact: false })).toBeVisible({
-      timeout: 15_000,
+      timeout: 45_000,
     });
     await page.unroute(url);
     await chooseFile(page, smallFile);
