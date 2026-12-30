@@ -1,0 +1,128 @@
+# How often asking the model for other names helps (BUILD.md §9). Declared on 2026-12-30, before the model was asked
+# any of it. It follows gold/names.yaml, which showed that a name in other words was out of reach.
+#
+# What changed since: when an answer finds nothing and no name in the data is spelled like the search, the model is
+# asked for other names of the same thing, and those are looked up in the tab. A search split into words is now looked
+# up as one name, and sharing half the words no longer counts as close.
+#
+# The names below were not used while that was built. The five that were: talong, kamatis, sibuyas na pula, Metro
+# Manila and tingi. As before, every question is one sentence with another name in it, its answer is one count, and
+# these questions are in neither split of gold/wfp.yaml, so the published accuracy does not use them.
+#
+# How it is scored:
+#   - Each question is asked once, through the page's own code, with the published model and instructions.
+#   - The name the asker means is chosen if it is offered. Up to three choices.
+#   - Right means the count of exactly that name's rows. Counted first, by spelling alone, and with other names.
+#   - An offer that holds only wrong names is counted, and so is each extra request.
+#   - The bands are reported apart and never added together.
+#   - `seen` asks again about the searches of the first round that found nothing, with the SQL the model wrote then.
+#     Those questions prompted the change, so they show what it does and not how well it does on anything new.
+declared: 2026-12-30
+question: How many price records are there for {said}?
+choices: 3
+dev_names: [talong, kamatis, sibuyas na pula, Metro Manila, tingi]
+
+bands:
+  english:
+    label: Other English names
+    column: commodity
+    names:
+      Beans (mung): green gram
+      Beans (string): yardlong beans
+      Bitter melon: bitter gourd
+      Bottle gourd: calabash
+      Cabbage (chinese): napa cabbage
+      Calamansi: calamondin
+      Choko: chayote
+      Fish (slipmouth): ponyfish
+      Groundnuts (shelled): shelled peanuts
+      Groundnuts (unshelled): unshelled peanuts
+      Maize (white): white corn
+      Maize (yellow): yellow corn
+      Maize flour (white): white corn flour
+      Maize flour (yellow): yellow corn flour
+      Mandarins: tangerines
+      Meat (pork, hock): pork knuckle
+      Papaya: pawpaw
+      Rice (paddy): rough rice
+      Shrimp (endeavor): endeavour prawns
+      Shrimp (tiger): tiger prawns
+      Sugar (white): refined sugar
+      Taro: dasheen
+      Water spinach: morning glory
+
+  # Cebuano, Ilocano and Hiligaynon names, and Filipino names taken from Spanish. None was in the first round.
+  local:
+    label: Other Philippine names
+    column: commodity
+    names:
+      Anchovies: bolinaw
+      Beans (mung): monggos
+      Beans (string): batong
+      Bitter melon: paliya
+      Bottle gourd: kalubay
+      Cabbage: repolyo
+      Calamansi: limonsito
+      Choko: tsayote
+      Coconut: lubi
+      Crab: lambay
+      Ginger: luy-a
+      Papaya: kapayas
+      Pineapples: piña
+      Potatoes (Irish): papas
+      Shrimp (tiger): lukon
+      Squashes: karabasa
+      Sweet Potato leaves: camote tops
+      Sweet potatoes: camote
+      Water spinach: tangkong
+
+  # Every region the data calls by a Roman number.
+  digits:
+    label: Regions by ordinary number
+    column: admin1
+    names:
+      Region I: Region 1
+      Region II: Region 2
+      Region III: Region 3
+      Region IV-A: Region 4A
+      Region IV-B: Region 4B
+      Region V: Region 5
+      Region VI: Region 6
+      Region VII: Region 7
+      Region VIII: Region 8
+      Region IX: Region 9
+      Region X: Region 10
+      Region XI: Region 11
+      Region XII: Region 12
+      Region XIII: Region 13
+
+  older:
+    label: Regions by an older or newer name
+    column: admin1
+    names:
+      Region IV-A: Southern Tagalog Mainland
+      Region IV-B: the Southwestern Tagalog Region
+      Region IX: Western Mindanao
+      Region XI: Southern Mindanao
+      Region XII: Central Mindanao
+      Cordillera Administrative region: the Cordilleras
+      Autonomous region in Muslim Mindanao: Bangsamoro
+
+# Foods the data does not have, by the name asked for, with the English name the check looks for in the data.
+absent:
+  okra: okra
+  tofu: tofu
+  yogurt: yogurt
+  oats: oats
+  turkey: turkey
+  vinegar: vinegar
+  noodles: noodles
+  durian: durian
+  pusit: squid
+  singkamas: jicama
+  malunggay: moringa
+  labanos: radish
+  lansones: langsat
+  bayabas: guava
+  langka: jackfruit
+  kasoy: cashew

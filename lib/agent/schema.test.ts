@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { startNodeEngine } from "../../test/node-duckdb";
-import { MEANINGS_INSTRUCTIONS, PLAN_REPLY_SCHEMA, PlanReply, SYSTEM_INSTRUCTIONS } from "./schema";
+import { MEANINGS_INSTRUCTIONS, NAMES_INSTRUCTIONS, PLAN_REPLY_SCHEMA, PlanReply, SYSTEM_INSTRUCTIONS } from "./schema";
 
 const base = { understanding: "u", plan: ["one"], sql: "", tables: [], chart: null, clarify: null, unanswerable: null };
 const clarify = { question: "Which kind?", options: ["Retail", "Wholesale"] };
@@ -61,7 +61,7 @@ describe("the fixed instructions", () => {
     expect(values.size).toBeGreaterThan(200);
     const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const found = [...values].filter((value) =>
-      new RegExp(`(?<![A-Za-z0-9])${escape(value)}(?![A-Za-z0-9])`).test(`${SYSTEM_INSTRUCTIONS}\n${MEANINGS_INSTRUCTIONS}`),
+      new RegExp(`(?<![A-Za-z0-9])${escape(value)}(?![A-Za-z0-9])`).test(`${SYSTEM_INSTRUCTIONS}\n${MEANINGS_INSTRUCTIONS}\n${NAMES_INSTRUCTIONS}`),
     );
     expect(found).toEqual([]);
   });

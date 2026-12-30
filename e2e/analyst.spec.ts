@@ -198,7 +198,7 @@ test("clarify, unanswerable and a refusal from the server each stop without runn
   await scriptModel(page, [
     reply("", { clarify: { question: "Busiest by rows or by stock?", options: ["Rows", "Stock"] } }),
     reply("", { unanswerable: { missing: "rainfall", nearest: "Which unit appears most?" } }),
-    { ok: false, error: "Daily limit reached: 25 model requests a day, and a repair counts as one." },
+    { ok: false, error: "Daily limit reached: 25 model requests a day, and a repair or a look for other names counts as one." },
   ]);
 
   await ask(page, "Which district is busiest?");
@@ -282,4 +282,57 @@ test("a search that finds nothing offers the names the data has, and choosing on
   await newest.getByRole("tab", { name: /^Sent/ }).click();
   await expect(newest.getByText("the name you chose was not either", { exact: false })).toBeVisible();
   await expect(cards.last().getByText("No row has “Manilla” in district.")).toBeVisible();
+});
+
+test("when nothing is close, the model is asked for other names, and one of them leads to the data's own", async ({ page }) => {
+  test.setTimeout(60_000);
+  const cities = ["Vienna", "Prague", "Lisbon", "Warsaw", "Athens", "Copenhagen", "Bucharest", "Dublin"];
+  await page.goto("/dataset", { waitUntil: "networkidle" });
+  const csv = ["city,visits", ...cities.map((city, at) => `${city},${at + 11}`)].join("\n");
+  await page.getByLabel("Choose a data file").first().setInputFiles({ name: "visits.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await expect(page.getByRole("heading", { name: "visits.csv", exact: true })).toBeVisible({ timeout: 45_000 });
+
+  const looked = (other_names: string[]) => ({ ok: true, found: [{ looked_for: "", other_names }], model: "scripted-model", tokens: 30, ms: 5, promptVersion: "names-v1", remaining: 22 });
+  const sql = (name: string) => `SELECT sum("visits") AS n FROM "visits" WHERE lower("city") = '${name}'`;
+  const bodies = await scriptModel(page, [
+    reply(sql("wien"), { tables: ["visits"] }),
+    looked(["Vienna", "Vienne"]),
+    reply(sql("oslo"), { tables: ["visits"] }),
+    looked(["Kristiania"]),
+    reply(sql("roma"), { tables: ["visits"] }),
+  ]);
+
+  await ask(page, "How many visits did Wien have?");
+  const cards = page.getByRole("article", { name: "How many visits did Wien have?" });
+  await expect(cards.getByText("The model says it is also called “Vienna”. In city:")).toBeVisible({ timeout: 30_000 });
+  await expect(cards.getByText("The request for other names is under Sent.", { exact: false })).toBeVisible();
+  await expect(cards.getByText("150 tokens", { exact: false }).first()).toBeVisible();
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  }
+
+  // Both requests are shown as the exact text sent, and neither holds a city from the file.
+  await cards.getByRole("tab", { name: /^Sent/ }).click();
+  await expect(cards.getByText("Request 2 of 2 · names", { exact: false })).toBeVisible();
+  await expect(cards.locator("pre").nth(1)).toHaveText(bodies[1]);
+  expect(JSON.parse(bodies[1])).toMatchObject({ purpose: "names", looked_for: [{ table: "visits", column: "city", text: ["wien"] }], rows_included: 0 });
+  for (const city of cities) for (const body of bodies) expect(body).not.toContain(city);
+
+  await cards.getByRole("tab", { name: "Answer" }).click();
+  await cards.getByRole("button", { name: "Vienna", exact: true }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first().getByText("You chose “Vienna” for city, in place of “wien”.")).toBeVisible();
+  await expect(cards.first().getByText("11", { exact: false }).first()).toBeVisible();
+  expect(bodies).toHaveLength(2);
+
+  // The data does not have this one by any name, and the card says so.
+  await ask(page, "How many visits did Oslo have?");
+  await expect(page.getByText("The model was asked for other names for it, and the data has none of them.")).toBeVisible({ timeout: 30_000 });
+
+  // The second request can fail. The answer stands, and the reason is shown.
+  await ask(page, "How many visits did Roma have?");
+  await expect(page.getByText("The model could not be asked for other names. No scripted reply left.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("article")).toHaveCount(4);
 });

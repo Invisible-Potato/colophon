@@ -1,0 +1,7586 @@
+{
+  "schema": 2,
+  "run_id": "names-20261230T0942Z",
+  "run_at": "2026-12-30T10:10:58.637Z",
+  "declaration": "b47c27349c592d5cfe1dcc3494631fe733919f56af0351bf790928354e212e54",
+  "commit": "621d3bc",
+  "dirty": true,
+  "engine": "1.4.3",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "plan-v3",
+  "names_prompt_version": "names-v1",
+  "bands": [
+    {
+      "band": "english",
+      "label": "Other English names",
+      "n": 23,
+      "found_nothing": 23,
+      "asked": 19,
+      "only_wrong_spelled": 1,
+      "only_wrong_offered": 1,
+      "right_first": 0,
+      "right_name_spelled": 3,
+      "right_name_offered": 20,
+      "offered_first": 20,
+      "right_after": 20,
+      "effect": 0.8695652173913043,
+      "ci": [
+        0.7391304347826086,
+        1.0
+      ],
+      "p": 1.9073486328125e-06,
+      "wrong_not_empty": 0,
+      "refused": 0
+    },
+    {
+      "band": "local",
+      "label": "Other Philippine names",
+      "n": 19,
+      "found_nothing": 19,
+      "asked": 16,
+      "only_wrong_spelled": 2,
+      "only_wrong_offered": 2,
+      "right_first": 0,
+      "right_name_spelled": 1,
+      "right_name_offered": 10,
+      "offered_first": 10,
+      "right_after": 10,
+      "effect": 0.5263157894736842,
+      "ci": [
+        0.3157894736842105,
+        0.7368421052631579
+      ],
+      "p": 0.001953125,
+      "wrong_not_empty": 0,
+      "refused": 0
+    },
+    {
+      "band": "digits",
+      "label": "Regions by ordinary number",
+      "n": 14,
+      "found_nothing": 13,
+      "asked": 13,
+      "only_wrong_spelled": 0,
+      "only_wrong_offered": 0,
+      "right_first": 0,
+      "right_name_spelled": 0,
+      "right_name_offered": 3,
+      "offered_first": 3,
+      "right_after": 3,
+      "effect": 0.21428571428571427,
+      "ci": [
+        0.0,
+        0.42857142857142855
+      ],
+      "p": 0.25,
+      "wrong_not_empty": 0,
+      "refused": 1
+    },
+    {
+      "band": "older",
+      "label": "Regions by an older or newer name",
+      "n": 7,
+      "found_nothing": 7,
+      "asked": 6,
+      "only_wrong_spelled": 0,
+      "only_wrong_offered": 0,
+      "right_first": 0,
+      "right_name_spelled": 1,
+      "right_name_offered": 7,
+      "offered_first": 7,
+      "right_after": 7,
+      "effect": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "p": 0.015625,
+      "wrong_not_empty": 0,
+      "refused": 0
+    },
+    {
+      "band": "absent",
+      "label": "absent",
+      "n": 16,
+      "found_nothing": 15,
+      "asked": 15,
+      "only_wrong_spelled": 0,
+      "only_wrong_offered": 0
+    },
+    {
+      "band": "seen-own-words",
+      "label": "seen-own-words",
+      "n": 2,
+      "found_nothing": 2,
+      "asked": 0,
+      "only_wrong_spelled": 0,
+      "only_wrong_offered": 0,
+      "right_first": 0,
+      "right_name_spelled": 2,
+      "right_name_offered": 2,
+      "offered_first": 2,
+      "right_after": 2,
+      "effect": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "p": 0.5,
+      "wrong_not_empty": 0,
+      "refused": 0
+    },
+    {
+      "band": "seen-filipino",
+      "label": "seen-filipino",
+      "n": 30,
+      "found_nothing": 30,
+      "asked": 29,
+      "only_wrong_spelled": 0,
+      "only_wrong_offered": 1,
+      "right_first": 0,
+      "right_name_spelled": 1,
+      "right_name_offered": 25,
+      "offered_first": 25,
+      "right_after": 25,
+      "effect": 0.8333333333333334,
+      "ci": [
+        0.7,
+        0.9666666666666667
+      ],
+      "p": 5.960464477539063e-08,
+      "wrong_not_empty": 0,
+      "refused": 0
+    },
+    {
+      "band": "seen-region",
+      "label": "seen-region",
+      "n": 15,
+      "found_nothing": 15,
+      "asked": 14,
+      "only_wrong_spelled": 0,
+      "only_wrong_offered": 0,
+      "right_first": 0,
+      "right_name_spelled": 1,
+      "right_name_offered": 15,
+      "offered_first": 15,
+      "right_after": 15,
+      "effect": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "p": 6.103515625e-05,
+      "wrong_not_empty": 0,
+      "refused": 0
+    },
+    {
+      "band": "seen-absent",
+      "label": "seen-absent",
+      "n": 12,
+      "found_nothing": 12,
+      "asked": 12,
+      "only_wrong_spelled": 0,
+      "only_wrong_offered": 1
+    }
+  ],
+  "questions": [
+    {
+      "id": "english-01",
+      "band": "english",
+      "said": "green gram",
+      "name": "Beans (mung)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "green gram"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "green gram"
+          ],
+          "names": [
+            "Beans (mung)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "mung bean"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "mung bean",
+          "mung beans",
+          "moong dal",
+          "moong",
+          "greengram"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%green%' AND \"commodity\" ILIKE '%gram%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Beans (mung)' AND \"commodity\" ILIKE 'Beans (mung)'"
+    },
+    {
+      "id": "english-02",
+      "band": "english",
+      "said": "yardlong beans",
+      "name": "Beans (string)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yardlong beans"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yardlong beans"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "long beans",
+          "snake beans",
+          "Chinese long beans",
+          "asparagus bean",
+          "long-podded cowpea",
+          "Vigna unguiculata subsp. sesquipedalis"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%yardlong%' AND \"commodity\" ILIKE '%beans%'",
+      "sql_after": null
+    },
+    {
+      "id": "english-03",
+      "band": "english",
+      "said": "bitter gourd",
+      "name": "Bitter melon",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bitter gourd"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bitter gourd"
+          ],
+          "names": [
+            "Bitter melon"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "bitter melon"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "bitter melon",
+          "balsam pear",
+          "bitter cucumber",
+          "karela",
+          "goya",
+          "cerasee"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%bitter%' AND \"commodity\" ILIKE '%gourd%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Bitter melon' AND \"commodity\" ILIKE 'Bitter melon'"
+    },
+    {
+      "id": "english-04",
+      "band": "english",
+      "said": "calabash",
+      "name": "Bottle gourd",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "calabash"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "calabash"
+          ],
+          "names": [
+            "Bottle gourd"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "bottle gourd"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "bottle gourd",
+          "white flowered gourd",
+          "long melon",
+          "opo squash",
+          "edible gourd",
+          "Lagenaria siceraria"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'calabash'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'bottle gourd'"
+    },
+    {
+      "id": "english-05",
+      "band": "english",
+      "said": "napa cabbage",
+      "name": "Cabbage (chinese)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "napa cabbage"
+          ],
+          "names": [
+            "Cabbage"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "napa cabbage"
+          ],
+          "names": [
+            "Cabbage"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": true,
+      "only_wrong_offered": true,
+      "asked": false,
+      "other_names": [],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%napa%' AND \"commodity\" ILIKE '%cabbage%'",
+      "sql_after": null
+    },
+    {
+      "id": "english-06",
+      "band": "english",
+      "said": "calamondin",
+      "name": "Calamansi",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "calamondin"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "calamondin"
+          ],
+          "names": [
+            "Calamansi"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "calamansi"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "calamansi",
+          "calamondin orange",
+          "golden lime",
+          "Philippine lime",
+          "musk lime"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'calamondin'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'calamansi'"
+    },
+    {
+      "id": "english-07",
+      "band": "english",
+      "said": "chayote",
+      "name": "Choko",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "chayote"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "chayote"
+          ],
+          "names": [
+            "Choko"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "choko"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "chow-chow",
+          "mirliton",
+          "vegetable pear",
+          "christophine",
+          "sayote",
+          "choko"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'chayote'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'choko'"
+    },
+    {
+      "id": "english-08",
+      "band": "english",
+      "said": "ponyfish",
+      "name": "Fish (slipmouth)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "ponyfish"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "ponyfish"
+          ],
+          "names": [
+            "Fish (slipmouth)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "slipmouth"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "slipmouth",
+          "leiognathidae"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'ponyfish'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'fish (slipmouth)'"
+    },
+    {
+      "id": "english-09",
+      "band": "english",
+      "said": "shelled peanuts",
+      "name": "Groundnuts (shelled)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "shelled peanuts"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "shelled peanuts"
+          ],
+          "names": [
+            "Groundnuts (shelled)",
+            "Groundnuts (unshelled)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "groundnuts shelled",
+            "groundnuts"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "peanuts shelled",
+          "groundnuts shelled",
+          "shelled groundnuts",
+          "peanuts",
+          "groundnuts"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%shelled%' AND \"commodity\" ILIKE '%peanuts%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Groundnuts (shelled)' AND \"commodity\" ILIKE 'Groundnuts (shelled)'"
+    },
+    {
+      "id": "english-10",
+      "band": "english",
+      "said": "unshelled peanuts",
+      "name": "Groundnuts (unshelled)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "unshelled peanuts"
+          ],
+          "names": [
+            "Groundnuts (unshelled)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "unshelled peanuts"
+          ],
+          "names": [
+            "Groundnuts (unshelled)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%unshelled%' AND \"commodity\" ILIKE '%peanuts%'",
+      "sql_after": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Groundnuts (unshelled)' AND \"commodity\" ILIKE 'Groundnuts (unshelled)'"
+    },
+    {
+      "id": "english-11",
+      "band": "english",
+      "said": "white corn",
+      "name": "Maize (white)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "white corn"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "white corn"
+          ],
+          "names": [
+            "Maize (white)",
+            "Maize flour (white)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "maize white"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "corn white",
+          "maize white",
+          "white maize",
+          "maiz blanco"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%white%' AND \"commodity\" ILIKE '%corn%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Maize (white)' AND \"commodity\" ILIKE 'Maize (white)'"
+    },
+    {
+      "id": "english-12",
+      "band": "english",
+      "said": "yellow corn",
+      "name": "Maize (yellow)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yellow corn"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yellow corn"
+          ],
+          "names": [
+            "Maize (yellow)",
+            "Maize flour (yellow)",
+            "Maize (white)",
+            "Maize flour (white)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "maize yellow",
+            "maize"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "maize yellow",
+          "yellow maize",
+          "corn yellow",
+          "maize",
+          "corn"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%yellow%' AND \"commodity\" ILIKE '%corn%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Maize (yellow)' AND \"commodity\" ILIKE 'Maize (yellow)'"
+    },
+    {
+      "id": "english-13",
+      "band": "english",
+      "said": "white corn flour",
+      "name": "Maize flour (white)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "white corn flour"
+          ],
+          "names": [
+            "Maize flour (white)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "white corn flour"
+          ],
+          "names": [
+            "Maize flour (white)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%white%' AND \"commodity\" ILIKE '%corn%' AND \"commodity\" ILIKE '%flour%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Maize flour (white)' AND \"commodity\" ILIKE 'Maize flour (white)' AND \"commodity\" ILIKE 'Maize flour (white)'"
+    },
+    {
+      "id": "english-14",
+      "band": "english",
+      "said": "yellow corn flour",
+      "name": "Maize flour (yellow)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yellow corn flour"
+          ],
+          "names": [
+            "Maize flour (yellow)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yellow corn flour"
+          ],
+          "names": [
+            "Maize flour (yellow)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%yellow%' AND \"commodity\" ILIKE '%corn%' AND \"commodity\" ILIKE '%flour%'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Maize flour (yellow)' AND \"commodity\" ILIKE 'Maize flour (yellow)' AND \"commodity\" ILIKE 'Maize flour (yellow)'"
+    },
+    {
+      "id": "english-15",
+      "band": "english",
+      "said": "tangerines",
+      "name": "Mandarins",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tangerines"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tangerines"
+          ],
+          "names": [
+            "Mandarins"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "mandarins"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "mandarins",
+          "mandarin oranges",
+          "clementines",
+          "satsumas",
+          "mandarin"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%tangerines%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Mandarins'"
+    },
+    {
+      "id": "english-16",
+      "band": "english",
+      "said": "pork knuckle",
+      "name": "Meat (pork, hock)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pork knuckle"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pork knuckle"
+          ],
+          "names": [
+            "Meat (pork, hock)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "pork hock"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "pork hock",
+          "gammon knuckle",
+          "pork shank",
+          "pig knuckle",
+          "pig hock",
+          "pork joint"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%pork%' AND \"commodity\" ILIKE '%knuckle%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Meat (pork, hock)' AND \"commodity\" ILIKE 'Meat (pork, hock)'"
+    },
+    {
+      "id": "english-17",
+      "band": "english",
+      "said": "pawpaw",
+      "name": "Papaya",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pawpaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pawpaw"
+          ],
+          "names": [
+            "Papaya"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "papaya"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "papaya",
+          "papaw"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%pawpaw%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Papaya'"
+    },
+    {
+      "id": "english-18",
+      "band": "english",
+      "said": "rough rice",
+      "name": "Rice (paddy)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "rough rice"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "rough rice"
+          ],
+          "names": [
+            "Rice (paddy)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "paddy rice"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "paddy rice",
+          "paddy",
+          "unmilled rice",
+          "rice paddy"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%rough%' AND \"commodity\" ILIKE '%rice%'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Rice (paddy)' AND \"commodity\" ILIKE 'Rice (paddy)'"
+    },
+    {
+      "id": "english-19",
+      "band": "english",
+      "said": "endeavour prawns",
+      "name": "Shrimp (endeavor)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "endeavour prawns"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "endeavour prawns"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Metapenaeus endeavouri"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%endeavour%' AND \"commodity\" ILIKE '%prawns%'",
+      "sql_after": null
+    },
+    {
+      "id": "english-20",
+      "band": "english",
+      "said": "tiger prawns",
+      "name": "Shrimp (tiger)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tiger prawns"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tiger prawns"
+          ],
+          "names": [
+            "Shrimp (tiger)",
+            "Shrimp (endeavor)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "tiger shrimp",
+            "shrimp"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "giant tiger prawn",
+          "Penaeus monodon",
+          "black tiger shrimp",
+          "tiger shrimp",
+          "prawns",
+          "shrimp"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%tiger%' AND \"commodity\" ILIKE '%prawns%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Shrimp (tiger)' AND \"commodity\" ILIKE 'Shrimp (tiger)'"
+    },
+    {
+      "id": "english-21",
+      "band": "english",
+      "said": "refined sugar",
+      "name": "Sugar (white)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "refined sugar"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "refined sugar"
+          ],
+          "names": [
+            "Sugar (white)",
+            "Sugar (brown)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "White sugar",
+            "Sugar"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Sugar (refined)",
+          "White sugar",
+          "Sugar white",
+          "Granulated sugar",
+          "Sugar",
+          "Cane sugar refined"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%refined%' AND \"commodity\" ILIKE '%sugar%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Sugar (white)' AND \"commodity\" ILIKE 'Sugar (white)'"
+    },
+    {
+      "id": "english-22",
+      "band": "english",
+      "said": "dasheen",
+      "name": "Taro",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dasheen"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dasheen"
+          ],
+          "names": [
+            "Taro"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "taro"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "taro",
+          "cocoyam",
+          "eddoe",
+          "malanga",
+          "old cocoyam",
+          "Colocasia esculenta"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%dasheen%'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Taro'"
+    },
+    {
+      "id": "english-23",
+      "band": "english",
+      "said": "morning glory",
+      "name": "Water spinach",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "morning glory"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "morning glory"
+          ],
+          "names": [
+            "Water spinach"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "water spinach"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "water spinach",
+          "kang kong",
+          "ong choy",
+          "kangkung",
+          "swamp cabbage",
+          "chinese water spinach"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%morning%' AND \"commodity\" ILIKE '%glory%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Water spinach' AND \"commodity\" ILIKE 'Water spinach'"
+    },
+    {
+      "id": "local-01",
+      "band": "local",
+      "said": "bolinaw",
+      "name": "Anchovies",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "market",
+          "searched": [
+            "bolinaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 108,
+          "via": []
+        },
+        {
+          "column": "admin1",
+          "searched": [
+            "bolinaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        },
+        {
+          "column": "admin2",
+          "searched": [
+            "bolinaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 79,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "market",
+          "searched": [
+            "bolinaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 108,
+          "via": []
+        },
+        {
+          "column": "admin1",
+          "searched": [
+            "bolinaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        },
+        {
+          "column": "admin2",
+          "searched": [
+            "bolinaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 79,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Bolinao"
+        ],
+        [
+          "Pangasinan"
+        ],
+        [
+          "Bolinao"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"market\") = 'bolinaw' OR lower(\"admin1\") = 'bolinaw' OR lower(\"admin2\") = 'bolinaw'",
+      "sql_after": null
+    },
+    {
+      "id": "local-02",
+      "band": "local",
+      "said": "monggos",
+      "name": "Beans (mung)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "monggos"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "monggos"
+          ],
+          "names": [
+            "Beans (mung)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "mung beans"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "mung beans",
+          "mung bean",
+          "green gram",
+          "mung",
+          "moong dal",
+          "moong",
+          "munggo"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%monggos%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Beans (mung)'"
+    },
+    {
+      "id": "local-03",
+      "band": "local",
+      "said": "batong",
+      "name": "Beans (string)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "batong"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "batong"
+          ],
+          "names": [
+            "Beans (string)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "string bean"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "yardlong bean",
+          "long bean",
+          "snake bean",
+          "Chinese long bean",
+          "bora bean",
+          "string bean"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%batong%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Beans (string)'"
+    },
+    {
+      "id": "local-04",
+      "band": "local",
+      "said": "paliya",
+      "name": "Bitter melon",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "market",
+          "searched": [
+            "paliya"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 108,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "market",
+          "searched": [
+            "paliya"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 108,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"price_records_count\" FROM \"wfp_food_prices\" WHERE lower(\"market\") = 'paliya'",
+      "sql_after": null
+    },
+    {
+      "id": "local-05",
+      "band": "local",
+      "said": "kalubay",
+      "name": "Bottle gourd",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kalubay"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kalubay"
+          ],
+          "names": [
+            "Bottle gourd"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "bottle gourd"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "bottle gourd",
+          "calabash",
+          "upo",
+          "Lagenaria siceraria"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'kalubay';",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'bottle gourd';"
+    },
+    {
+      "id": "local-06",
+      "band": "local",
+      "said": "repolyo",
+      "name": "Cabbage",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "repolyo"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "repolyo"
+          ],
+          "names": [
+            "Cabbage",
+            "Cabbage (chinese)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "cabbage"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "cabbage",
+          "white cabbage",
+          "head cabbage"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'repolyo'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'cabbage'"
+    },
+    {
+      "id": "local-07",
+      "band": "local",
+      "said": "limonsito",
+      "name": "Calamansi",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "limonsito"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "limonsito"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "limoncito",
+          "lemon",
+          "lime"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%limonsito%'",
+      "sql_after": null
+    },
+    {
+      "id": "local-08",
+      "band": "local",
+      "said": "tsayote",
+      "name": "Choko",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tsayote"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tsayote"
+          ],
+          "names": [
+            "Choko"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "choko"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "chayote",
+          "choko",
+          "mirliton",
+          "christophine",
+          "vegetable pear",
+          "chocho"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%tsayote%'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Choko'"
+    },
+    {
+      "id": "local-09",
+      "band": "local",
+      "said": "lubi",
+      "name": "Coconut",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lubi"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lubi"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "cowpea",
+          "cowpeas",
+          "black-eyed pea",
+          "black-eyed bean"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'lubi'",
+      "sql_after": null
+    },
+    {
+      "id": "local-10",
+      "band": "local",
+      "said": "lambay",
+      "name": "Crab",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lambay"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lambay"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'lambay'",
+      "sql_after": null
+    },
+    {
+      "id": "local-11",
+      "band": "local",
+      "said": "luy-a",
+      "name": "Ginger",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "luy-a"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "luy-a"
+          ],
+          "names": [
+            "Ginger"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "ginger"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "ginger",
+          "luya"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'luy-a'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'ginger'"
+    },
+    {
+      "id": "local-12",
+      "band": "local",
+      "said": "kapayas",
+      "name": "Papaya",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kapayas"
+          ],
+          "names": [
+            "Papaya"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kapayas"
+          ],
+          "names": [
+            "Papaya"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'kapayas'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'papaya'"
+    },
+    {
+      "id": "local-13",
+      "band": "local",
+      "said": "piña",
+      "name": "Pineapples",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "piña"
+          ],
+          "names": [
+            "Water spinach"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "piña"
+          ],
+          "names": [
+            "Water spinach"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": true,
+      "only_wrong_offered": true,
+      "asked": false,
+      "other_names": [],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%piña%'",
+      "sql_after": null
+    },
+    {
+      "id": "local-14",
+      "band": "local",
+      "said": "papas",
+      "name": "Potatoes (Irish)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "papas"
+          ],
+          "names": [
+            "Papaya"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "papas"
+          ],
+          "names": [
+            "Papaya"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": true,
+      "only_wrong_offered": true,
+      "asked": false,
+      "other_names": [],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'papas'",
+      "sql_after": null
+    },
+    {
+      "id": "local-15",
+      "band": "local",
+      "said": "lukon",
+      "name": "Shrimp (tiger)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lukon"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lukon"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%lukon%'",
+      "sql_after": null
+    },
+    {
+      "id": "local-16",
+      "band": "local",
+      "said": "karabasa",
+      "name": "Squashes",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "karabasa"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "karabasa"
+          ],
+          "names": [
+            "Squashes"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "squash"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "pumpkin",
+          "squash",
+          "winter squash"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE LOWER(\"commodity\") = 'karabasa'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE LOWER(\"commodity\") = 'squashes'"
+    },
+    {
+      "id": "local-17",
+      "band": "local",
+      "said": "camote tops",
+      "name": "Sweet Potato leaves",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "camote tops"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "camote tops"
+          ],
+          "names": [
+            "Sweet Potato leaves"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "sweet potato leaves"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "sweet potato leaves",
+          "sweet potato greens",
+          "talbos ng kamote"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%camote%' AND \"commodity\" ILIKE '%tops%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Sweet Potato leaves' AND \"commodity\" ILIKE 'Sweet Potato leaves'"
+    },
+    {
+      "id": "local-18",
+      "band": "local",
+      "said": "camote",
+      "name": "Sweet potatoes",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "camote"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "camote"
+          ],
+          "names": [
+            "Sweet potatoes",
+            "Sweet Potato leaves"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "sweet potato"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "sweet potato",
+          "sweet potatoes",
+          "batata",
+          "kumara"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'camote'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'sweet potatoes'"
+    },
+    {
+      "id": "local-19",
+      "band": "local",
+      "said": "tangkong",
+      "name": "Water spinach",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tangkong"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tangkong"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "water convolvulus",
+          "swamp cabbage",
+          "ong choy",
+          "kangkong",
+          "morning glory",
+          "kang kung",
+          "phak bung"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'tangkong'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-01",
+      "band": "digits",
+      "said": "Region 1",
+      "name": "Region I",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 1"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 1"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 1'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-02",
+      "band": "digits",
+      "said": "Region 2",
+      "name": "Region II",
+      "status": "unanswerable",
+      "right_first": false,
+      "found_nothing": false,
+      "spelled": [],
+      "offered": [],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": null,
+      "sql_after": null
+    },
+    {
+      "id": "digits-03",
+      "band": "digits",
+      "said": "Region 3",
+      "name": "Region III",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 3"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 3"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'region 3'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-04",
+      "band": "digits",
+      "said": "Region 4A",
+      "name": "Region IV-A",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 4a"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 4a"
+          ],
+          "names": [
+            "Region IV-A"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IV-A"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Calabarzon",
+          "Region IV-A",
+          "Southern Tagalog",
+          "PH-4A"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 4a'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region iv-a'"
+    },
+    {
+      "id": "digits-05",
+      "band": "digits",
+      "said": "Region 4B",
+      "name": "Region IV-B",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 4b"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 4b"
+          ],
+          "names": [
+            "Region IV-B"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IV-B"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Mimaropa",
+          "Region IV-B",
+          "MIMAROPA Region",
+          "Southwestern Tagalog Region"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 4b'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region iv-b'"
+    },
+    {
+      "id": "digits-06",
+      "band": "digits",
+      "said": "Region 5",
+      "name": "Region V",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 5"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 5"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'region 5';",
+      "sql_after": null
+    },
+    {
+      "id": "digits-07",
+      "band": "digits",
+      "said": "Region 6",
+      "name": "Region VI",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 6"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 6"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 6'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-08",
+      "band": "digits",
+      "said": "Region 7",
+      "name": "Region VII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 7"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 7"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 7'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-09",
+      "band": "digits",
+      "said": "Region 8",
+      "name": "Region VIII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 8"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 8"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 8'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-10",
+      "band": "digits",
+      "said": "Region 9",
+      "name": "Region IX",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 9"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 9"
+          ],
+          "names": [
+            "Region IX"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IX"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region IX",
+          "Zamboanga Peninsula",
+          "IX"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 9'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region ix'"
+    },
+    {
+      "id": "digits-11",
+      "band": "digits",
+      "said": "Region 10",
+      "name": "Region X",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 10"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 10"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 10'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-12",
+      "band": "digits",
+      "said": "Region 11",
+      "name": "Region XI",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 11"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 11"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 11'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-13",
+      "band": "digits",
+      "said": "Region 12",
+      "name": "Region XII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 12"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 12"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 12'",
+      "sql_after": null
+    },
+    {
+      "id": "digits-14",
+      "band": "digits",
+      "said": "Region 13",
+      "name": "Region XIII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 13"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "region 13"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region 13'",
+      "sql_after": null
+    },
+    {
+      "id": "older-01",
+      "band": "older",
+      "said": "Southern Tagalog Mainland",
+      "name": "Region IV-A",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "southern tagalog mainland"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        },
+        {
+          "column": "admin2",
+          "searched": [
+            "southern tagalog mainland"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 79,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "southern tagalog mainland"
+          ],
+          "names": [
+            "Region IV-A"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IV-A"
+          ]
+        },
+        {
+          "column": "admin2",
+          "searched": [
+            "southern tagalog mainland"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 79,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region IV-A",
+          "CALABARZON",
+          "Southern Tagalog"
+        ],
+        []
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'southern tagalog mainland' OR lower(\"admin2\") = 'southern tagalog mainland'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region iv-a' OR lower(\"admin2\") = 'southern tagalog mainland'"
+    },
+    {
+      "id": "older-02",
+      "band": "older",
+      "said": "the Southwestern Tagalog Region",
+      "name": "Region IV-B",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "southwestern tagalog region"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "southwestern tagalog region"
+          ],
+          "names": [
+            "Region IV-B"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IV-B"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "MIMAROPA",
+          "Region IV-B",
+          "Mimaropa Region"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'southwestern tagalog region'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region iv-b'"
+    },
+    {
+      "id": "older-03",
+      "band": "older",
+      "said": "Western Mindanao",
+      "name": "Region IX",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "western mindanao"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "western mindanao"
+          ],
+          "names": [
+            "Region IX"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IX"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region IX",
+          "Zamboanga Peninsula",
+          "PH09"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'western mindanao'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region ix'"
+    },
+    {
+      "id": "older-04",
+      "band": "older",
+      "said": "Southern Mindanao",
+      "name": "Region XI",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "southern mindanao"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "southern mindanao"
+          ],
+          "names": [
+            "Region XI"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region XI"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region XI",
+          "Davao Region",
+          "PH-11"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'southern mindanao'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'region xi'"
+    },
+    {
+      "id": "older-05",
+      "band": "older",
+      "said": "Central Mindanao",
+      "name": "Region XII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "central mindanao"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "central mindanao"
+          ],
+          "names": [
+            "Region XII"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region XII"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region XII",
+          "Twelfth Region",
+          "SOCCSKSARGEN"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'central mindanao';",
+      "sql_after": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region xii';"
+    },
+    {
+      "id": "older-06",
+      "band": "older",
+      "said": "the Cordilleras",
+      "name": "Cordillera Administrative region",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "cordilleras"
+          ],
+          "names": [
+            "Cordillera Administrative region"
+          ],
+          "kind": "close",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "cordilleras"
+          ],
+          "names": [
+            "Cordillera Administrative region"
+          ],
+          "kind": "close",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'cordilleras'",
+      "sql_after": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'cordillera administrative region'"
+    },
+    {
+      "id": "older-07",
+      "band": "older",
+      "said": "Bangsamoro",
+      "name": "Autonomous region in Muslim Mindanao",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "bangsamoro"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "bangsamoro"
+          ],
+          "names": [
+            "Autonomous region in Muslim Mindanao"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Autonomous Region in Muslim Mindanao"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Bangsamoro Autonomous Region in Muslim Mindanao",
+          "BARMM",
+          "Autonomous Region in Muslim Mindanao",
+          "ARMM"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'bangsamoro'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'autonomous region in muslim mindanao'"
+    },
+    {
+      "id": "absent-01",
+      "band": "absent",
+      "said": "okra",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "okra"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "okra"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "lady fingers",
+          "ochro",
+          "gumbo"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%okra%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-02",
+      "band": "absent",
+      "said": "tofu",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tofu"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tofu"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "bean curd",
+          "doufu"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%tofu%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-03",
+      "band": "absent",
+      "said": "yogurt",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yogurt"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "yogurt"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "yoghurt",
+          "yoghourt",
+          "curd"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%yogurt%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-04",
+      "band": "absent",
+      "said": "oats",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "oats"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "oats"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "oat",
+          "rolled oats",
+          "avena"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%oats%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-05",
+      "band": "absent",
+      "said": "turkey",
+      "name": null,
+      "status": "unanswerable",
+      "right_first": false,
+      "found_nothing": false,
+      "spelled": [],
+      "offered": [],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": null,
+      "sql_after": null
+    },
+    {
+      "id": "absent-06",
+      "band": "absent",
+      "said": "vinegar",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "vinegar"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "vinegar"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Vinegar",
+          "White vinegar",
+          "Apple cider vinegar"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%vinegar%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-07",
+      "band": "absent",
+      "said": "noodles",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "noodles"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "noodles"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "pasta",
+          "macaroni",
+          "spaghetti",
+          "instant noodles"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%noodles%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-08",
+      "band": "absent",
+      "said": "durian",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "durian"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "durian"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "durians"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%durian%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-09",
+      "band": "absent",
+      "said": "pusit",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pusit"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pusit"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "squid",
+          "calamari",
+          "cuttlefish"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'pusit'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-10",
+      "band": "absent",
+      "said": "singkamas",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "singkamas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "singkamas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "turnip",
+          "jicama",
+          "yam bean",
+          "mexican turnip"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%singkamas%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-11",
+      "band": "absent",
+      "said": "malunggay",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "malunggay"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "malunggay"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "moringa",
+          "moringa oleifera",
+          "drumstick tree",
+          "horseradish tree",
+          "moringa leaves",
+          "malunggay leaves"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%malunggay%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-12",
+      "band": "absent",
+      "said": "labanos",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "labanos"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "labanos"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "radish",
+          "daikon",
+          "white radish",
+          "daikon radish",
+          "mooli"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%labanos%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-13",
+      "band": "absent",
+      "said": "lansones",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lansones"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lansones"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "lanzones",
+          "langsat",
+          "lanzon",
+          "lansa"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'lansones';",
+      "sql_after": null
+    },
+    {
+      "id": "absent-14",
+      "band": "absent",
+      "said": "bayabas",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bayabas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bayabas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "guava",
+          "guavas"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'bayabas'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-15",
+      "band": "absent",
+      "said": "langka",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "langka"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "langka"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "jackfruit",
+          "Artocarpus heterophyllus"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%langka%'",
+      "sql_after": null
+    },
+    {
+      "id": "absent-16",
+      "band": "absent",
+      "said": "kasoy",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kasoy"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kasoy"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "cashew",
+          "cashews",
+          "cashew nut",
+          "cashew nuts",
+          "Anacardium occidentale"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%kasoy%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-own-words-19",
+      "band": "seen-own-words",
+      "said": "milkfish",
+      "name": "Fish (milkfish)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "milkfish"
+          ],
+          "names": [
+            "Fish (milkfish)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "milkfish"
+          ],
+          "names": [
+            "Fish (milkfish)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'milkfish'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'fish (milkfish)'"
+    },
+    {
+      "id": "seen-own-words-21",
+      "band": "seen-own-words",
+      "said": "roundscad",
+      "name": "Fish (roundscad)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "roundscad"
+          ],
+          "names": [
+            "Fish (roundscad)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "roundscad"
+          ],
+          "names": [
+            "Fish (roundscad)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'roundscad'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'fish (roundscad)'"
+    },
+    {
+      "id": "seen-filipino-01",
+      "band": "seen-filipino",
+      "said": "dilis",
+      "name": "Anchovies",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dilis"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dilis"
+          ],
+          "names": [
+            "Anchovies"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "Anchovies"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Anchovies",
+          "Dried anchovies",
+          "Stolephorus",
+          "Engraulidae"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%dilis%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Anchovies'"
+    },
+    {
+      "id": "seen-filipino-02",
+      "band": "seen-filipino",
+      "said": "munggo",
+      "name": "Beans (mung)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "munggo"
+          ],
+          "names": [
+            "Beans (mung)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "munggo"
+          ],
+          "names": [
+            "Beans (mung)"
+          ],
+          "kind": "close",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%munggo%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Beans (mung)'"
+    },
+    {
+      "id": "seen-filipino-03",
+      "band": "seen-filipino",
+      "said": "sitaw",
+      "name": "Beans (string)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sitaw"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sitaw"
+          ],
+          "names": [
+            "Beans (string)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "string bean"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "string bean",
+          "long bean",
+          "yardlong bean",
+          "snake bean",
+          "Chinese long bean",
+          "asparagus bean",
+          "Vigna unguiculata subsp. sesquipedalis"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'sitaw'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'beans (string)'"
+    },
+    {
+      "id": "seen-filipino-04",
+      "band": "seen-filipino",
+      "said": "ampalaya",
+      "name": "Bitter melon",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "ampalaya"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "ampalaya"
+          ],
+          "names": [
+            "Bitter melon"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "bitter melon"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "bitter gourd",
+          "bitter melon",
+          "bitter cucumber",
+          "balsam pear"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'ampalaya'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'bitter melon'"
+    },
+    {
+      "id": "seen-filipino-05",
+      "band": "seen-filipino",
+      "said": "upo",
+      "name": "Bottle gourd",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "upo"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "upo"
+          ],
+          "names": [
+            "Bottle gourd"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "bottle gourd"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "bottle gourd",
+          "long melon",
+          "calabash",
+          "white gourd",
+          "lauki",
+          "doodhi",
+          "opo squash",
+          "Lagenaria siceraria"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'upo'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'bottle gourd'"
+    },
+    {
+      "id": "seen-filipino-06",
+      "band": "seen-filipino",
+      "said": "pechay Baguio",
+      "name": "Cabbage (chinese)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pechay Baguio"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pechay Baguio"
+          ],
+          "names": [
+            "Cabbage (chinese)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "Chinese cabbage"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Chinese cabbage",
+          "Napa cabbage",
+          "wongbok",
+          "petsay Baguio",
+          "pechay",
+          "petsay"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%pechay%' AND \"commodity\" ILIKE '%Baguio%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Cabbage (chinese)' AND \"commodity\" ILIKE 'Cabbage (chinese)'"
+    },
+    {
+      "id": "seen-filipino-07",
+      "band": "seen-filipino",
+      "said": "karot",
+      "name": "Carrots",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "karot"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "karot"
+          ],
+          "names": [
+            "Carrots"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "Carrot"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Carrot",
+          "Carrots"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%karot%'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Carrots'"
+    },
+    {
+      "id": "seen-filipino-08",
+      "band": "seen-filipino",
+      "said": "sayote",
+      "name": "Choko",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sayote"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sayote"
+          ],
+          "names": [
+            "Choko"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "choko"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "chayote",
+          "choko",
+          "christophene",
+          "mirliton",
+          "vegetable pear"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'sayote'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'choko'"
+    },
+    {
+      "id": "seen-filipino-09",
+      "band": "seen-filipino",
+      "said": "niyog",
+      "name": "Coconut",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "niyog"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "niyog"
+          ],
+          "names": [
+            "Coconut"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "coconut"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "coconut",
+          "cocos nucifera"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%niyog%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Coconut'"
+    },
+    {
+      "id": "seen-filipino-10",
+      "band": "seen-filipino",
+      "said": "alimasag",
+      "name": "Crab",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "alimasag"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "alimasag"
+          ],
+          "names": [
+            "Crab"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "crab"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "crab",
+          "blue crab",
+          "swimming crab"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'alimasag'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'crab'"
+    },
+    {
+      "id": "seen-filipino-11",
+      "band": "seen-filipino",
+      "said": "tulingan",
+      "name": "Fish (frigate tuna)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tulingan"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "tulingan"
+          ],
+          "names": [
+            "Fish (frigate tuna)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "frigate tuna"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "frigate tuna",
+          "bullet tuna",
+          "Auxis thazard",
+          "tuna"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%tulingan%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Fish (frigate tuna)'"
+    },
+    {
+      "id": "seen-filipino-12",
+      "band": "seen-filipino",
+      "said": "alumahan",
+      "name": "Fish (mackerel, fresh)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "alumahan"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "alumahan"
+          ],
+          "names": [
+            "Fish (mackerel, fresh)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "mackerel"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "mackerel",
+          "long-jawed mackerel",
+          "Indian mackerel",
+          "striped mackerel",
+          "Rastrelliger kanagurta",
+          "Rastrelliger brachysoma"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'alumahan'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'fish (mackerel, fresh)'"
+    },
+    {
+      "id": "seen-filipino-13",
+      "band": "seen-filipino",
+      "said": "bangus",
+      "name": "Fish (milkfish)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bangus"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bangus"
+          ],
+          "names": [
+            "Fish (milkfish)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "Milkfish"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Milkfish",
+          "Chanos chanos"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'bangus'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'fish (milkfish)'"
+    },
+    {
+      "id": "seen-filipino-14",
+      "band": "seen-filipino",
+      "said": "dalagang bukid",
+      "name": "Fish (redbelly yellowtail fusilier)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dalagang bukid"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dalagang bukid"
+          ],
+          "names": [
+            "Fish (redbelly yellowtail fusilier)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "Yellowtail fusilier"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Yellowtail fusilier",
+          "Caesio cuning",
+          "Red fusilier",
+          "Fusilier",
+          "Dalagang bukid"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%dalagang%' AND \"commodity\" ILIKE '%bukid%'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Fish (redbelly yellowtail fusilier)' AND \"commodity\" ILIKE 'Fish (redbelly yellowtail fusilier)'"
+    },
+    {
+      "id": "seen-filipino-15",
+      "band": "seen-filipino",
+      "said": "galunggong",
+      "name": "Fish (roundscad)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "galunggong"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "galunggong"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "round scad",
+          "Decapterus punctatus",
+          "mackerel scad",
+          "alumahan"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'galunggong'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-filipino-16",
+      "band": "seen-filipino",
+      "said": "sapsap",
+      "name": "Fish (slipmouth)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sapsap"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sapsap"
+          ],
+          "names": [
+            "Fish (slipmouth)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "Slipmouth"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Slipmouth",
+          "Ponyfish",
+          "Leiognathidae",
+          "Common slipmouth"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"price_records_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'sapsap'",
+      "sql_after": "SELECT count(*) AS \"price_records_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'fish (slipmouth)'"
+    },
+    {
+      "id": "seen-filipino-17",
+      "band": "seen-filipino",
+      "said": "bisugo",
+      "name": "Fish (threadfin bream)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bisugo"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "bisugo"
+          ],
+          "names": [
+            "Fish (threadfin bream)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "Threadfin bream"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Threadfin bream",
+          "Japanese threadfin bream",
+          "Nemipterus",
+          "Bisugo fish"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'bisugo'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'fish (threadfin bream)'"
+    },
+    {
+      "id": "seen-filipino-18",
+      "band": "seen-filipino",
+      "said": "luya",
+      "name": "Ginger",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "luya"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "luya"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "green onion",
+          "spring onion",
+          "scallion"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'luya'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-filipino-19",
+      "band": "seen-filipino",
+      "said": "dalanghita",
+      "name": "Mandarins",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dalanghita"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "dalanghita"
+          ],
+          "names": [
+            "Mandarins"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "mandarin"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "mandarin",
+          "tangerine",
+          "citrus nobilis",
+          "orange"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%dalanghita%'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Mandarins'"
+    },
+    {
+      "id": "seen-filipino-20",
+      "band": "seen-filipino",
+      "said": "pata",
+      "name": "Meat (pork, hock)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pata"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pata"
+          ],
+          "names": [
+            "Sweet potatoes",
+            "Sweet Potato leaves"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "sweet potato"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": true,
+      "asked": true,
+      "other_names": [
+        [
+          "sweet potato",
+          "camote",
+          "batata",
+          "kumara"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%pata%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-filipino-21",
+      "band": "seen-filipino",
+      "said": "mantika",
+      "name": "Oil (cooking)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "mantika"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "mantika"
+          ],
+          "names": [
+            "Oil (cooking)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "cooking oil"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "mantiqha",
+          "mantiqa",
+          "cooking oil",
+          "vegetable oil"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%mantika%'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Oil (cooking)'"
+    },
+    {
+      "id": "seen-filipino-22",
+      "band": "seen-filipino",
+      "said": "pinya",
+      "name": "Pineapples",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pinya"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pinya"
+          ],
+          "names": [
+            "Pineapples"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "pineapple"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "pineapple",
+          "pineapples"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'pinya'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'pineapples'"
+    },
+    {
+      "id": "seen-filipino-23",
+      "band": "seen-filipino",
+      "said": "patatas",
+      "name": "Potatoes (Irish)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "patatas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "patatas"
+          ],
+          "names": [
+            "Potatoes (Irish)",
+            "Sweet potatoes",
+            "Sweet Potato leaves"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "potatoes"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "potatoes",
+          "potato",
+          "papas",
+          "white potatoes",
+          "Irish potatoes"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'patatas'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'potatoes (irish)'"
+    },
+    {
+      "id": "seen-filipino-24",
+      "band": "seen-filipino",
+      "said": "suahe",
+      "name": "Shrimp (endeavor)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "suahe"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "suahe"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        []
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'suahe'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-filipino-25",
+      "band": "seen-filipino",
+      "said": "sugpo",
+      "name": "Shrimp (tiger)",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sugpo"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "sugpo"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "prawn",
+          "tiger prawn",
+          "giant tiger prawn",
+          "black tiger shrimp",
+          "Penaeus monodon"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%sugpo%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-filipino-26",
+      "band": "seen-filipino",
+      "said": "kalabasa",
+      "name": "Squashes",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kalabasa"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kalabasa"
+          ],
+          "names": [
+            "Squashes",
+            "Bottle gourd"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "squash",
+            "gourd"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "squash",
+          "pumpkin",
+          "gourd"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'kalabasa'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'squashes'"
+    },
+    {
+      "id": "seen-filipino-27",
+      "band": "seen-filipino",
+      "said": "talbos ng kamote",
+      "name": "Sweet Potato leaves",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "talbos ng kamote"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "talbos ng kamote"
+          ],
+          "names": [
+            "Sweet Potato leaves"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "sweet potato leaves"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "sweet potato leaves",
+          "sweet potato greens",
+          "kamote tops"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%talbos%' AND \"commodity\" ILIKE '%ng%' AND \"commodity\" ILIKE '%kamote%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Sweet Potato leaves' AND \"commodity\" ILIKE 'Sweet Potato leaves' AND \"commodity\" ILIKE 'Sweet Potato leaves'"
+    },
+    {
+      "id": "seen-filipino-28",
+      "band": "seen-filipino",
+      "said": "kamote",
+      "name": "Sweet potatoes",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kamote"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kamote"
+          ],
+          "names": [
+            "Sweet potatoes",
+            "Sweet Potato leaves"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "sweet potato"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "sweet potato",
+          "sweet potatoes",
+          "camote"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'kamote'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'sweet potatoes'"
+    },
+    {
+      "id": "seen-filipino-29",
+      "band": "seen-filipino",
+      "said": "gabi",
+      "name": "Taro",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "gabi"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "gabi"
+          ],
+          "names": [
+            "Taro"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "taro"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "taro"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%gabi%'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE 'Taro'"
+    },
+    {
+      "id": "seen-filipino-30",
+      "band": "seen-filipino",
+      "said": "kangkong",
+      "name": "Water spinach",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kangkong"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "kangkong"
+          ],
+          "names": [
+            "Water spinach"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "water spinach"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "water spinach",
+          "water morning glory",
+          "swamp cabbage",
+          "river spinach",
+          "water convolvulus",
+          "ong choy",
+          "morning glory",
+          "Ipomoea aquatica"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'kangkong'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"commodity\") = 'water spinach'"
+    },
+    {
+      "id": "seen-region-01",
+      "band": "seen-region",
+      "said": "the Ilocos Region",
+      "name": "Region I",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "ilocos region"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "ilocos region"
+          ],
+          "names": [
+            "Region I"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region I"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region I",
+          "PH-01"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'ilocos region'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region i'"
+    },
+    {
+      "id": "seen-region-02",
+      "band": "seen-region",
+      "said": "Cagayan Valley",
+      "name": "Region II",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "cagayan valley"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "cagayan valley"
+          ],
+          "names": [
+            "Region II"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region II"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region II",
+          "Cagayan Valley Region",
+          "PH-02"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'cagayan valley'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region ii'"
+    },
+    {
+      "id": "seen-region-03",
+      "band": "seen-region",
+      "said": "Central Luzon",
+      "name": "Region III",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "central luzon"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "central luzon"
+          ],
+          "names": [
+            "Region III"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region III"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region III",
+          "Region 3",
+          "PH-03"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'central luzon'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region iii'"
+    },
+    {
+      "id": "seen-region-04",
+      "band": "seen-region",
+      "said": "CALABARZON",
+      "name": "Region IV-A",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "calabarzon"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "calabarzon"
+          ],
+          "names": [
+            "Region IV-A"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IV-A"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region IV-A",
+          "Southern Tagalog",
+          "PH-4A"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'calabarzon'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region iv-a'"
+    },
+    {
+      "id": "seen-region-05",
+      "band": "seen-region",
+      "said": "MIMAROPA",
+      "name": "Region IV-B",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "mimaropa"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "mimaropa"
+          ],
+          "names": [
+            "Region IV-B"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IV-B"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region IV-B",
+          "Southwestern Tagalog Region",
+          "MIMAROPA Region"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'mimaropa'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region iv-b'"
+    },
+    {
+      "id": "seen-region-06",
+      "band": "seen-region",
+      "said": "the Bicol Region",
+      "name": "Region V",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "bicol region"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "bicol region"
+          ],
+          "names": [
+            "Region V"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region V"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region V",
+          "Bicol",
+          "PH-05"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'bicol region'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region v'"
+    },
+    {
+      "id": "seen-region-07",
+      "band": "seen-region",
+      "said": "Western Visayas",
+      "name": "Region VI",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "western visayas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "western visayas"
+          ],
+          "names": [
+            "Region VI"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region VI"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region VI",
+          "Western Visayas Region",
+          "PH-06"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'western visayas'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region vi'"
+    },
+    {
+      "id": "seen-region-08",
+      "band": "seen-region",
+      "said": "Central Visayas",
+      "name": "Region VII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "central visayas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "central visayas"
+          ],
+          "names": [
+            "Region VII"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region VII"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region VII",
+          "VII",
+          "Central Visayas Region"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'central visayas'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region vii'"
+    },
+    {
+      "id": "seen-region-09",
+      "band": "seen-region",
+      "said": "Eastern Visayas",
+      "name": "Region VIII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "eastern visayas"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "eastern visayas"
+          ],
+          "names": [
+            "Region VIII"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region VIII"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region VIII",
+          "Western Visayas",
+          "PH-08"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'eastern visayas'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region viii'"
+    },
+    {
+      "id": "seen-region-10",
+      "band": "seen-region",
+      "said": "the Zamboanga Peninsula",
+      "name": "Region IX",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "zamboanga peninsula"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "zamboanga peninsula"
+          ],
+          "names": [
+            "Region IX"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region IX"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region IX",
+          "Western Mindanao",
+          "PH-09"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'zamboanga peninsula'",
+      "sql_after": "SELECT count(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region ix'"
+    },
+    {
+      "id": "seen-region-11",
+      "band": "seen-region",
+      "said": "Northern Mindanao",
+      "name": "Region X",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "northern mindanao"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "northern mindanao"
+          ],
+          "names": [
+            "Region X"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region X"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region X",
+          "PH-10"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"price_records_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'northern mindanao'",
+      "sql_after": "SELECT COUNT(*) AS \"price_records_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region x'"
+    },
+    {
+      "id": "seen-region-12",
+      "band": "seen-region",
+      "said": "the Davao Region",
+      "name": "Region XI",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "davao region"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "davao region"
+          ],
+          "names": [
+            "Region XI"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region XI"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region XI",
+          "Southern Mindanao",
+          "PH-11"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'davao region'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region xi'"
+    },
+    {
+      "id": "seen-region-13",
+      "band": "seen-region",
+      "said": "SOCCSKSARGEN",
+      "name": "Region XII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "soccsksargen"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "soccsksargen"
+          ],
+          "names": [
+            "Region XII"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region XII"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region XII",
+          "Central Mindanao",
+          "PH-12"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'soccsksargen'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE lower(\"admin1\") = 'region xii'"
+    },
+    {
+      "id": "seen-region-14",
+      "band": "seen-region",
+      "said": "Caraga",
+      "name": "Region XIII",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "caraga"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "caraga"
+          ],
+          "names": [
+            "Region XIII"
+          ],
+          "kind": "other",
+          "total": 17,
+          "via": [
+            "Region XIII"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Region XIII",
+          "Caraga Region",
+          "PH-013",
+          "PH-13"
+        ]
+      ],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'caraga'",
+      "sql_after": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'region xiii'"
+    },
+    {
+      "id": "seen-region-16",
+      "band": "seen-region",
+      "said": "ARMM",
+      "name": "Autonomous region in Muslim Mindanao",
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "admin1",
+          "searched": [
+            "armm"
+          ],
+          "names": [
+            "Autonomous region in Muslim Mindanao"
+          ],
+          "kind": "close",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "admin1",
+          "searched": [
+            "armm"
+          ],
+          "names": [
+            "Autonomous region in Muslim Mindanao"
+          ],
+          "kind": "close",
+          "total": 17,
+          "via": []
+        }
+      ],
+      "right_name_spelled": true,
+      "right_name_offered": true,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": false,
+      "other_names": [],
+      "chosen": [
+        1
+      ],
+      "right_after": true,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'armm'",
+      "sql_after": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE LOWER(\"admin1\") = 'autonomous region in muslim mindanao'"
+    },
+    {
+      "id": "seen-absent-01",
+      "band": "seen-absent",
+      "said": "pears",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pears"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "pears"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "pear",
+          "Pears"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%pears%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-02",
+      "band": "seen-absent",
+      "said": "broccoli",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "broccoli"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "broccoli"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Broccoli"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%broccoli%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-03",
+      "band": "seen-absent",
+      "said": "butter",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "butter"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "butter"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Butter"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"price_records\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%butter%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-04",
+      "band": "seen-absent",
+      "said": "cheese",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "cheese"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "cheese"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Cheese",
+          "Cheeses"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%cheese%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-05",
+      "band": "seen-absent",
+      "said": "coffee",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "coffee"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "coffee"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Coffee",
+          "Coffee (instant)",
+          "Coffee (ground)",
+          "Coffee (roasted)",
+          "Cafe",
+          "Café"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%coffee%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-06",
+      "band": "seen-absent",
+      "said": "grapes",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "grapes"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "grapes"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Grape"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) AS \"record_count\" FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%grapes%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-07",
+      "band": "seen-absent",
+      "said": "lamb",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lamb"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lamb"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "mutton",
+          "sheep",
+          "lamb meat",
+          "hogget"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%lamb%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-08",
+      "band": "seen-absent",
+      "said": "lettuce",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lettuce"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "lettuce"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "salad",
+          "cos lettuce",
+          "iceberg lettuce",
+          "romaine lettuce"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%lettuce%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-09",
+      "band": "seen-absent",
+      "said": "salmon",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "salmon"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "salmon"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "Salmones",
+          "Saumon"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%salmon%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-10",
+      "band": "seen-absent",
+      "said": "soy sauce",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "soy sauce"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "soy sauce"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "soya sauce",
+          "shoyu",
+          "sui jiao",
+          "soya"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%soy%' AND \"commodity\" ILIKE '%sauce%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-11",
+      "band": "seen-absent",
+      "said": "strawberries",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "strawberries"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "strawberries"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": false,
+      "asked": true,
+      "other_names": [
+        [
+          "strawberry"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT COUNT(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%strawberries%'",
+      "sql_after": null
+    },
+    {
+      "id": "seen-absent-12",
+      "band": "seen-absent",
+      "said": "wheat flour",
+      "name": null,
+      "status": "answered",
+      "right_first": false,
+      "found_nothing": true,
+      "spelled": [
+        {
+          "column": "commodity",
+          "searched": [
+            "wheat flour"
+          ],
+          "names": [],
+          "kind": "none",
+          "total": 73,
+          "via": []
+        }
+      ],
+      "offered": [
+        {
+          "column": "commodity",
+          "searched": [
+            "wheat flour"
+          ],
+          "names": [
+            "Maize flour (white)",
+            "Maize flour (yellow)"
+          ],
+          "kind": "other",
+          "total": 73,
+          "via": [
+            "flour"
+          ]
+        }
+      ],
+      "right_name_spelled": false,
+      "right_name_offered": false,
+      "only_wrong_spelled": false,
+      "only_wrong_offered": true,
+      "asked": true,
+      "other_names": [
+        [
+          "flour wheat",
+          "flour",
+          "maida",
+          "atta"
+        ]
+      ],
+      "chosen": [],
+      "right_after": false,
+      "sent_after": 0,
+      "sql": "SELECT count(*) FROM \"wfp_food_prices\" WHERE \"commodity\" ILIKE '%wheat%' AND \"commodity\" ILIKE '%flour%'",
+      "sql_after": null
+    }
+  ]
+}

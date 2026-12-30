@@ -66,6 +66,10 @@ jobs:
       - name: Comparison with the reference product
         run: uv run --project harness python harness/compare.py check
 
+      # The questions about offered names cover the data as declared, and BUILD.md's figures are the record's. No model.
+      - name: Offered names
+        run: uv run --project harness python harness/names.py check
+
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 

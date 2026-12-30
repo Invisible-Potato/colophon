@@ -6,10 +6,12 @@ import { describeTable } from "../duck/load";
 import type { ColumnMeta } from "../types";
 import {
   buildMeaningsPayload,
+  buildNamesPayload,
   buildPlanPayload,
   buildRepairPayload,
   payloadType,
   redactEngineError,
+  valuesInBody,
   type PayloadContext,
 } from "./payload";
 import { AskRequest } from "./schema";
@@ -132,6 +134,32 @@ describe("the meanings payload", () => {
       rows_included: 0,
     });
     expect(AskRequest.safeParse(JSON.parse(json)).success).toBe(true);
+  });
+});
+
+describe("the other-names payload", () => {
+  const searched = [{ table: "prices", column: "district", text: ["Lungsod ng Maynila"] }];
+
+  it("sends the question, the columns and what was searched for, and never a row value", () => {
+    // A hint also holds the names found in the data. They must not come along.
+    const hint = { ...searched[0], names: ["Manila", "Davao"], searched: ["x"] };
+    const json = buildNamesPayload("how many rows?", one("prices", columns), [hint]);
+    expectNoValue(json);
+    expect(JSON.parse(json)).toEqual({ ...JSON.parse(buildPlanPayload("how many rows?", one("prices", columns))), purpose: "names", looked_for: searched });
+    expect(AskRequest.safeParse(JSON.parse(json)).success).toBe(true);
+  });
+
+  it("is refused with a name or rows added", () => {
+    const body = JSON.parse(buildNamesPayload("q", one("prices", columns), searched));
+    expect(AskRequest.safeParse({ ...body, looked_for: [{ ...body.looked_for[0], names: ["Manila"] }] }).success).toBe(false);
+    expect(AskRequest.safeParse({ ...body, looked_for: [] }).success).toBe(false);
+    expect(AskRequest.safeParse({ ...body, rows: [] }).success).toBe(false);
+  });
+
+  it("is not taken for a leak when an empty answer repeats what was searched for", () => {
+    const json = buildNamesPayload("q", one("prices", columns), searched);
+    expect(valuesInBody(json, ["Lungsod ng Maynila"], ["Lungsod ng Maynila"])).toEqual([]);
+    expect(valuesInBody(json, ["Lungsod ng Maynila"])).toEqual(["Lungsod ng Maynila"]);
   });
 });
 

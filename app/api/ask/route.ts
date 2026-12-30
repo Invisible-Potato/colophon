@@ -3,17 +3,19 @@ import {
   AskRequest,
   MAX_REQUEST_BYTES,
   MEANINGS_PROMPT_VERSION,
+  NAMES_PROMPT_VERSION,
   PROMPT_VERSION,
   type AskResponse,
   type MeaningsResponse,
+  type NamesResponse,
 } from "@/lib/agent/schema";
-import { meaningsWithModel, planWithModel } from "@/lib/server/model";
+import { meaningsWithModel, namesWithModel, planWithModel } from "@/lib/server/model";
 import { takeRequest } from "@/lib/server/ratelimit";
 
 /** In seconds. Longer than the two minutes the model may take, so a slow model gets its own message, not the host's. */
 export const maxDuration = 150;
 
-const reply = (body: AskResponse | MeaningsResponse, status = 200) =>
+const reply = (body: AskResponse | MeaningsResponse | NamesResponse, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 const refuse = (error: string, status: number) => reply({ ok: false, error }, status);
@@ -57,6 +59,20 @@ export async function POST(request: Request) {
       tokens: outcome.tokens,
       ms: elapsed(),
       promptVersion: MEANINGS_PROMPT_VERSION,
+      remaining: limit.remaining,
+    });
+  }
+
+  if (parsed.data.purpose === "names") {
+    const outcome = await namesWithModel(text);
+    if (!outcome.ok) return refuse(outcome.message, outcome.status);
+    return reply({
+      ok: true,
+      found: outcome.reply.found,
+      model: outcome.model,
+      tokens: outcome.tokens,
+      ms: elapsed(),
+      promptVersion: NAMES_PROMPT_VERSION,
       remaining: limit.remaining,
     });
   }

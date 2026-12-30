@@ -95,7 +95,7 @@ export async function takeRequest(request: Request): Promise<LimitResult> {
     return {
       ok: false,
       status: 429,
-      message: `Daily limit reached: ${active.dailyLimit} model requests a day, and a repair counts as one. It resets within 24 hours.`,
+      message: `Daily limit reached: ${active.dailyLimit} model requests a day, and a repair or a look for other names counts as one. It resets within 24 hours.`,
     };
   }
   return { ok: true, remaining: daily.remaining };

@@ -5,7 +5,8 @@ import { failureText, openRecord, ranFrom, tablesIn, type AgentDeps, type AgentR
 /**
  * The model never sees how a name is written in the data, so it guesses, and a wrong guess finds nothing.
  * When that happens the real names are looked up here, in this tab, and offered. Neither the lookup nor the
- * choice can reach the model: nothing in this file is given a way to send.
+ * choice can reach the model: nothing in this file is given a way to send. Asking the model for other names of
+ * what was searched for is other-names.ts, and what it answers comes in here as text to compare.
  */
 
 /** The names a column holds are read up to this many, most common first. */
@@ -29,11 +30,23 @@ export type TextFilter = {
   /** Functions around the column and around the text, outermost first. */
   columnWraps: Wrap[];
   literalWraps: Wrap[];
-  /** Where the text sits in the SQL, in bytes. The same comparison can appear more than once. */
-  spans: Span[];
+  /** Where the text sits in the SQL, in bytes. */
+  span: Span;
   /** Comparisons joined by AND share a group. */
   group: number;
 };
+
+/** Text in the SQL that a chosen name replaces, and the functions around its column. */
+export type Place = Span & { wraps: Wrap[] };
+
+/**
+ * One name being looked for. Comparisons of one column joined by AND are parts of the same name, because a cell
+ * holds one name at a time: ILIKE '%red%' AND ILIKE '%onion%' looks for a red onion.
+ */
+export type NameSearch = { table: string; column: string; filters: TextFilter[]; places: Place[]; group: number };
+
+/** Other names for what a search looked for, as the model gave them. */
+export type OtherNames = { table: string; column: string; searched: string[]; names: string[] };
 
 export type NameHint = {
   table: string;
@@ -41,14 +54,18 @@ export type NameHint = {
   /** What the SQL looked for, without its wildcards. */
   searched: string[];
   names: string[];
-  /** close: spelled like the search. all: every name there is to choose. none: nothing to offer. */
-  kind: "close" | "all" | "none";
+  /**
+   * close: spelled like the search. other: the same thing by another name the model gave. all: every name there is
+   * to choose. none: nothing to offer.
+   */
+  kind: "close" | "other" | "all" | "none";
+  /** The other names that led to the ones offered. */
+  via: string[];
   /** True when the names are only those found beside the rest of the search. */
   narrowed: boolean;
   /** How many different names the column holds, or null when there are too many to read. */
   total: number | null;
-  spans: Span[];
-  columnWraps: Wrap[];
+  places: Place[];
 };
 
 export type PickedName = { column: string; searched: string[]; name: string };
@@ -87,12 +104,12 @@ function unwrap(node: unknown): { inner: unknown; wraps: Wrap[] } {
   }
 }
 
-/** The comparisons in a statement that ask for a name, read from DuckDB's own parse of it. */
-export function readTextFilters(ast: unknown, sql: string, tables: Tables): TextFilter[] {
+/** The names a statement looks for, read from DuckDB's own parse of it. */
+export function readNameSearches(ast: unknown, sql: string, tables: Tables): NameSearch[] {
   const bytes = new TextEncoder().encode(sql);
   const known = tablesIn(sql, tables.map(({ name }) => name));
   const aliases = new Map(known.map((name) => [name.toLowerCase(), name]));
-  const found = new Map<string, TextFilter>();
+  const found: TextFilter[] = [];
   let groups = 0;
 
   function readAliases(value: unknown) {
@@ -135,19 +152,15 @@ export function readTextFilters(ast: unknown, sql: string, tables: Tables): Text
     // A list is replaced as one piece, so every entry has to be plain text.
     if (whole.length !== read.length || (whole.length > 1 && whole.some(({ wraps }) => wraps.length > 0))) return;
 
-    const filter: TextFilter = {
+    found.push({
       ...target,
       op,
       literals: whole.map(({ value }) => value),
       columnWraps: column.wraps,
       literalWraps: whole[0].wraps,
-      spans: [{ start: whole[0].span.start, end: whole[whole.length - 1].span.end }],
+      span: { start: whole[0].span.start, end: whole[whole.length - 1].span.end },
       group,
-    };
-    const key = JSON.stringify([target, op, filter.literals, filter.columnWraps, filter.literalWraps]);
-    const same = found.get(key);
-    if (same) same.spans.push(...filter.spans);
-    else found.set(key, filter);
+    });
   }
 
   function walk(value: unknown, group: number | null) {
@@ -172,7 +185,23 @@ export function readTextFilters(ast: unknown, sql: string, tables: Tables): Text
 
   readAliases(ast);
   walk(ast, null);
-  return [...found.values()];
+
+  const byName = new Map<string, TextFilter[]>();
+  for (const filter of found) {
+    const key = JSON.stringify([filter.table, filter.column, filter.group]);
+    byName.set(key, [...(byName.get(key) ?? []), filter]);
+  }
+  const searches = new Map<string, NameSearch>();
+  for (const filters of byName.values()) {
+    const { table, column, group } = filters[0];
+    // The same search can appear more than once, as in two parts of a WITH. A choice changes it everywhere.
+    const key = JSON.stringify([table, column, [...new Set(filters.map(filterSql))].sort()]);
+    const places = filters.map(({ span, columnWraps }) => ({ ...span, wraps: columnWraps }));
+    const same = searches.get(key);
+    if (same) same.places.push(...places);
+    else searches.set(key, { table, column, group, filters: [...filters].sort((a, b) => a.span.start - b.span.start), places });
+  }
+  return [...searches.values()];
 }
 
 const wrapSql = (wraps: readonly Wrap[], inner: string) => wraps.reduceRight((sql, wrap) => `${wrap}(${sql})`, inner);
@@ -184,14 +213,29 @@ export function filterSql({ column, op, literals, columnWraps, literalWraps }: T
   return op === "in" ? `${left} IN (${texts.join(", ")})` : `${left} ${op.toUpperCase()} ${texts[0]}`;
 }
 
+const searchSql = ({ filters }: NameSearch) => filters.map((filter) => `(${filterSql(filter)})`).join(" AND ");
+
 const SMALL_WORDS = new Set(["of", "the", "and", "in", "for", "de"]);
+
+/** A Roman numeral up to 39 in digits, since III and 3 are one number. Any other word stays as it is. */
+function inDigits(word: string) {
+  const roman = /^(x{0,3})(ix|iv|v?i{0,3})$/.exec(word);
+  if (!word || !roman) return word;
+  const [, tens, ones] = roman;
+  const units = ones === "ix" ? 9 : ones === "iv" ? 4 : (ones.startsWith("v") ? 5 : 0) + ones.replace("v", "").length;
+  return String(tens.length * 10 + units);
+}
+
+/** The words of a name, with accents, capitals and punctuation set aside. 4A and IV-A are both 4 and A. */
 const wordsOf = (text: string) =>
   text
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
+    .replace(/(\p{N})(?=\p{L})|(\p{L})(?=\p{N})/gu, "$& ")
     .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(inDigits);
 
 /** How much of two strings is shared, by pairs of letters: 1 is the same, 0 is nothing. */
 function overlap(a: string, b: string) {
@@ -208,18 +252,30 @@ function overlap(a: string, b: string) {
   return (2 * shared) / (left.length + right.length);
 }
 
+/** Two spellings are alike when they share at least this much. One wrong letter in a long word keeps far more. */
+const ALIKE = 2 / 3;
+
+/** Numbers are the same or they are not: 12 is not nearly 13. */
+const isNumber = (word: string) => /\d/.test(word);
+
 function wordMatch(a: string, b: string) {
   if (a === b) return 1;
-  // 3 and 4 share no meaning, and neither do 2024 and 2025.
-  if (/\d/.test(a + b)) return 0;
+  if (isNumber(a) || isNumber(b)) return 0;
   const [short, long] = a.length < b.length ? [a, b] : [b, a];
   if (short.length >= 3 && long.startsWith(short) && long.length - short.length <= 3) return 0.9;
   const shared = overlap(a, b);
-  return shared >= 0.6 ? shared * 0.9 : 0;
+  return shared >= ALIKE ? shared * 0.9 : 0;
 }
 
-/** How well a name answers a search, from 0 to 1: its words in any order, its initials, or its spelling. */
-export function closeness(searched: string, name: string) {
+/** How much of one set of words is found in another. */
+const covered = (words: readonly string[], by: readonly string[]) =>
+  words.reduce((sum, word) => sum + Math.max(...by.map((other) => wordMatch(word, other))), 0) / words.length;
+
+/**
+ * How well a name answers a search, from 0 to 1: its words in any order, its initials, or its spelling.
+ * `all` is stricter: every word of the search has to be in the name.
+ */
+export function closeness(searched: string, name: string, all = false) {
   const asked = wordsOf(searched);
   const held = wordsOf(name);
   if (asked.length === 0 || held.length === 0) return 0;
@@ -230,22 +286,35 @@ export function closeness(searched: string, name: string) {
       .join("");
   if (asked.length === 1 && held.length > 1 && asked[0] === initials(held)) return 1;
   if (held.length === 1 && asked.length > 1 && held[0] === initials(asked)) return 1;
-  const matched = asked.reduce((sum, word) => sum + Math.max(...held.map((other) => wordMatch(word, other))), 0);
-  const spelling = /\d/.test(searched + name) ? 0 : overlap(asked.join(""), held.join(""));
-  return Math.max(matched / asked.length, spelling >= 0.6 ? spelling : 0);
+  if (all) return covered(asked, held);
+  const spelling = [...asked, ...held].some(isNumber) ? 0 : overlap(asked.join(""), held.join(""));
+  // A name that is wholly inside the search is close too, as Quezon is to Quezon Province, but not as close.
+  return Math.max(covered(asked, held), covered(held, asked) >= 0.9 ? 0.75 : 0, spelling >= ALIKE ? spelling : 0);
 }
 
 /** The names closest to a search, best first, or none when nothing is close. */
 export function closest(searched: readonly string[], names: readonly string[]) {
   const scored = names
     .map((name) => ({ name, score: Math.max(...searched.map((text) => closeness(text, name))) }))
-    .filter(({ score }) => score >= 0.5)
+    // Half is not enough: Bicol Region and Region V share one word of two, and every region has that one.
+    .filter(({ score }) => score > 0.5)
     // Equal scores keep the order they came in, which is most rows first; a shorter name wins before that.
     .sort((a, b) => b.score - a.score || wordsOf(a.name).length - wordsOf(b.name).length);
   return scored
     .filter(({ score }) => score >= scored[0].score - 0.25)
     .slice(0, MAX_OFFERED)
     .map(({ name }) => name);
+}
+
+/** The names that hold every word of another name, and which of those names led to them. */
+export function knownAs(given: readonly string[], names: readonly string[]) {
+  const scored = names
+    .map((name) => ({ name, at: given.findIndex((other) => closeness(other, name, true) >= 0.9) }))
+    .filter(({ at }) => at >= 0)
+    // The model gives the likeliest name first, so its order decides, then the shorter name.
+    .sort((a, b) => a.at - b.at || wordsOf(a.name).length - wordsOf(b.name).length)
+    .slice(0, MAX_OFFERED);
+  return { names: scored.map(({ name }) => name), via: [...new Set(scored.map(({ at }) => given[at]))] };
 }
 
 /** An answer that may have come from a search that matched nothing. */
@@ -257,55 +326,72 @@ export function foundNothing({ rows, columns }: ResultTable) {
 
 const readable = (literal: string) => literal.replaceAll("%", " ").replace(/\s+/g, " ").trim();
 
+/** What a search looked for, as a person would say it: the entries of a list, or the parts of one name together. */
+function searchedText({ filters }: NameSearch) {
+  const parts = filters.map(({ literals }) => literals.map(readable).filter(Boolean));
+  return parts.length === 1 ? parts[0] : [parts.map((entries) => entries.join(" ")).join(" ").trim()].filter(Boolean);
+}
+
+export const sameSearch = (a: Pick<OtherNames, "table" | "column" | "searched">, b: Pick<OtherNames, "table" | "column" | "searched">) =>
+  a.table === b.table && a.column === b.column && JSON.stringify(a.searched) === JSON.stringify(b.searched);
+
 /** For each search that matches no row at all, the names the column really has. */
-export async function offerNames(run: Pick<AgentRun, "status" | "sql" | "result">, tables: Tables, deps: NameDeps): Promise<NameHint[]> {
+export async function offerNames(
+  run: Pick<AgentRun, "status" | "sql" | "result">,
+  tables: Tables,
+  deps: NameDeps,
+  given: readonly OtherNames[] = [],
+): Promise<NameHint[]> {
   if (run.status !== "answered" || !run.sql || !run.result || !foundNothing(run.result)) return [];
-  const filters = readTextFilters(await deps.parse(run.sql), run.sql, tables).filter(({ literals }) => literals.some(readable));
+  const searches = readNameSearches(await deps.parse(run.sql), run.sql, tables).filter((search) => searchedText(search).length > 0);
 
   async function rowsOf(sql: string) {
     const { outcome } = await deps.run(sql);
     return outcome.status === "ok" ? outcome.result.rows : [];
   }
 
-  const matches = new Map<TextFilter, number>();
-  for (const table of new Set(filters.map((filter) => filter.table))) {
-    const own = filters.filter((filter) => filter.table === table);
-    const counts = own.map((filter, at) => `COUNT(*) FILTER (WHERE ${filterSql(filter)}) AS n${at}`);
+  const matches = new Map<NameSearch, number>();
+  for (const table of new Set(searches.map((search) => search.table))) {
+    const own = searches.filter((search) => search.table === table);
+    const counts = own.map((search, at) => `COUNT(*) FILTER (WHERE ${searchSql(search)}) AS n${at}`);
     const [row] = await rowsOf(`SELECT ${counts.join(", ")} FROM ${quoteIdentifier(table)}`);
-    own.forEach((filter, at) => row && matches.set(filter, Number(row[at])));
+    own.forEach((search, at) => row && matches.set(search, Number(row[at])));
   }
 
   const hints: NameHint[] = [];
-  for (const filter of filters.filter((item) => matches.get(item) === 0)) {
-    const beside = filters.filter(
-      (other) => other.group === filter.group && other.table === filter.table && (matches.get(other) ?? 0) > 0,
+  for (const search of searches.filter((item) => matches.get(item) === 0)) {
+    const beside = searches.filter(
+      (other) => other.group === search.group && other.table === search.table && (matches.get(other) ?? 0) > 0,
     );
-    const column = quoteIdentifier(filter.column);
-    const rest = beside.length > 0 ? beside.map((other) => `(${filterSql(other)})`).join(" AND ") : "TRUE";
+    const column = quoteIdentifier(search.column);
+    const rest = beside.length > 0 ? beside.map(searchSql).join(" AND ") : "TRUE";
     const rows = await rowsOf(
-      `SELECT ${column} AS name, COUNT(*) FILTER (WHERE ${rest}) AS beside, COUNT(*) AS n FROM ${quoteIdentifier(filter.table)} ` +
+      `SELECT ${column} AS name, COUNT(*) FILTER (WHERE ${rest}) AS beside, COUNT(*) AS n FROM ${quoteIdentifier(search.table)} ` +
         `WHERE trim(${column}) <> '' AND length(${column}) <= ${MAX_NAME_CHARS} ` +
         `GROUP BY 1 ORDER BY beside DESC, n DESC, name LIMIT ${MAX_NAMES + 1}`,
     );
     // Inside LIKE a % would match more than the name it is part of.
-    const usable = rows.slice(0, MAX_NAMES).filter(([name]) => filter.op === "in" || !String(name).includes("%"));
+    const usable = rows.slice(0, MAX_NAMES).filter(([name]) => search.filters.every(({ op }) => op === "in") || !String(name).includes("%"));
     const all = usable.map(([name]) => String(name));
     const together = usable.filter(([, count]) => Number(count) > 0).map(([name]) => String(name));
-    const searched = filter.literals.map(readable).filter(Boolean);
+    const searched = searchedText(search);
     const base = {
-      table: filter.table,
-      column: filter.column,
+      table: search.table,
+      column: search.column,
       searched,
       total: rows.length > MAX_NAMES ? null : rows.length,
-      spans: filter.spans,
-      columnWraps: filter.columnWraps,
+      places: search.places,
+      via: [],
     };
+    const others = given.find((item) => sameSearch(item, base))?.names ?? [];
 
     const narrowed = beside.length > 0 && together.length > 0;
     // A name found beside the rest of the search comes first: choosing any other would find nothing again.
     const few = narrowed ? together : all;
     const near = [few, all].map((names) => closest(searched, names)).find((names) => names.length > 0);
+    const known = [few, all].map((names) => knownAs(others, names)).find(({ names }) => names.length > 0);
     if (near) hints.push({ ...base, names: near, kind: "close", narrowed: false });
+    else if (known) hints.push({ ...base, ...known, kind: "other", narrowed: false });
     else if (few.length > 0 && few.length <= FEW_NAMES) hints.push({ ...base, names: few, kind: "all", narrowed });
     else hints.push({ ...base, names: [], kind: "none", narrowed: false });
   }
@@ -313,19 +399,18 @@ export async function offerNames(run: Pick<AgentRun, "status" | "sql" | "result"
 }
 
 /** The same SQL with one name in place of what was searched for. Every other byte stays as it was. */
-export function withName(sql: string, { spans, columnWraps }: Pick<NameHint, "spans" | "columnWraps">, name: string) {
+export function withName(sql: string, { places }: Pick<NameHint, "places">, name: string) {
   const change: Record<Wrap, (text: string) => string> = {
     lower: (text) => text.toLowerCase(),
     upper: (text) => text.toUpperCase(),
     trim: (text) => text.replace(/^ +| +$/g, ""),
   };
-  const text = quoteStringLiteral(columnWraps.reduceRight((value, wrap) => change[wrap](value), name));
   const bytes = new TextEncoder().encode(sql);
   const decoder = new TextDecoder();
   let out = "";
   let at = 0;
-  for (const { start, end } of [...spans].sort((a, b) => a.start - b.start)) {
-    out += decoder.decode(bytes.subarray(at, start)) + text;
+  for (const { start, end, wraps } of [...places].sort((a, b) => a.start - b.start)) {
+    out += decoder.decode(bytes.subarray(at, start)) + quoteStringLiteral(wraps.reduceRight((value, wrap) => change[wrap](value), name));
     at = end;
   }
   return out + decoder.decode(bytes.subarray(at));
@@ -355,6 +440,8 @@ export async function askWithName(
   run.reply = reply;
   run.sql = sql;
   run.picked = [...from.picked, { column: hint.column, searched: hint.searched, name }];
+  // A second wrong name can still be found by the names the model already gave, without asking again.
+  run.otherNames = from.otherNames?.status === "given" ? from.otherNames : null;
   run.tablesUsed = tablesIn(sql, context.tables.map((table) => table.name));
   publish();
 

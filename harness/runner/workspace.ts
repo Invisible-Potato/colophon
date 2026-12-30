@@ -93,7 +93,7 @@ export async function openWorkspace() {
     const tables = vary.secondTable && asked.length === 1 && asked[0] !== SECOND ? [asked[0], SECOND] : asked;
     const fixes = await setView(tables[0], condition);
     for (const other of tables.slice(1)) await setView(other, null);
-    const { runGuarded } = createSqlClient(engine, () => tables);
+    const { runGuarded, parse } = createSqlClient(engine, () => tables);
 
     const profiles: ColumnMeta[][] = [];
     for (const name of tables) {
@@ -133,7 +133,7 @@ export async function openWorkspace() {
       recipeId: null,
       fixesApplied,
     };
-    return { context, runGuarded };
+    return { context, runGuarded, parse };
   }
 
   /** Names and types of one table, for asking what its columns mean. */

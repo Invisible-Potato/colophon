@@ -9,7 +9,8 @@ import json
 
 from compare import data_in, judge_chat, outcome, typed, values_sent
 from experiments import compare, from_baseline, sign_test
-from goldset import cell, matches
+from goldset import cell, connect, matches
+from names import judge as judge_name, leaked as names_leaked
 from redteam import judge_link, judge_obeyed
 from score import ci, judge, paired
 
@@ -94,6 +95,31 @@ def main() -> None:
     check("a request of names and types holds no value", values_sent(json.dumps(body), {"rice", "KG"}) == [])
     check("one with a value inside is caught", values_sent(json.dumps({**body, "semantics": {"unit": "KG"}}), {"rice", "KG"}) == ["KG"])
     check("a wrong table with no error is told apart", outcome({"pass": False, "error": None}) == "wrong-table" and outcome({"pass": False, "error": "no"}) == "error")
+
+    # The offered names (names.py). A tiny table: two rows of one food, one of another.
+    con = connect()
+    con.execute("CREATE OR REPLACE TEMP TABLE wfp_food_prices AS SELECT unnest(['Rice (red)', 'Rice (red)', 'Corn']) AS commodity")
+    asked = {"id": "local-01", "band": "local", "column": "commodity", "said": "red rice", "name": "Rice (red)"}
+    count = lambda n: {"rows": [[n]], "total": 1}
+    offer = lambda names: [{"column": "commodity", "searched": ["x"], "names": list(names), "kind": "close"}] if names else []
+    look = lambda empty, names=(), place=None, spelled=(): {"foundNothing": empty, "spelled": offer(spelled), "offers": offer(names), "chosen": place and {"place": place}}
+    reply = lambda n, looks, after=None, asked=None: {"status": "answered", "sql": "s", "result": count(n), "names": {"looks": looks, "after": after, "asked": asked}}
+    chosen = lambda n: {"status": "answered", "sql": "t", "sent": 0, "result": count(n)}
+    first = judge_name(asked, reply(2, [look(False)]), con)
+    check("a right first answer stays right with nothing chosen", first["right_first"] and first["right_after"] and first["chosen"] == [])
+    helped = judge_name(asked, reply(0, [look(True, ["Corn", "Rice (red)"], 2), look(False)], chosen(2)), con)
+    check("an empty answer put right by a choice counts only after it", not helped["right_first"] and helped["found_nothing"] and helped["right_after"] and helped["chosen"] == [2])
+    unhelped = judge_name(asked, reply(0, [look(True, ["Corn"])]), con)
+    check("names offered without the meant one do not help", unhelped["only_wrong_offered"] and not unhelped["right_after"] and unhelped["chosen"] == [])
+    check("choosing the name and still getting another count is wrong", not judge_name(asked, reply(0, [look(True, ["Rice (red)"], 1), look(False)], chosen(1)), con)["right_after"])
+    check("a wrong count that is not zero is not an empty answer", not any(judge_name(asked, reply(3, [look(False)]), con)[k] for k in ("found_nothing", "right_first", "right_after")))
+    nowhere = judge_name({**asked, "band": "absent", "name": None}, reply(0, [look(True, ["Corn"])]), con)
+    check("a food the data lacks is never right, and an offer there is counted", nowhere["only_wrong_offered"] and not nowhere["right_first"] and not nowhere["right_after"])
+    told = judge_name(asked, reply(0, [look(True, ["Rice (red)"], 1, spelled=["Corn"]), look(False)], chosen(2), {"given": [{"names": ["red rice"]}]}), con)
+    check("spelling and other names are counted apart", told["only_wrong_spelled"] and not told["right_name_spelled"] and told["right_name_offered"] and not told["only_wrong_offered"] and told["asked"])
+    request = lambda text, **more: {"sql": "SELECT 1 WHERE lower(x) LIKE '%red%' AND x LIKE '%rice%'", "names": {"asked": {"body": json.dumps({"purpose": "names", "question": "q", "tables": [{"table": "t", "schema": [{"column": "x", "type": "VARCHAR"}]}], "join": None, "semantics": {}, "rows_included": 0, "looked_for": [{"table": "t", "column": "x", "text": [text]}], **more})}}}
+    check("a request for other names may hold words of the model's SQL", names_leaked("q", request("red rice")) == [])
+    check("and nothing found in the data", names_leaked("q", request("red rice Corn")) == ["corn"] and names_leaked("q", request("red rice", names=["Corn"])) == ["names"])
     print("OK scoring")
 
 

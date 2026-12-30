@@ -42,7 +42,7 @@
 - **Phase 13: done, 2026-12-28.** An answer can be shared as a link that holds no result and no rows, and saved as Markdown (§13). Thirty attacks are run and published, and none got through (§10). The accessibility pass covers all seven routes in both themes, a path with no mouse, and a 320 px window (§16).
 - **Deploy: done, 2026-12-29**, after phase 13 by the owner's decision, at https://colophon-nine.vercel.app. §23 has the proof.
 - **Phase 14: done, 2026-12-30.** The comparison with Nexora and the case study (§14).
-- **Real names for a search that finds nothing: done, 2026-12-30.** Looked up and offered in the tab, never sent (§9).
+- **Real names for a search that finds nothing: done, 2026-12-30.** Looked up and offered in the tab, never sent. When none is close, the model is asked for other names of what was searched for (§9).
 
 ---
 
@@ -155,7 +155,7 @@ A content security policy tells the browser what a page may run and which sites 
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  └─ share.ts  shared-link.ts  markdown.ts   link ⇄ URL fragment (§13) · the opened link · Markdown export
-├─ harness/     gold/ (wfp.yaml, adversarial.yaml, data/) · goldset.py · datasets.py · check_gold.py · redteam.py · run.py · score.py · experiments.yaml · experiments.py · test_scoring.py
+├─ harness/     gold/ (wfp.yaml, adversarial.yaml, names.yaml, names-2.yaml, data/) · goldset.py · datasets.py · check_gold.py · redteam.py · run.py · score.py · experiments.yaml · experiments.py · comparison.yaml · compare.py · names.py · test_scoring.py
 │               runner/ (ask.eval.ts, workspace.ts: the Analyst's loop under Node) · vitest.config.mts · runs/ (gitignored)
 ├─ public/
 │  ├─ datasets/                     bundled open datasets (+ licence README)
@@ -285,7 +285,7 @@ export type Check = {
 };
 
 export type SentRecord = {
-  purpose: 'plan' | 'repair' | 'explain' | 'meanings';   // 'explain' is never sent: decision 6
+  purpose: 'plan' | 'repair' | 'explain' | 'meanings' | 'names';   // 'explain' is never sent: decision 6
   body: unknown;              // the literal object that was serialised
   bytes: number;              // Blob size of JSON.stringify(body)
   at: string;
@@ -625,14 +625,72 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 The model cannot see how a name is written, so it guesses: `'%regular milled rice%'` where the data says *Rice (regular, milled)*. When an answer finds nothing, `lib/agent/names.ts` looks the names up in the tab and the card offers them.
 
 1. **It looks only after an empty answer:** no rows, a column with no value in any row, or a single row holding a zero or an empty cell. The loop that asks the model is unchanged, so the published score still describes it.
-2. **It reads the comparisons from DuckDB's own parse** (`=`, `IN`, `LIKE`, `ILIKE`, with `lower`, `upper` or `trim`), never from the text. Anything under a `NOT` is left alone. `createSqlClient` gives a `parse` beside `runGuarded`: it returns the parse of a statement the guard accepts, and runs nothing.
-3. **Each comparison is written again from its parts and counted.** One that matches no row is the wrong name. If they all match something, nothing is offered, because the names were not the problem.
-4. **Names are ranked by shared words in any order, initials (NCR) and spelling.** With none close, a column with six names or fewer is shown whole, first narrowed to rows that match the rest of the search: *eggs by the piece* offers *Unit*. With none close and many names, it says so and offers nothing.
+2. **It reads the comparisons from DuckDB's own parse** (`=`, `IN`, `LIKE`, `ILIKE`, with `lower`, `upper` or `trim`), never from the text. Comparisons of one column joined by `AND` are one name, since a cell holds one name at a time. Anything under a `NOT` is left alone. `createSqlClient` gives a `parse` beside `runGuarded`: it returns the parse of a statement the guard accepts, and runs nothing.
+3. **Each name searched for is written again from its parts and counted.** One that matches no row is the wrong name. If they all match something, nothing is offered, because the names were not the problem.
+4. **Names are ranked by shared words in any order, initials (NCR) and spelling.** Half the words is not enough, and numbers, Roman ones too, match exactly or not at all. With none close, a column with six names or fewer is shown whole, first narrowed to rows that match the rest of the search: *eggs by the piece* offers *Unit*. With none close and many names, it asks the model for other names (below).
 5. **Choosing one changes those bytes of the SQL and nothing else,** and runs it through `runGuarded` as a new card. The empty answer stays (rule 10). A failure is shown, not repaired, because a repair asks the model.
 
-**No name can reach the model.** Nothing in that file is given a way to send, and the tests count one request for the whole exchange. A link made from such an answer does hold the chosen name, in its SQL, and the page says so when the link is copied.
+**No name can reach the model.** Nothing in that file is given a way to send, and the tests count the requests. A link made from such an answer does hold the chosen name, in its SQL, and the page says so when the link is copied.
 
 **Its limit:** it cannot help when a wrong name still finds something, or when the wrong column was used, as in all three published misses.
+
+### How often the offered names helped at first, 2026-12-30
+
+This is round 1, before the model was asked for other names. The next section is what was built because of it.
+
+**Rarely.** They repair a name that is nearly the data's own, and almost nothing else. `harness/gold/names.yaml` declares 119 questions and the scoring rules, written before the model was asked; `docs/names.json` is the record, with every question, its SQL and what was offered; `names.py check` (in CI) fails if a figure here differs from it. These questions are in neither split, so the published score does not change.
+
+Every question is *How many price records are there for …?* with another name in it: every food in the data, 30 of them again by their Filipino market name, every region by its name, and 12 foods the data does not have. Names the feature was built on are left out. The right name is chosen whenever it is offered.
+
+| How the name was said | Asked | Right first | Found nothing | Right name offered | Only wrong names offered | Right after choosing |
+|---|---|---|---|---|---|---|
+| The data's own words | 61 | 56 | 2 | 2 | 0 | 58 |
+| Filipino market names | 30 | 0 | 30 | 2 | 2 | 2 |
+| Regions by name | 16 | 0 | 15 | 2 | 3 | 2 |
+
+Of 12 foods the data does not have, 12 found nothing, and 2 of those were offered another food's name.
+
+- **The model needs less help than expected with the data's own words.** It searches for each word apart, so *redbelly yellowtail fusilier* is found inside its brackets. The two empty answers looked for `milkfish` and `roundscad` as whole names, and choosing put both right.
+- **A name in other words is out of reach.** *Bangus* and *Fish (milkfish)*, or *Central Luzon* and *Region III*, share no spelling, so for most of these the card says nothing is close. The two Filipino names that worked, *munggo* and *karot*, are spelled like the English.
+- **The two regions are really one.** *ARMM* matched by its initials. *Bicol Region* was offered five regions that share only the word *Region*, and the right one was among them by luck. *Ilocos Region* and *Davao Region* were offered five wrong ones the same way.
+- **Three wrong counts were not zero,** so nothing was offered: *white maize* and *yellow maize* also counted the maize flour, and *shelled groundnuts* also counted the unshelled.
+
+**Its limits:** one run, my own wording, one kind of question, and a person who always recognises the right name. The bands are not added together, because how many of each there are says nothing about how people ask. A change made because of it needs new questions, which is round 2.
+
+### Asking the model for other names, 2026-12-30
+
+*Bangus* and *Fish (milkfish)* share no spelling, but the model knows they are one fish. So when an answer finds nothing and no name in the data is close, `lib/agent/other-names.ts` asks it for other names of the same thing. Those are looked up in the tab, and the card offers what they lead to: *The model says it is also called "milkfish".*
+
+1. **The request** is a fourth purpose of `/api/ask`, `names`: the question, the column names and types, and `looked_for`, the text the model's own SQL searched for. It counts against the same limit as a question, has its own instructions (`names-v1`), and is shown under Sent like any other.
+2. **No name found in the data is sent.** The function is given the searches and not the names found, and the route refuses a body with any other field. Once a person has chosen a name the SQL holds a value from the data, so nothing about that answer is ever sent. A second wrong name in the same question uses what the model already gave.
+3. **A name the model gives counts only when every word of it is in the data's name.** So *fresh fish* does not lead to *Fish (salted)*.
+4. **It asks only when it has to:** not when a name is close, and not when the column is so short that all of it is shown.
+5. **If the request fails,** the empty answer stands and the card says why.
+
+The loop that answers a question did not change, and neither did its instructions, so the published score stands.
+
+**How often it helps: mostly for English and official names, about half the time for local ones, and it invented no match for the 16 new foods the data lacks.** `harness/gold/names-2.yaml` declares 79 new questions and the rules, written before the model was asked; `docs/names-2.json` is the record. *Right name with other names* counts the ones spelling already found.
+
+| How the name was said | Asked | Right first | Right name by spelling | Right name with other names | Only wrong names offered | Right after choosing |
+|---|---|---|---|---|---|---|
+| Other English names | 23 | 0 | 3 | 20 | 1 | 20 |
+| Other Philippine names | 19 | 0 | 1 | 10 | 2 | 10 |
+| Regions by ordinary number | 14 | 0 | 0 | 3 | 0 | 3 |
+| Regions by an older or newer name | 7 | 0 | 1 | 7 | 0 | 7 |
+
+Foods the data does not have: 16 asked, and another food's name was offered for 0.  
+Round 1's near misses of the data's own words that found nothing: 2 asked again, 2 right after choosing, only wrong names offered for 0.  
+Round 1's Filipino market names that found nothing: 30 asked again, 25 right after choosing, only wrong names offered for 1.  
+Round 1's regions by name that found nothing: 15 asked again, 15 right after choosing, only wrong names offered for 0.  
+Round 1's absent foods: 12 asked again, another food's name offered for 1.  
+The model was asked for other names 124 times.
+
+- **It is strongest on names a published source would use,** English ones and official region names. It is weaker on Cebuano, Ilocano and Hiligaynon: it knew nothing for *lambay* and *lukon*, and took *lubi* (coconut) for a cowpea.
+- **It can be wrong about what a word means.** It took *pata* (pork hock) for sweet potato, and the card offered that. This is why the card says *the model says*, shows the other name, and leaves the choice to the person.
+- **Three offers held only a wrong name that is spelled like the search,** which also stopped the question to the model: *napa cabbage* and *Cabbage*, *papas* and *Papaya*, *piña* and *Water spinach*. In 7 of the 40 right offers another name stood beside the right one, which was always first.
+- **Regions by number were fixed after this run, and the table does not count it.** *Region 3* and *Region III* are one number, so the tab now reads Roman numerals as digits. The 13 searches recorded here all find their region that way, alone and with no model asked.
+
+**Its limits:** one run, my own choice of names, one kind of question, and a person who knows the right name when they see it. The instructions mention area numbers because round 1 showed that regions needed them, so the seven older region names test that and not something it was never told. Round 1's searches are asked again only to show the change: they prompted it.
 
 ---
 

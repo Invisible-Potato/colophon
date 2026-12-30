@@ -9,7 +9,7 @@ import { tally } from "@/lib/agent/checks";
 import { quoted, type NameHint } from "@/lib/agent/names";
 import { valuesInBody } from "@/lib/agent/payload";
 import type { AgentRun } from "@/lib/agent/run";
-import { SYSTEM_INSTRUCTIONS } from "@/lib/agent/schema";
+import { NAMES_INSTRUCTIONS, NAMES_PROMPT_VERSION, SYSTEM_INSTRUCTIONS } from "@/lib/agent/schema";
 import { withReading } from "@/lib/agent/starters";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -53,18 +53,19 @@ type PickName = (hint: NameHint, name: string) => void;
 /** A space at either end of a name does not show, so a name that has one is put in quotation marks. */
 const shownName = (name: string) => (name === name.trim() ? name : `“${name}”`);
 
-function namesLead({ column, names, kind, narrowed, total }: NameHint) {
+function namesLead({ column, names, kind, narrowed, total, via }: NameHint) {
+  if (kind === "other") return `The model says it is also called ${quoted(via)}. In ${column}:`;
   if (kind === "close") return `${names.length === 1 ? "The closest name" : "The closest names"} in ${column}:`;
   if (kind === "all") return narrowed ? `In the rows that match the rest, ${column} is:` : `${column} holds:`;
   return total === null ? `None of the names read from ${column} is close to it.` : `None of the ${formatCount(total)} names in ${column} is close to it.`;
 }
 
 /** What the search missed, and the names the data has. They were found in this tab, after the answer. */
-function MissingNames({ hints, onPick }: { hints: readonly NameHint[]; onPick?: PickName }) {
+function MissingNames({ hints, asked, onPick }: { hints: readonly NameHint[]; asked: AgentRun["otherNames"]; onPick?: PickName }) {
   return (
     <div className="flex flex-col gap-12 border-t border-rule pt-12">
       {hints.map((hint) => (
-        <div key={`${hint.column}-${hint.spans[0].start}`} className="flex flex-col gap-8">
+        <div key={`${hint.column}-${hint.places[0].start}`} className="flex flex-col gap-8">
           <GlyphLine status="warning" className="type-body-compact text-ink">
             No row has {quoted(hint.searched)} in {hint.column}.
           </GlyphLine>
@@ -78,9 +79,15 @@ function MissingNames({ hints, onPick }: { hints: readonly NameHint[]; onPick?: 
           </div>
         </div>
       ))}
+      {asked?.status === "asking" && <p className={compactMuted}>Asking the model for other names for it…</p>}
+      {asked?.status === "given" && hints.some(({ kind }) => kind === "none") && (
+        <p className={compactMuted}>The model was asked for other names for it, and the data has none of them.</p>
+      )}
+      {asked?.status === "failed" && <p className={compactMuted}>The model could not be asked for other names. {asked.error}</p>}
       <p className={`max-w-measure-prose ${smallText}`}>
         The model is never shown the names in your data, so it had to guess. These were looked up in this tab and not
         sent.
+        {asked && " The request for other names is under Sent. It holds your question, the column names and what was searched for."}
         {hints.some(({ names }) => names.length > 0) && " Choosing one runs the same SQL with it, and no model is asked."}
       </p>
     </div>
@@ -112,7 +119,7 @@ function Answer({ run, onPickRow, onPickName }: { run: AgentRun; onPickRow: (row
           )}
         </p>
         <p className={compactMuted}>{run.answer.detail}</p>
-        {run.missing.length > 0 && <MissingNames hints={run.missing} onPick={onPickName} />}
+        {run.missing.length > 0 && <MissingNames hints={run.missing} asked={run.otherNames} onPick={onPickName} />}
         <p className="type-mono-figure text-ink-muted">
           Source: {run.tablesUsed.join(run.tablesUsed.length > 1 ? " joined with " : ", ")}
         </p>
@@ -226,6 +233,7 @@ function FromChoice({ picked }: { picked: AgentRun["picked"] }) {
 
 function SentPanel({ run }: { run: AgentRun }) {
   const resultValues = run.result?.rows.flat() ?? [];
+  const askedNames = run.sent.some(({ purpose }) => purpose === "names");
   if (run.sent.length === 0) {
     return (
       <p className={compactMuted}>
@@ -241,7 +249,7 @@ function SentPanel({ run }: { run: AgentRun }) {
         Column names and types go out. No row values do. Each body below is the exact text this tab sent.
       </p>
       {run.sent.map((record, index) => {
-        const leaked = valuesInBody(String(record.body), resultValues);
+        const leaked = valuesInBody(String(record.body), resultValues, run.missing.flatMap(({ searched }) => searched));
         return (
           <section key={record.at + index} className="flex flex-col gap-8">
             <h3 className="type-label text-ink-muted">
@@ -262,13 +270,14 @@ function SentPanel({ run }: { run: AgentRun }) {
       })}
       <p className={smallText}>
         Our server forwards each body unchanged as the user message to {run.model ?? "the model"}, with fixed
-        instructions ({run.promptVersion ?? "plan-v1"}) as a separate system message. The written answer is made
-        in this tab, so no request carries the result.
+        instructions ({run.promptVersion ?? "plan-v1"}{askedNames && `, and ${NAMES_PROMPT_VERSION} for other names`}) as a
+        separate system message. The written answer is made in this tab, so no request carries the result.
       </p>
       <details className="flex flex-col gap-8">
         <summary className="type-label cursor-pointer text-ink-muted">Show the instructions</summary>
         <pre tabIndex={0} className={`${codeWell} mt-8`}>
           {SYSTEM_INSTRUCTIONS}
+          {askedNames && `\n\n${NAMES_PROMPT_VERSION}\n\n${NAMES_INSTRUCTIONS}`}
         </pre>
       </details>
       <p className={smallText}>

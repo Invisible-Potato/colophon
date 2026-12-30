@@ -41,7 +41,7 @@ export function answerToMarkdown(run: AgentRun) {
   if (!result || !answer || !analysis) return null;
   const rows = result.rows.slice(0, EXPORT_ROW_LIMIT);
   const row = (cells: readonly string[]) => `| ${cells.join(" | ")} |`;
-  const leaked = run.sent.some(({ body }) => valuesInBody(String(body), result.rows.flat()).length > 0);
+  const leaked = run.sent.some(({ body }) => valuesInBody(String(body), result.rows.flat(), run.missing.flatMap(({ searched }) => searched)).length > 0);
 
   const parts = [
     `# ${plain(run.question)}`,

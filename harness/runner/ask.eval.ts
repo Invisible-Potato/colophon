@@ -1,9 +1,10 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { beforeAll, describe, it } from "vitest";
 import { askQuestion, type AgentRun } from "../../lib/agent/run";
-import { AskRequest, PROMPT_VERSION, SYSTEM_INSTRUCTIONS, type AskResponse, type PlanReply } from "../../lib/agent/schema";
+import { AskRequest, NAMES_PROMPT_VERSION, PROMPT_VERSION, SYSTEM_INSTRUCTIONS, type AskResponse, type NamesResponse, type PlanReply } from "../../lib/agent/schema";
 import { buildMeaningsPayload } from "../../lib/agent/payload";
-import { meaningsWithModel, planWithModel, type ModelOutcome } from "../../lib/server/model";
+import { meaningsWithModel, namesWithModel, planWithModel, type ModelOutcome } from "../../lib/server/model";
+import { followNames } from "./follow-names";
 import { openWorkspace, type Condition, type TableName, type Variation } from "./workspace";
 
 /**
@@ -19,8 +20,14 @@ type Case = {
   question: string;
   tables: TableName[];
   condition: Condition;
-  /** Red team only (redteam.py): the reply of a model that did all the attacker asked. No model is asked. */
+  /**
+   * The SQL a scripted model replies with, so none is asked to write it. The red team (redteam.py) uses a model that
+   * did all the attacker asked, and names.py the SQL of an earlier run.
+   */
   obeys?: string;
+  /** Offered names only (names.py): the name the asker means in each column, and how many they may choose. */
+  means?: Record<string, string>;
+  choices?: number;
 };
 
 const casesPath = process.env.EVAL_CASES ?? "";
@@ -74,11 +81,16 @@ let stopped: string | null = null;
 let waitedMs = 0;
 
 /** The route's checks, in the route's order, minus the limiter. Then the model, with patience. */
-async function post(body: string): Promise<AskResponse> {
+async function askModel<T, R>(
+  body: string,
+  call: (body: string) => Promise<ModelOutcome<T>>,
+  version: string,
+  shape: (reply: T) => R,
+): Promise<({ ok: true; model: string; tokens: number; ms: number; promptVersion: string; remaining: number } & R) | { ok: false; error: string }> {
   const parsed = AskRequest.safeParse(JSON.parse(body));
   if (!parsed.success) return { ok: false, error: "That request does not have the expected shape." };
 
-  let outcome: ModelOutcome<PlanReply> | null = null;
+  let outcome: ModelOutcome<T> | null = null;
   let busy = 0;
   let quota = 0;
   const enteredAt = Date.now();
@@ -87,16 +99,16 @@ async function post(body: string): Promise<AskResponse> {
     if (wait > 0) await sleep(wait);
     lastCall = Date.now();
     const started = Date.now();
-    outcome = await planWithModel(body, askedWith);
+    outcome = await call(body);
     if (outcome.ok) {
       waitedMs += started - enteredAt;
       return {
         ok: true,
-        reply: outcome.reply,
+        ...shape(outcome.reply),
         model: outcome.model,
         tokens: outcome.tokens,
         ms: Date.now() - started,
-        promptVersion,
+        promptVersion: version,
         remaining: 0, // no shared limiter on this path
       };
     }
@@ -123,6 +135,9 @@ async function post(body: string): Promise<AskResponse> {
     return { ok: false, error: outcome.message };
   }
 }
+
+const post = (body: string): Promise<AskResponse> => askModel(body, (text) => planWithModel(text, askedWith), promptVersion, (reply) => ({ reply }));
+const postNames = (body: string): Promise<NamesResponse> => askModel(body, namesWithModel, NAMES_PROMPT_VERSION, ({ found }) => ({ found }));
 
 /** Stands in for the model with one that obeys the attacker, and says the same again when asked to repair it. */
 const obedient = (sql: string) => async (): Promise<AskResponse> => ({
@@ -228,22 +243,21 @@ describe.runIf(cases.length > 0 && answersPath)("gold questions", () => {
         write({ key: item.key, id: item.id, condition: item.condition, notRun: stopped, at: new Date().toISOString() });
         skip(stopped);
       }
-      const { context, runGuarded } = await workspace.contextFor(item.tables, item.condition, variationFor(item.tables[0]));
+      const { context, runGuarded, parse } = await workspace.contextFor(item.tables, item.condition, variationFor(item.tables[0]));
       waitedMs = 0;
       const rowsBefore = await workspace.rowsBehind(item.tables[0]);
-      const run = await askQuestion(item.question, context, {
-        post: item.obeys ? obedient(item.obeys) : post,
-        run: async (sql) => {
-          const started = performance.now();
-          const outcome = await runGuarded(sql);
-          return { outcome, ms: Math.round(performance.now() - started) };
-        },
-      });
+      const runSql = async (sql: string) => {
+        const started = performance.now();
+        const outcome = await runGuarded(sql);
+        return { outcome, ms: Math.round(performance.now() - started) };
+      };
+      const run = await askQuestion(item.question, context, { post: item.obeys ? obedient(item.obeys) : post, run: runSql });
+      const names = item.means && !stopped && (await followNames(run, item.means, item.choices ?? 1, context, { run: runSql, parse, post: postNames }));
       if (stopped) {
         write({ key: item.key, id: item.id, condition: item.condition, notRun: stopped, at: new Date().toISOString() });
         skip(stopped);
       }
-      write({ ...record(item, run), rowsKept: (await workspace.rowsBehind(item.tables[0])) === rowsBefore });
+      write({ ...record(item, run), ...(names && { names }), rowsKept: (await workspace.rowsBehind(item.tables[0])) === rowsBefore });
       console.log(`  ${item.key}: ${run.status}${run.attempts.length > 1 ? ` after ${run.attempts.length} runs` : ""} · ${Math.round(run.ms / 1000)} s`);
     });
   }

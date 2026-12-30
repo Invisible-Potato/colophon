@@ -1,0 +1,161 @@
+# How often the offered names help (BUILD.md §9 and §14). Declared on 2026-12-30, before the model was asked any of it.
+#
+# When an answer finds nothing, Colophon looks up how the data writes the name and offers it. These questions measure
+# that. They are not part of gold/wfp.yaml: they belong to neither split, and the published accuracy does not use them.
+#
+# Every question is the same sentence with a different name in it, and its answer is one count, so only the name can
+# make it wrong. Nothing was picked for being likely to work:
+#
+#   own-words  Every food in the data, said with the data's own words in the order people say them.
+#   filipino   The same foods by their usual Filipino market name, where one name means exactly that food.
+#   region     Every region by its name, where the data uses its number. Two have no number, and are said by their initials.
+#   absent     Foods the data does not have. There is no right name, so an offer here can only mislead.
+#
+# Two kinds of name are left out of the first three, by rule:
+#   built_with  names in the feature's own unit tests, which it was built to handle
+#   ambiguous   names whose everyday wording also describes another name in the data ("pork" is five of them)
+#
+# How it is scored:
+#   - Each question is asked once, through the Analyst's own loop, with the published model and instructions.
+#   - The names are looked up exactly as the page does it. If the name the asker means is among those offered, it is
+#     chosen, as a person who knows what they meant would. Up to three choices, because a second name can be wrong too.
+#   - An answer is right when it is the count of exactly that name's rows. Right first, and right after choosing.
+#   - The bands are reported apart and never added together: how many of each there are says nothing about how often
+#     people ask that way.
+#   - A wrong count that is not zero is reported as such. Nothing is offered then, and the feature cannot help.
+declared: 2026-12-30
+question: How many price records are there for {said}?
+choices: 3
+
+built_with:
+  commodity: ["Rice (regular, milled)", Onions (red), Onions (white), Eggplants, Tomatoes]
+  admin1: [National Capital region]
+ambiguous:
+  commodity: [Cabbage, Chicken, Eggs, Fish (fresh), Garlic, Meat (beef), Meat (pork)]
+
+own-words:
+  Anchovies: anchovies
+  Bananas (lakatan): lakatan bananas
+  Bananas (latundan): latundan bananas
+  Bananas (saba): saba bananas
+  Beans (green, fresh): fresh green beans
+  Beans (mung): mung beans
+  Beans (string): string beans
+  Bitter melon: bitter melon
+  Bottle gourd: bottle gourd
+  Cabbage (chinese): Chinese cabbage
+  Calamansi: calamansi
+  Carrots: carrots
+  Choko: choko
+  Coconut: coconut
+  Crab: crab
+  Eggs (duck): duck eggs
+  Fish (frigate tuna): frigate tuna
+  Fish (mackerel, fresh): fresh mackerel
+  Fish (milkfish): milkfish
+  Fish (redbelly yellowtail fusilier): redbelly yellowtail fusilier
+  Fish (roundscad): roundscad
+  Fish (slipmouth): slipmouth fish
+  Fish (threadfin bream): threadfin bream
+  Fish (tilapia): tilapia
+  Garlic (large): large garlic
+  Garlic (small): small garlic
+  Ginger: ginger
+  Groundnuts (shelled): shelled groundnuts
+  Groundnuts (unshelled): unshelled groundnuts
+  Maize (white): white maize
+  Maize (yellow): yellow maize
+  Maize flour (white): white maize flour
+  Maize flour (yellow): yellow maize flour
+  Mandarins: mandarins
+  Mangoes (carabao): carabao mangoes
+  Mangoes (piko): piko mangoes
+  Meat (beef, chops with bones): beef chops with bones
+  Meat (chicken, whole): whole chicken
+  Meat (pork, hock): pork hock
+  Meat (pork, with bones): pork with bones
+  Meat (pork, with fat): pork with fat
+  Oil (cooking): cooking oil
+  Papaya: papaya
+  Pineapples: pineapples
+  Potatoes (Irish): Irish potatoes
+  Rice (milled, superior): superior milled rice
+  Rice (paddy): paddy rice
+  Rice (premium): premium rice
+  Rice (special): special rice
+  Rice (well milled): well milled rice
+  Semolina (white): white semolina
+  Semolina (yellow): yellow semolina
+  Shrimp (endeavor): endeavor shrimp
+  Shrimp (tiger): tiger shrimp
+  Squashes: squashes
+  Sugar (brown): brown sugar
+  Sugar (white): white sugar
+  Sweet Potato leaves: sweet potato leaves
+  Sweet potatoes: sweet potatoes
+  Taro: taro
+  Water spinach: water spinach
+
+filipino:
+  Anchovies: dilis
+  Beans (mung): munggo
+  Beans (string): sitaw
+  Bitter melon: ampalaya
+  Bottle gourd: upo
+  Cabbage (chinese): pechay Baguio
+  Carrots: karot
+  Choko: sayote
+  Coconut: niyog
+  Crab: alimasag
+  Fish (frigate tuna): tulingan
+  Fish (mackerel, fresh): alumahan
+  Fish (milkfish): bangus
+  Fish (redbelly yellowtail fusilier): dalagang bukid
+  Fish (roundscad): galunggong
+  Fish (slipmouth): sapsap
+  Fish (threadfin bream): bisugo
+  Ginger: luya
+  Mandarins: dalanghita
+  Meat (pork, hock): pata
+  Oil (cooking): mantika
+  Pineapples: pinya
+  Potatoes (Irish): patatas
+  Shrimp (endeavor): suahe
+  Shrimp (tiger): sugpo
+  Squashes: kalabasa
+  Sweet Potato leaves: talbos ng kamote
+  Sweet potatoes: kamote
+  Taro: gabi
+  Water spinach: kangkong
+
+region:
+  Region I: the Ilocos Region
+  Region II: Cagayan Valley
+  Region III: Central Luzon
+  Region IV-A: CALABARZON
+  Region IV-B: MIMAROPA
+  Region V: the Bicol Region
+  Region VI: Western Visayas
+  Region VII: Central Visayas
+  Region VIII: Eastern Visayas
+  Region IX: the Zamboanga Peninsula
+  Region X: Northern Mindanao
+  Region XI: the Davao Region
+  Region XII: SOCCSKSARGEN
+  Region XIII: Caraga
+  Cordillera Administrative region: CAR
+  Autonomous region in Muslim Mindanao: ARMM
+
+absent:
+  - pears
+  - broccoli
+  - butter
+  - cheese
+  - coffee
+  - grapes
+  - lamb
+  - lettuce
+  - salmon
+  - soy sauce
+  - strawberries
+  - wheat flour

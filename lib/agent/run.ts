@@ -6,7 +6,7 @@ import type { AgentStep, Analysis, Check, ColumnMeta, Fix, ResultTable, SentReco
 import { toAnalysis } from "./analysis";
 import { writeAnswer, type WrittenAnswer } from "./answer";
 import { mentions, runChecks, tally, worstKind, type JoinStats } from "./checks";
-import type { NameHint, PickedName } from "./names";
+import type { NameHint, OtherNames, PickedName } from "./names";
 import { buildPlanPayload, buildRepairPayload, byteLength, type PayloadContext } from "./payload";
 import { MAX_REPAIRS, type AskResponse, type PlanReply } from "./schema";
 
@@ -56,6 +56,8 @@ export type AgentRun = {
   shared: { matches: boolean; leftOut: number } | null;
   /** Searches in the SQL that match no row, with the names the data has. Found in this tab, after the answer. */
   missing: NameHint[];
+  /** Other names the model was asked for when nothing in the data was close. Null when it was not asked. */
+  otherNames: { status: "asking" | "given" | "failed"; given: OtherNames[]; error: string | null } | null;
   /** Names the visitor chose in place of the model's guess. */
   picked: PickedName[];
   at: string;
@@ -138,6 +140,7 @@ export function openRecord(
     sources: [...(context.sources ?? [])],
     shared: null,
     missing: [],
+    otherNames: null,
     picked: [],
     at: new Date().toISOString(),
   };
@@ -349,7 +352,7 @@ export async function askQuestion(
 }
 
 /** The browser path: our route, our key, rate limited. */
-export async function postToRoute(body: string): Promise<AskResponse> {
+export async function postToRoute<Reply = AskResponse>(body: string): Promise<Reply | { ok: false; error: string }> {
   const response = await fetch("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -357,7 +360,7 @@ export async function postToRoute(body: string): Promise<AskResponse> {
     signal: AbortSignal.timeout(150_000),
   });
   try {
-    return (await response.json()) as AskResponse;
+    return (await response.json()) as Reply;
   } catch {
     return { ok: false, error: `The server answered with HTTP ${response.status}.` };
   }

@@ -4,6 +4,9 @@ import {
   MEANINGS_INSTRUCTIONS,
   MEANINGS_REPLY_SCHEMA,
   MeaningsReply,
+  NAMES_INSTRUCTIONS,
+  NAMES_REPLY_SCHEMA,
+  NamesReply,
   PLAN_REPLY_SCHEMA,
   PlanReply,
   SYSTEM_INSTRUCTIONS,
@@ -99,3 +102,5 @@ export const planWithModel = (userMessage: string, instructions: string = SYSTEM
 
 export const meaningsWithModel = (userMessage: string) =>
   callModel(userMessage, MEANINGS_INSTRUCTIONS, MEANINGS_REPLY_SCHEMA, MeaningsReply);
+
+export const namesWithModel = (userMessage: string) => callModel(userMessage, NAMES_INSTRUCTIONS, NAMES_REPLY_SCHEMA, NamesReply);

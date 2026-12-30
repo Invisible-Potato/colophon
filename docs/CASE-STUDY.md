@@ -20,7 +20,7 @@ I then changed one thing at a time and asked again. Older instructions and an ol
 
 ## The choices that shaped it
 
-**The model sees names, not data.** A request holds your question, the column names and types, and any column meanings you have confirmed. A test compares every cell of a sample file with the request and fails if one is in it. The cost is real, as the misses show.
+**The model sees names, not data.** A request holds your question, the column names and types, and any column meanings you have confirmed. If the search finds nothing, a second request adds the words it searched for. A test compares every cell of a sample file with the request and fails if one is in it. The cost is real, as the misses show.
 
 **The model's SQL is treated as hostile.** It is parsed into a syntax tree, and only a single read-only `SELECT` on the loaded tables gets through. To test that, I replaced the model with one that obeys every attacker. All 30 attacks were stopped.
 
@@ -98,7 +98,7 @@ Nexora is open about this in its settings and its privacy document. Its landing 
 
 **A check that cannot fail is worse than none.** The check in that last point printed the zero I hoped for while searching the wrong thing. Now it must also find the values in Nexora's rows before its zero means anything.
 
-**Privacy has a price, and it can be measured.** Showing the model five rows would probably fix two of the three misses. I kept the rule. Since then, when a search finds nothing, the browser looks up how the names are really written and offers them, sending none. I have not measured how often that helps. It would not have fixed these two, where the answer was only incomplete or used the wrong column.
+**Privacy has a price, and it can be measured.** Showing the model five rows would probably fix two of the three misses. I kept the rule. Since then, when a search finds nothing, the browser looks up how the names are really written and offers them, sending none. I measured how often that helped, and it was rarely: 2 of 30 Filipino market names. So when nothing is close, the model is now asked for other names for what you typed, still without seeing any of the data's. On names it had not met, that found 20 of 23 other English names and 10 of 19 other Philippine ones, and it offered nothing false for 16 foods the data does not have. None of this would have fixed these two, where the answer was only incomplete or used the wrong column.
 
 **Cutting scope made it real.** Twelve screens were designed. Five showed sample content, so I deleted them. The seven that are left all work on your own file.
 
@@ -108,5 +108,6 @@ Nexora is open about this in its settings and its privacy document. Its landing 
 
 - Every question, answer and miss: [the accuracy page](https://colophon-nine.vercel.app/accuracy)
 - Both tools' SQL for all 36 questions: [comparison.json](comparison.json)
+- What the offered names did on each question, before and after the model was asked for others: [names.json](names.json) and [names-2.json](names-2.json)
 - Run the comparison: [harness/compare.py](../harness/compare.py) downloads Nexora's six files at a fixed version and asks again
 - How it is built: [BUILD.md](BUILD.md)

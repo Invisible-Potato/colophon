@@ -24,7 +24,7 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
 - **Live since 2026-12-29: https://colophon-nine.vercel.app** (Vercel Hobby). Every push to `main` deploys to it, even if GitHub's checks fail, so run the checks first. A changed setting on Vercel takes effect only after a redeploy.
 - **Phase 14, 2026-12-30:** Nexora's own code was asked the same 36 questions. Where both can express the answer it is a tie, 17 of 19 against 16: 3 wins, 14 ties, 2 losses. `docs/CASE-STUDY.md` tells it, `docs/comparison.json` is the record, and CI fails if their figures differ (`docs/BUILD.md` §14). Never write that Colophon is more accurate than Nexora: this does not show it.
-- **Real names, 2026-12-30:** when an answer finds nothing, the names the data has are looked up in the tab and offered (`lib/agent/names.ts`, `docs/BUILD.md` §9). Choosing one runs the same SQL with it and asks no model. **Never send a chosen name in a request:** it is a value from the data (rule 3).
+- **Real names, 2026-12-30:** when an answer finds nothing, the names the data has are looked up in the tab and offered (`lib/agent/names.ts`, `docs/BUILD.md` §9). When none is close, the model is asked for other names of what was searched for (`lib/agent/other-names.ts`), and those are looked up in the tab. On new names it finds 20 of 23 English, 10 of 19 Philippine and 7 of 7 older region names (`docs/names-2.json`). Don't claim more. Choosing one runs the same SQL with it and asks no model. **Never send a chosen or offered name in a request:** it is a value from the data (rule 3).
 - **One score describes one model and one set of instructions, so changing either makes the published run out of date;** `run.py` refuses to resume a run on another model. **Never tune on the test split**, including on the misses and the experiments the accuracy page now lists: they measure, and no default is chosen from them.
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief for the twelve drawn screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
@@ -99,21 +99,21 @@ colophon/
 │  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
 │  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · replay (a shared link, no model) · names (the real names when a search finds nothing, no model) · context · checks · answer · analysis · meanings · starters
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · replay (a shared link, no model) · names (the real names when a search finds nothing, no model) · other-names (asks the model for other names when none is close) · context · checks · answer · analysis · meanings · starters
 │  ├─ server/   code that must never reach the browser: ratelimit · model · results
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap
 │  ├─ share.ts  shared-link.ts    a link ⇄ the URL fragment, and the link now open. A link holds no result and no row
 │  ├─ markdown.ts  one answer as a Markdown file
 │  └─ redteam.ts   the redteam.json contract the accuracy page renders
-├─ harness/     gold/ (wfp.yaml, adversarial.yaml, data/) · goldset.py · datasets.py · check_gold.py · redteam.py · run.py · score.py · experiments.yaml · experiments.py · comparison.yaml · compare.py · test_scoring.py   (never in the request path)
+├─ harness/     gold/ (wfp.yaml, adversarial.yaml, names.yaml, names-2.yaml, data/) · goldset.py · datasets.py · check_gold.py · redteam.py · run.py · score.py · experiments.yaml · experiments.py · comparison.yaml · compare.py · names.py · test_scoring.py   (never in the request path)
 │               runner/ (the Analyst's loop under Node, started by run.py) · vitest.config.mts · runs/ and reference/ (gitignored; reference/ holds Nexora's own files, never commit them)
 ├─ public/      datasets/ (+ licence README) · results.json · redteam.json · duckdb/ (copied, gitignored) · duckdb-ext/ (vendored, committed)
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests · perf/ (size and row measurements, npm run perf)
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · build-adapter.mjs (the same step on Vercel) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
-├─ docs/        BUILD.md · TRACKER.md · CASE-STUDY.md · comparison.json (written by compare.py) · images/
+├─ docs/        BUILD.md · TRACKER.md · CASE-STUDY.md · comparison.json (written by compare.py) · names.json, names-2.json (rounds 1 and 2, written by names.py) · images/
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (by hand until billing is on; opens a PR with results.json)
 ```
 
@@ -216,7 +216,7 @@ export type Check = {
 };
 
 export type SentRecord = {
-  purpose: 'plan' | 'repair' | 'explain' | 'meanings';   // 'explain' is never sent: decision 6
+  purpose: 'plan' | 'repair' | 'explain' | 'meanings' | 'names';   // 'explain' is never sent: decision 6
   body: unknown;              // the literal object that was serialised
   bytes: number;              // Blob size of JSON.stringify(body)
   at: string;
@@ -392,7 +392,7 @@ npm run typecheck      # generates Next's route types first, so it works on a fr
 npm test               # tokens, phrase claims, payload, SQL guard, cleaning, file loading, limiter, agent loop
 npx playwright test    # e2e + axe, both themes, 1M-row engine proof; builds with COLOPHON_UI_REVIEW=1
 npm run check:limiter  # after npm run build: two local servers, one Upstash store, no model quota spent
-npm run test:live      # calls the real model, about two requests of quota; never in CI
+npm run test:live      # calls the real model, about three requests of quota; never in CI
 npm run perf           # the size and row measurements (BUILD.md §16); generate files first with e2e/perf/make-files.py
 uv run --project harness python harness/check_gold.py      # validates the gold set and runs every reference query; in CI
 uv run --project harness python harness/datasets.py <csv>  # rebuilds the bundled and practice data from WFP's CSV
@@ -406,6 +406,8 @@ uv run --project harness python harness/redteam.py check   # 30 attacks with a s
 uv run --project harness python harness/redteam.py run     # asks the real model, about two minutes; writes public/redteam.json
 uv run --project harness python harness/compare.py check   # the comparison's rules are unchanged and the case study matches its record; in CI
 uv run --project harness python harness/compare.py run     # after `fetch`: asks both tools again, about 12 minutes; then `table --run <folder>`
+uv run --project harness python harness/names.py check     # both rounds of offered-name questions, and BUILD.md matches their records; in CI
+uv run --project harness python harness/names.py run       # asks round 2, about fifteen minutes; then `table --run <folder>`
 uv run --project harness python harness/experiments.py check   # the declared settings, and no data value in the meanings; in CI
 uv run --project harness python harness/experiments.py run     # asks every setting not asked yet, about 3 minutes each; then `table` writes them to results.json
 ```

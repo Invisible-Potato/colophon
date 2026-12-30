@@ -3,9 +3,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { startNodeEngine } from "../../test/node-duckdb";
 import { createSqlClient } from "../duck/client";
 import { describeTable } from "../duck/load";
-import { askWithName, closest, foundNothing, offerNames, quoted, readTextFilters, withName, type NameDeps } from "./names";
+import { askWithName, closest, foundNothing, knownAs, offerNames, quoted, readNameSearches, withName, type NameDeps } from "./names";
+import { findNames } from "./other-names";
 import { askQuestion, type AgentRun, type AskContext } from "./run";
-import type { PlanReply } from "./schema";
+import type { NamesResponse, PlanReply } from "./schema";
 
 const TABLE = "food";
 let context: AskContext;
@@ -100,6 +101,102 @@ describe("finding the name the data uses", () => {
   });
 });
 
+describe("one name written as several words", () => {
+  it("is looked for as a whole, and replaced as a whole", async () => {
+    const sql = `SELECT count(*) AS n FROM food WHERE commodity ILIKE '%rice%' AND lower(commodity) LIKE '%mild%' AND commodity ILIKE '%regular%' AND pricetype = 'Retail'`;
+    const { run } = await ask(sql);
+    expect(run.missing).toHaveLength(1);
+    expect(run.missing[0]).toMatchObject({ searched: ["rice mild regular"], kind: "close", names: ["Rice (regular, milled)"] });
+    const next = await choose(run);
+    expect(next.sql).toBe(
+      `SELECT count(*) AS n FROM food WHERE commodity ILIKE 'Rice (regular, milled)' AND lower(commodity) LIKE 'rice (regular, milled)' AND commodity ILIKE 'Rice (regular, milled)' AND pricetype = 'Retail'`,
+    );
+    expect(Number(next.result?.rows[0][0])).toBeGreaterThan(0);
+  });
+
+  it("is missing when every word is found, but never in one name", async () => {
+    expect((await missing(`SELECT * FROM food WHERE commodity ILIKE '%onion%' AND commodity ILIKE '%milled%'`)).map(({ searched }) => searched)).toEqual([["onion milled"]]);
+  });
+
+  it("leaves a wider search of the same words elsewhere as it was", async () => {
+    const { run } = await ask(
+      `SELECT (SELECT count(*) FROM food WHERE commodity ILIKE '%rice%' AND commodity ILIKE '%mild%' AND commodity ILIKE '%regular%') AS a FROM food WHERE commodity ILIKE '%rice%' LIMIT 1`,
+    );
+    expect((await choose(run)).sql).toMatch(/FROM food WHERE commodity ILIKE '%rice%' LIMIT 1$/);
+  });
+});
+
+describe("asking the model for other names", () => {
+  /** The empty answer, then what the page does next, with a scripted reply to the second request. */
+  async function find(sql: string, answer: NamesResponse | string[][], from?: AgentRun) {
+    const bodies: string[] = [];
+    const { run } = from ? { run: from } : await ask(sql);
+    const seen: AgentRun[] = [];
+    const post = async (body: string): Promise<NamesResponse> => {
+      bodies.push(body);
+      if (!Array.isArray(answer)) return answer;
+      return { ok: true, found: answer.map((other_names) => ({ looked_for: "", other_names })), model: "scripted", tokens: 7, ms: 1, promptVersion: "names-v1", remaining: 3 };
+    };
+    return { run: await findNames(run, context, { ...deps, post }, (next) => seen.push(next)), bodies, seen };
+  }
+  const nowhere = `SELECT count(*) AS n FROM food WHERE commodity ILIKE '%sibuyas%' AND commodity ILIKE '%pula%'`;
+
+  it("finds the data's name through one the model gives, and says which", async () => {
+    const { run, bodies, seen } = await find(nowhere, [["onion, red", "Allium cepa"]]);
+    expect(run.missing).toHaveLength(1);
+    expect(run.missing[0]).toMatchObject({ kind: "other", names: ["Onions (red)"], via: ["onion, red"], searched: ["sibuyas pula"] });
+    expect(seen.map(({ otherNames }) => otherNames?.status)).toEqual([undefined, "asking", "given"]);
+    expect(run.tokens).toBe(8);
+    expect(run.remaining).toBe(3);
+
+    // The request is in the record, as the exact text sent, and holds what was searched for and nothing found.
+    expect(run.sent.map(({ purpose }) => purpose)).toEqual(["plan", "names"]);
+    expect(run.sent[1].body).toBe(bodies[0]);
+    expect(run.analysis?.sent).toHaveLength(2);
+    expect(JSON.parse(bodies[0]).looked_for).toEqual([{ table: "food", column: "commodity", text: ["sibuyas pula"] }]);
+    const { outcome } = await deps.run("SELECT DISTINCT commodity FROM food UNION SELECT DISTINCT market FROM food");
+    const values = outcome.status === "ok" ? outcome.result.rows.flatMap(([value]) => (value === null ? [] : [String(value)])) : [];
+    expect(values.length).toBeGreaterThan(50);
+    expect(values.filter((value) => bodies[0].includes(value))).toEqual([]);
+  });
+
+  it("does not ask when a name is close, or when the whole column is shown", async () => {
+    for (const sql of [
+      `SELECT count(*) AS n FROM food WHERE commodity ILIKE '%regular milled rice%'`,
+      `SELECT count(*) AS n FROM food WHERE unit = 'piece'`,
+      `SELECT count(*) AS n FROM food WHERE commodity ILIKE '%rice%'`,
+    ]) {
+      expect((await find(sql, [["Rice"]])).bodies).toEqual([]);
+    }
+  });
+
+  it("offers nothing for a wider or partial name", async () => {
+    const { run } = await find(nowhere, [["white bulb onion", "vegetable rice", ""]]);
+    expect(run.missing[0]).toMatchObject({ kind: "none", names: [], via: [] });
+  });
+
+  it("never sends SQL that holds a chosen name, and still uses what it was told", async () => {
+    const sql = `SELECT count(*) AS n FROM food WHERE commodity ILIKE '%sibuyas%' AND pricetype = 'tingi'`;
+    const { run } = await find(sql, [["onions"]]);
+    expect(run.missing.map(({ kind, column }) => [column, kind])).toEqual([["commodity", "other"], ["pricetype", "all"]]);
+    const first = await choose(run, 1, "Retail");
+    const next = await find("", [["Rice"]], first);
+    expect(next.bodies).toEqual([]);
+    expect(next.run.sent).toEqual([]);
+    expect(next.run.missing[0]).toMatchObject({ kind: "other", via: ["onions"] });
+    const last = await choose(next.run);
+    expect(Number(last.result?.rows[0][0])).toBeGreaterThan(0);
+  });
+
+  it("keeps the answer when the request is refused, and says why", async () => {
+    const { run } = await find(nowhere, { ok: false, error: "Daily limit reached." });
+    expect(run.status).toBe("answered");
+    expect(run.otherNames).toMatchObject({ status: "failed", error: "Daily limit reached." });
+    expect(run.missing[0].kind).toBe("none");
+    expect(run.sent).toHaveLength(2);
+  });
+});
+
 describe("choosing a name", () => {
   it("runs the same SQL with the name in it, and keeps the empty answer as it was", async () => {
     const sql = `SELECT count(*) AS n FROM food WHERE "commodity" ILIKE '%regular milled rice%' -- 'regular milled rice'`;
@@ -175,7 +272,7 @@ describe("choosing a name", () => {
 describe("the parts", () => {
   it("reads nothing from SQL the guard refuses", async () => {
     expect(await deps.parse("DROP TABLE food")).toBeNull();
-    expect(readTextFilters(null, "DROP TABLE food", context.tables)).toEqual([]);
+    expect(readNameSearches(null, "DROP TABLE food", context.tables)).toEqual([]);
   });
 
   it("ranks by words, initials and spelling, and offers nothing far away", () => {
@@ -186,6 +283,28 @@ describe("the parts", () => {
     expect(closest(["egg"], names)).toEqual([]);
     expect(closest(["Region 3"], ["Region 2", "Region 3"])[0]).toBe("Region 3");
     expect(closest(["National Capital Region"], ["NCR", "CAR"])).toEqual(["NCR"]);
+    // One common word of two is not close, unless it is the whole name.
+    expect(closest(["Northern Region"], ["Region 4", "Region V"])).toEqual([]);
+    expect(closest(["Region XIII"], ["Region XII", "Region XI", "Region XIV"])).toEqual([]);
+    expect(closest(["Quezon Province"], ["Quezon", "Province of Rizal"])).toEqual(["Quezon"]);
+  });
+
+  it("reads Roman numerals and digits as the same number", () => {
+    const regions = ["Region I", "Region II", "Region III", "Region IV-A", "Region IV-B", "Region V", "Region VI", "Region VII", "Region VIII", "Region IX", "Region X", "Region XI", "Region XII", "Region XIII"];
+    const digits = ["1", "2", "3", "4A", "4-B", "5", "6", "7", "8", "9", "10", "11", "12", "13"];
+    regions.forEach((region, at) => expect(closest([`region ${digits[at]}`], regions)).toEqual([region]));
+    expect(closest(["Region XIV"], ["Region 14", "Region 13"])).toEqual(["Region 14"]);
+    expect(closest(["Region 4"], regions)).toEqual(["Region IV-A", "Region IV-B"]);
+    expect(closest(["750ml"], ["KG", "750 ML"])).toEqual(["750 ML"]);
+    expect(closest(["Region 20"], regions)).toEqual([]);
+  });
+
+  it("matches a name the model gave only when all of it is there", () => {
+    expect(knownAs(["Region 6", "Region IV"], ["Region IV", "Region V", "Region"])).toEqual({ names: ["Region IV"], via: ["Region IV"] });
+    expect(knownAs(["red onion", "onion"], ["Onions (white)", "Onions (red)"])).toEqual({ names: ["Onions (red)", "Onions (white)"], via: ["red onion", "onion"] });
+    expect(knownAs(["Region XIII"], ["Region XII", "Region XIII"]).names).toEqual(["Region XIII"]);
+    expect(knownAs(["fresh fish"], ["Fish (salted)"])).toEqual({ names: [], via: [] });
+    expect(knownAs([], ["Fish"])).toEqual({ names: [], via: [] });
   });
 
   it("knows an answer that found nothing", () => {
@@ -200,6 +319,6 @@ describe("the parts", () => {
 
   it("writes a list of names for a person", () => {
     expect([["a"], ["a", "b"], ["a", "b, c", "d"]].map((texts) => quoted(texts))).toEqual(["“a”", "“a” or “b”", "“a”, “b, c” or “d”"]);
-    expect(withName("SELECT 'a'", { spans: [{ start: 7, end: 10 }], columnWraps: ["upper"] }, "it's")).toBe("SELECT 'IT''S'");
+    expect(withName("SELECT 'a'", { places: [{ start: 7, end: 10, wraps: ["upper"] }] }, "it's")).toBe("SELECT 'IT''S'");
   });
 });

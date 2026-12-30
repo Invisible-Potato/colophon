@@ -59,6 +59,22 @@ export function buildRepairPayload(
   });
 }
 
+/**
+ * Asks for other names of what a search looked for and did not find. `text` is the text in the SQL the model
+ * wrote, before any name from the data was in it. The names found in the data are never passed to this function.
+ */
+export function buildNamesPayload(
+  question: string,
+  context: PayloadContext,
+  lookedFor: readonly { table: string; column: string; text: readonly string[] }[],
+) {
+  return serialise({
+    purpose: "names",
+    ...common(question, context),
+    looked_for: lookedFor.map(({ table, column, text }) => ({ table, column, text: [...text] })),
+  });
+}
+
 /** Asks for a suggested meaning per column, from names and types alone. */
 export function buildMeaningsPayload(table: TableSource) {
   return serialise({ purpose: "meanings", tables: describeTables([table]), rows_included: 0 });
@@ -86,9 +102,10 @@ export const byteLength = (text: string) => new TextEncoder().encode(text).byteL
 /**
  * Values from a result that appear in a sent body, outside the question the user typed and
  * the names it describes. Should never find anything; if it does, the Sent tab shows it as a
- * bug (BUILD.md §11).
+ * bug (BUILD.md §11). `searched` is text the model's own SQL looked for: an answer can repeat it as a label,
+ * and it did not come from the data.
  */
-export function valuesInBody(body: string, values: Iterable<unknown>) {
+export function valuesInBody(body: string, values: Iterable<unknown>, searched: readonly string[] = []) {
   let parsed: Record<string, unknown>;
   try {
     parsed = JSON.parse(body) as Record<string, unknown>;
@@ -111,7 +128,7 @@ export function valuesInBody(body: string, values: Iterable<unknown>) {
   for (const value of values) {
     if (typeof value !== "string") continue;
     const candidate = value.trim();
-    if (candidate.length >= 3 && !names.has(candidate) && text.includes(candidate)) found.add(candidate);
+    if (candidate.length >= 3 && !names.has(candidate) && !searched.some((text) => text.includes(candidate)) && text.includes(candidate)) found.add(candidate);
   }
   return [...found];
 }

@@ -8,9 +8,10 @@ import { useDataSession } from "@/components/Screen/SampleState";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { contextFor } from "@/lib/agent/context";
-import { askWithName, offerNames, type NameHint } from "@/lib/agent/names";
+import { askWithName, type NameHint } from "@/lib/agent/names";
+import { findNames } from "@/lib/agent/other-names";
 import { askQuestion, postToRoute, type AgentRun, type AskContext } from "@/lib/agent/run";
-import { MAX_QUESTION_CHARS } from "@/lib/agent/schema";
+import { MAX_QUESTION_CHARS, type NamesResponse } from "@/lib/agent/schema";
 import { buildStarters } from "@/lib/agent/starters";
 import { parseSql, runSql, type LoadedFile } from "@/lib/duck/session";
 import { formatCount } from "@/lib/format";
@@ -54,9 +55,9 @@ function Ask({ file }: { file: LoadedFile }) {
 
   /** The answer is already on the page. When it found nothing, the names the data has are added to its card. */
   async function offer(run: AgentRun, context: AskContext) {
+    const update = (next: AgentRun) => setRuns((all) => all.map((item) => (item.id === next.id ? next : item)));
     // The lookup is an extra. If the engine cannot do it, the answer stands as it is.
-    const missing = await offerNames(run, context.tables, { run: runSql, parse: parseSql }).catch(() => []);
-    if (missing.length > 0) setRuns((all) => all.map((item) => (item.id === run.id ? { ...item, missing } : item)));
+    await findNames(run, context, { run: runSql, parse: parseSql, post: (body) => postToRoute<NamesResponse>(body) }, update).catch(() => undefined);
   }
 
   async function ask(text: string) {
@@ -64,7 +65,7 @@ function Ask({ file }: { file: LoadedFile }) {
     if (!trimmed || busy) return;
     setQuestion(trimmed);
     const context = contextFor(file);
-    await offer(await askQuestion(trimmed, context, { post: postToRoute, run: runSql }, show), context);
+    await offer(await askQuestion(trimmed, context, { post: (body) => postToRoute(body), run: runSql }, show), context);
   }
 
   async function pickName(from: AgentRun, hint: NameHint, name: string) {
@@ -132,7 +133,7 @@ function Ask({ file }: { file: LoadedFile }) {
           key={run.id}
           run={run}
           onAsk={busy ? undefined : (text) => void ask(text)}
-          onPickName={busy ? undefined : (hint, name) => void pickName(run, hint, name)}
+          onPickName={busy || run.otherNames?.status === "asking" ? undefined : (hint, name) => void pickName(run, hint, name)}
         />
       ))}
     </div>
