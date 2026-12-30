@@ -4,9 +4,11 @@
 
 Colophon answers questions about a dataset in plain English and shows its receipts: the SQL, the rows behind each figure, the exact request sent to the model, and the checks that ran. Many tools do the first half. This project is about the second half, and about one question they rarely answer: how often is it wrong?
 
+I built Colophon with an AI assistant, Anthropic's Claude. I decided what to build, what to cut and what to publish. Claude wrote most of the code and drafted the test questions, their answers and this case study.
+
 ## How often it is right
 
-I wrote 56 questions about 247,458 real food prices from the World Food Programme, with a hand-written answer for each one that has an answer. I set 36 aside before the first run and never used them to improve anything.
+The test has 56 questions about 247,458 real food prices from the World Food Programme, with a reference answer for each one that has an answer. 36 were set aside before the first run and never used to improve anything.
 
 **Colophon got 25 of the 28 that have a single right answer: 89%, with a 95% interval of 75 to 100%.** The interval is wide because 28 questions is few. The three it missed:
 
@@ -88,7 +90,7 @@ Nexora is open about this in its settings and its privacy document. Its landing 
 
 ### What this comparison cannot show
 
-- **Colophon had home advantage.** I wrote the questions, and I tuned Colophon's instructions on 20 others about the same dataset.
+- **Colophon had home advantage.** The questions were written for this project, and Colophon's instructions were tuned on 20 others about the same dataset.
 - **It is one run of a few questions.** The same question can get a different answer next time.
 - **Nexora's own model could not be tested.** It ships with `gemini-2.5-flash`, which Google no longer offers to new users. Google's message recommends `gemini-3.5-flash-lite`, the model used here.
 - **The file was cut to three regions,** 42,043 rows, because Nexora loads the first 50,000 rows of a file.
