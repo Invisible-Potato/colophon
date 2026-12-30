@@ -525,3 +525,6 @@ export async function runSql(sql: string): Promise<TimedResult> {
   const outcome = await client(await getEngine()).runGuarded(sql);
   return { outcome, ms: Math.round(performance.now() - startedAt) };
 }
+
+/** DuckDB's parse of a statement the guard accepts, without running it. */
+export const parseSql = async (sql: string) => client(await getEngine()).parse(sql);

@@ -34,6 +34,8 @@ export type AnalysisParts = {
   datasetOrigin?: Analysis["datasetOrigin"];
   recipeId: string | null;
   fixesApplied: number;
+  /** True when the visitor chose a name in the SQL. */
+  editedByUser?: boolean;
   at: string;
 };
 
@@ -49,7 +51,7 @@ export async function toAnalysis(parts: AnalysisParts): Promise<Analysis> {
     plan: parts.reply.plan,
     sql: parts.sql,
     tables: parts.reply.tables.length > 0 ? parts.reply.tables : [parts.table],
-    editedByUser: false,
+    editedByUser: parts.editedByUser ?? false,
     result: parts.result,
     resultHash: await hashResult(parts.result),
     checks: parts.checks,

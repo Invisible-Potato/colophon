@@ -24,6 +24,7 @@ This is a portfolio capstone, not a product for real personal data. Public demo 
 - **SQL guard: built, tested and connected.** `lib/agent/guard.ts` and `lib/duck/client.ts` are tested against real DuckDB-WASM under Node and in a real browser.
 - **Live since 2026-12-29: https://colophon-nine.vercel.app** (Vercel Hobby). Every push to `main` deploys to it, even if GitHub's checks fail, so run the checks first. A changed setting on Vercel takes effect only after a redeploy.
 - **Phase 14, 2026-12-30:** Nexora's own code was asked the same 36 questions. Where both can express the answer it is a tie, 17 of 19 against 16: 3 wins, 14 ties, 2 losses. `docs/CASE-STUDY.md` tells it, `docs/comparison.json` is the record, and CI fails if their figures differ (`docs/BUILD.md` §14). Never write that Colophon is more accurate than Nexora: this does not show it.
+- **Real names, 2026-12-30:** when an answer finds nothing, the names the data has are looked up in the tab and offered (`lib/agent/names.ts`, `docs/BUILD.md` §9). Choosing one runs the same SQL with it and asks no model. **Never send a chosen name in a request:** it is a value from the data (rule 3).
 - **One score describes one model and one set of instructions, so changing either makes the published run out of date;** `run.py` refuses to resume a run on another model. **Never tune on the test split**, including on the misses and the experiments the accuracy page now lists: they measure, and no default is chosen from them.
 
 **`docs/BUILD.md` (the full implementation spec, 24 sections) and `docs/TRACKER.md` (status and open decisions) are in this repo.** The other specs live in the owner's Claude project: `PROJECT.md` (charter), `STYLE.md` (composition rules), `README.md` (the UI brief for the twelve drawn screens), `README-06` (the argument and statistics plan), `SECURITY-REVIEW.md`.
@@ -97,7 +98,7 @@ colophon/
 │  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
 │  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
 │  ├─ clean/    detect · apply (view builder) · recipe
-│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · replay (a shared link, no model) · context · checks · answer · analysis · meanings · starters
+│  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · replay (a shared link, no model) · names (the real names when a search finds nothing, no model) · context · checks · answer · analysis · meanings · starters
 │  ├─ server/   code that must never reach the browser: ratelimit · model · results
 │  ├─ copy/     claims.test.ts
 │  ├─ chart.ts  result shape → Vega-Lite, four-slot cap

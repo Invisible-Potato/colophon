@@ -98,7 +98,7 @@ Nexora is open about this in its settings and its privacy document. Its landing 
 
 **A check that cannot fail is worse than none.** The check in that last point printed the zero I hoped for while searching the wrong thing. Now it must also find the values in Nexora's rows before its zero means anything.
 
-**Privacy has a price, and it can be measured.** Showing the model five rows would probably fix two of the three misses. I kept the rule. The next step is to look up how a name is really written inside the browser, and offer it without sending it. That helps when a search finds nothing. It would not have fixed these two, where the answer was only incomplete or used the wrong column.
+**Privacy has a price, and it can be measured.** Showing the model five rows would probably fix two of the three misses. I kept the rule. Since then, when a search finds nothing, the browser looks up how the names are really written and offers them, sending none. I have not measured how often that helps. It would not have fixed these two, where the answer was only incomplete or used the wrong column.
 
 **Cutting scope made it real.** Twelve screens were designed. Five showed sample content, so I deleted them. The seven that are left all work on your own file.
 

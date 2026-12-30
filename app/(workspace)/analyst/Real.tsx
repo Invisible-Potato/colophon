@@ -8,10 +8,11 @@ import { useDataSession } from "@/components/Screen/SampleState";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { contextFor } from "@/lib/agent/context";
-import { askQuestion, postToRoute, type AgentRun } from "@/lib/agent/run";
+import { askWithName, offerNames, type NameHint } from "@/lib/agent/names";
+import { askQuestion, postToRoute, type AgentRun, type AskContext } from "@/lib/agent/run";
 import { MAX_QUESTION_CHARS } from "@/lib/agent/schema";
 import { buildStarters } from "@/lib/agent/starters";
-import { runSql, type LoadedFile } from "@/lib/duck/session";
+import { parseSql, runSql, type LoadedFile } from "@/lib/duck/session";
 import { formatCount } from "@/lib/format";
 
 const isNumber = (type: string) => /^(U?TINYINT|U?SMALLINT|U?INTEGER|U?BIGINT|U?HUGEINT|FLOAT|DOUBLE|DECIMAL)/i.test(type);
@@ -22,7 +23,7 @@ const intentMark = { clarify: { mark: "⚠", tone: "text-warning", word: "should
 function outcomeOf(run: AgentRun | undefined) {
   switch (run?.status) {
     case "answered":
-      return `Answered. ${run.answer?.text ?? ""}`;
+      return `Answered. ${run.answer?.text ?? ""}${run.missing.some(({ names }) => names.length > 0) ? " Names from your data are offered instead." : ""}`;
     case "clarify":
       return `It asks which you mean: ${run.reply?.clarify?.question ?? ""}`;
     case "unanswerable":
@@ -49,12 +50,26 @@ function Ask({ file }: { file: LoadedFile }) {
     second ? { numeric: second.columns.find(({ type }) => isNumber(type))?.name ?? null, key: second.key?.left_column ?? "" } : null,
   );
 
+  const show = (run: AgentRun) => setRuns((all) => [run, ...all.filter((item) => item.id !== run.id)]);
+
+  /** The answer is already on the page. When it found nothing, the names the data has are added to its card. */
+  async function offer(run: AgentRun, context: AskContext) {
+    // The lookup is an extra. If the engine cannot do it, the answer stands as it is.
+    const missing = await offerNames(run, context.tables, { run: runSql, parse: parseSql }).catch(() => []);
+    if (missing.length > 0) setRuns((all) => all.map((item) => (item.id === run.id ? { ...item, missing } : item)));
+  }
+
   async function ask(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     setQuestion(trimmed);
-    const show = (run: AgentRun) => setRuns((all) => [run, ...all.filter((item) => item.id !== run.id)]);
-    await askQuestion(trimmed, contextFor(file), { post: postToRoute, run: runSql }, show);
+    const context = contextFor(file);
+    await offer(await askQuestion(trimmed, context, { post: postToRoute, run: runSql }, show), context);
+  }
+
+  async function pickName(from: AgentRun, hint: NameHint, name: string) {
+    const context = contextFor(file);
+    await offer(await askWithName(from, hint, name, context, { run: runSql }, show), context);
   }
 
   function submit(event: FormEvent) {
@@ -113,7 +128,12 @@ function Ask({ file }: { file: LoadedFile }) {
       </Rail>
 
       {runs.map((run) => (
-        <RunCard key={run.id} run={run} onAsk={busy ? undefined : (text) => void ask(text)} />
+        <RunCard
+          key={run.id}
+          run={run}
+          onAsk={busy ? undefined : (text) => void ask(text)}
+          onPickName={busy ? undefined : (hint, name) => void pickName(run, hint, name)}
+        />
       ))}
     </div>
   );

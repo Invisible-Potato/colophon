@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { smallText } from "@/components/Screen/parts";
 import { Button } from "@/components/ui/Button";
+import { quoted } from "@/lib/agent/names";
 import type { AgentRun } from "@/lib/agent/run";
 import { answerToMarkdown, markdownName } from "@/lib/markdown";
 import { linkFor } from "@/lib/share";
@@ -33,7 +34,8 @@ export function ShareControls({ run }: { run: AgentRun }) {
     const needsFile = run.analysis?.datasetOrigin !== "bundled" || run.tablesUsed.some((table) => table !== run.table);
     const holds =
       "It holds the question, the plan, the SQL, and the names of the file and its fixes. It holds no rows, and not the answer itself: that is computed again when the link is opened" +
-      (needsFile ? ", so whoever opens it needs the same file." : ".");
+      (needsFile ? ", so whoever opens it needs the same file." : ".") +
+      (run.picked.length > 0 ? ` The SQL includes ${quoted(run.picked.map(({ name }) => name), "and")}, which you chose from your data.` : "");
     try {
       await navigator.clipboard.writeText(url);
       setLink("");

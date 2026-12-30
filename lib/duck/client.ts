@@ -1,4 +1,4 @@
-import { guard } from "../agent/guard";
+import { guard, parseAccepted } from "../agent/guard";
 import type { ResultTable } from "../types";
 import { quoteIdentifier, quoteStringLiteral } from "./sql-quote";
 
@@ -104,5 +104,8 @@ export function createSqlClient(engine: DuckEngine, getTables: () => readonly st
     }
   }
 
-  return { runGuarded };
+  /** Reads a statement without running it. It gives nothing for one the guard refuses. */
+  const parse = (sql: string) => parseAccepted(sql, options());
+
+  return { runGuarded, parse };
 }

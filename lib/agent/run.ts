@@ -6,6 +6,7 @@ import type { AgentStep, Analysis, Check, ColumnMeta, Fix, ResultTable, SentReco
 import { toAnalysis } from "./analysis";
 import { writeAnswer, type WrittenAnswer } from "./answer";
 import { mentions, runChecks, tally, worstKind, type JoinStats } from "./checks";
+import type { NameHint, PickedName } from "./names";
 import { buildPlanPayload, buildRepairPayload, byteLength, type PayloadContext } from "./payload";
 import { MAX_REPAIRS, type AskResponse, type PlanReply } from "./schema";
 
@@ -53,6 +54,10 @@ export type AgentRun = {
   sources: SourceFile[];
   /** Set when this ran from a share link: whether the result is the one the link was made with. */
   shared: { matches: boolean; leftOut: number } | null;
+  /** Searches in the SQL that match no row, with the names the data has. Found in this tab, after the answer. */
+  missing: NameHint[];
+  /** Names the visitor chose in place of the model's guess. */
+  picked: PickedName[];
   at: string;
 };
 
@@ -132,6 +137,8 @@ export function openRecord(
     appliedFixes: (context.fixes ?? []).filter((fix) => fix.state === "applied"),
     sources: [...(context.sources ?? [])],
     shared: null,
+    missing: [],
+    picked: [],
     at: new Date().toISOString(),
   };
 
@@ -203,6 +210,7 @@ export function openRecord(
       datasetOrigin: context.datasetOrigin,
       recipeId: context.recipeId,
       fixesApplied: context.fixesApplied,
+      editedByUser: run.picked.length > 0,
       at: run.at,
     });
   }

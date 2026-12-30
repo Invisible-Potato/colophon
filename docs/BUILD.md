@@ -24,7 +24,7 @@
 
 ---
 
-## 0. What is built, as of 2026-12-28
+## 0. What is built, as of 2026-12-30
 
 - **Phase 0: done.** Repo, pins, lint boundaries, `lib/types.ts`, the token pipeline, on GitHub.
 - **A frontend stage: done, by the owner's decision.** The boards were built first on generated tokens, fonts, theme, workspace frame and shared components, with labelled sample content. That content is gone: every remaining page runs on real data.
@@ -41,6 +41,8 @@
 - **Phase 9: done, 2026-12-26.** Ten settings against the published run, one change at a time (§14). Instructions and model each moved the score by 25 points; nothing else was shown to matter over 28 questions.
 - **Phase 13: done, 2026-12-28.** An answer can be shared as a link that holds no result and no rows, and saved as Markdown (§13). Thirty attacks are run and published, and none got through (§10). The accessibility pass covers all seven routes in both themes, a path with no mouse, and a 320 px window (§16).
 - **Deploy: done, 2026-12-29**, after phase 13 by the owner's decision, at https://colophon-nine.vercel.app. §23 has the proof.
+- **Phase 14: done, 2026-12-30.** The comparison with Nexora and the case study (§14).
+- **Real names for a search that finds nothing: done, 2026-12-30.** Looked up and offered in the tab, never sent (§9).
 
 ---
 
@@ -613,6 +615,20 @@ Send the engine's error text and the failed SQL. Nothing else. No rows, no sampl
 
 **Not verified with the real model:** whether `gemini-4-hydrogen` actually asks on the clarify starter and refuses the unanswerable one. That is a measurement for the gold set (phase 7), not something the page can promise.
 
+### Real names for a search that finds nothing, 2026-12-30
+
+The model cannot see how a name is written, so it guesses: `'%regular milled rice%'` where the data says *Rice (regular, milled)*. When an answer finds nothing, `lib/agent/names.ts` looks the names up in the tab and the card offers them.
+
+1. **It looks only after an empty answer:** no rows, a column with no value in any row, or a single row holding a zero or an empty cell. The loop that asks the model is unchanged, so the published score still describes it.
+2. **It reads the comparisons from DuckDB's own parse** (`=`, `IN`, `LIKE`, `ILIKE`, with `lower`, `upper` or `trim`), never from the text. Anything under a `NOT` is left alone. `createSqlClient` gives a `parse` beside `runGuarded`: it returns the parse of a statement the guard accepts, and runs nothing.
+3. **Each comparison is written again from its parts and counted.** One that matches no row is the wrong name. If they all match something, nothing is offered, because the names were not the problem.
+4. **Names are ranked by shared words in any order, initials (NCR) and spelling.** With none close, a column with six names or fewer is shown whole, first narrowed to rows that match the rest of the search: *eggs by the piece* offers *Unit*. With none close and many names, it says so and offers nothing.
+5. **Choosing one changes those bytes of the SQL and nothing else,** and runs it through `runGuarded` as a new card. The empty answer stays (rule 10). A failure is shown, not repaired, because a repair asks the model.
+
+**No name can reach the model.** Nothing in that file is given a way to send, and the tests count one request for the whole exchange. A link made from such an answer does hold the chosen name, in its SQL, and the page says so when the link is copied.
+
+**Its limit:** it cannot help when a wrong name still finds something, or when the wrong column was used, as in all three published misses.
+
 ---
 
 ## 10. SQL guardrails — built, with engine-specific findings
@@ -973,7 +989,7 @@ The owner chose to improve the instructions before the published run. **Tuned on
 
 **A bug this found.** When the model asked, it often left `plan` empty, and `PlanReply` refused that, so the visitor saw an error instead of the question. A plan is now required only with SQL. A refused reply logs which fields were wrong, never what they held.
 
-**Known miss: a word the model cannot know.** *Eggs per piece* finds nothing, because the data calls a single item something else. Naming that word in the instructions would be handing over the answer. The honest fix is in the browser: when a filter matches nothing, look up the column's real values in this tab and offer them, sending none.
+**Known miss: a word the model cannot know.** *Eggs per piece* finds nothing, because the data calls a single item something else. Naming that word in the instructions would be handing over the answer. The browser now offers the real names instead (§9), sending none. The answer itself still counts as a miss.
 
 **The starters say what they cover.** *Average price by admin1* is itself a vague average, so the ones meant to be answered now end in *all rows together*. Ten extra questions, none in the gold set, were used to check that clear questions are not held up: all six clear ones were answered.
 

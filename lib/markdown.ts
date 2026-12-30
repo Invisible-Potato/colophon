@@ -1,4 +1,5 @@
 import { valuesInBody } from "./agent/payload";
+import { quoted } from "./agent/names";
 import type { Attempt, AgentRun } from "./agent/run";
 import { formatCount, formatDuration } from "./format";
 import { statusGlyph } from "./status";
@@ -49,6 +50,10 @@ export function answerToMarkdown(run: AgentRun) {
       `This was opened from a link. Whoever made the link wrote the question and the SQL. The result ${
         run.shared.matches ? "is the same as" : "**is not the same as**"
       } the one the link was made with.`,
+    ...run.picked.map(
+      ({ column, name, searched }) =>
+        `A person chose ${plain(quoted([name]))} for ${plain(column)}, in place of ${plain(quoted(searched))}. The rest of the SQL is as the model wrote it.`,
+    ),
     [
       ...run.sources
         .filter(({ table }) => run.tablesUsed.includes(table))

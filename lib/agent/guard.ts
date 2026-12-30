@@ -111,12 +111,27 @@ export function inspectSerializedSql(serialized: string, tables: readonly string
   return violation ? refuse(violation) : { ok: true };
 }
 
+/** DuckDB's own parse of a statement, as text. The statement is not run. */
+const serialize = (sql: string, readText: GuardOptions["readText"]) =>
+  // json_serialize_sql rejects a bound parameter, so the text is passed as a quoted value.
+  readText(`SELECT json_serialize_sql(${quoteStringLiteral(sql)})`);
+
+/** The parse of a statement the guard accepts, for code that needs to know what it compares. Null otherwise. */
+export async function parseAccepted(sql: string, { tables, readText }: GuardOptions): Promise<unknown> {
+  if (sql.includes("\0")) return null;
+  try {
+    const serialized = await serialize(sql, readText);
+    return inspectSerializedSql(serialized, tables).ok ? JSON.parse(serialized) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Parses SQL with DuckDB itself, without running it, then inspects the result. */
 export async function guard(sql: string, { tables, readText }: GuardOptions): Promise<GuardVerdict> {
   if (sql.includes("\0")) return refuse("The query contains a character that cannot be run.");
   try {
-    // json_serialize_sql rejects a bound parameter, so the text is passed as a quoted value.
-    const serialized = await readText(`SELECT json_serialize_sql(${quoteStringLiteral(sql)})`);
+    const serialized = await serialize(sql, readText);
     return inspectSerializedSql(serialized, tables);
   } catch {
     return refuse("The query could not be checked, so it was not run.");

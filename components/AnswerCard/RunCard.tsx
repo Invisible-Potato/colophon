@@ -6,6 +6,7 @@ import { AgentTimeline } from "@/components/AgentTimeline/AgentTimeline";
 import { ResultRows } from "@/components/Screen/ResultRows";
 import { compactMuted, GlyphLine, smallText } from "@/components/Screen/parts";
 import { tally } from "@/lib/agent/checks";
+import { quoted, type NameHint } from "@/lib/agent/names";
 import { valuesInBody } from "@/lib/agent/payload";
 import type { AgentRun } from "@/lib/agent/run";
 import { SYSTEM_INSTRUCTIONS } from "@/lib/agent/schema";
@@ -47,7 +48,46 @@ const glyphColor: Record<Check["kind"], string> = {
   critical: "text-critical",
 };
 
-function Answer({ run, onPickRow }: { run: AgentRun; onPickRow: (row: number) => void }) {
+type PickName = (hint: NameHint, name: string) => void;
+
+/** A space at either end of a name does not show, so a name that has one is put in quotation marks. */
+const shownName = (name: string) => (name === name.trim() ? name : `“${name}”`);
+
+function namesLead({ column, names, kind, narrowed, total }: NameHint) {
+  if (kind === "close") return `${names.length === 1 ? "The closest name" : "The closest names"} in ${column}:`;
+  if (kind === "all") return narrowed ? `In the rows that match the rest, ${column} is:` : `${column} holds:`;
+  return total === null ? `None of the names read from ${column} is close to it.` : `None of the ${formatCount(total)} names in ${column} is close to it.`;
+}
+
+/** What the search missed, and the names the data has. They were found in this tab, after the answer. */
+function MissingNames({ hints, onPick }: { hints: readonly NameHint[]; onPick?: PickName }) {
+  return (
+    <div className="flex flex-col gap-12 border-t border-rule pt-12">
+      {hints.map((hint) => (
+        <div key={`${hint.column}-${hint.spans[0].start}`} className="flex flex-col gap-8">
+          <GlyphLine status="warning" className="type-body-compact text-ink">
+            No row has {quoted(hint.searched)} in {hint.column}.
+          </GlyphLine>
+          <div className="flex flex-wrap items-center gap-8">
+            <span className={smallText}>{namesLead(hint)}</span>
+            {hint.names.map((name) => (
+              <Chip key={name} onClick={onPick ? () => onPick(hint, name) : undefined} aria-disabled={!onPick}>
+                {shownName(name)}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className={`max-w-measure-prose ${smallText}`}>
+        The model is never shown the names in your data, so it had to guess. These were looked up in this tab and not
+        sent.
+        {hints.some(({ names }) => names.length > 0) && " Choosing one runs the same SQL with it, and no model is asked."}
+      </p>
+    </div>
+  );
+}
+
+function Answer({ run, onPickRow, onPickName }: { run: AgentRun; onPickRow: (row: number) => void; onPickName?: PickName }) {
   if (!run.answer) return null;
   const fixes = run.fixesApplied;
   const chartTitle = run.reply?.chart ? `${run.reply.chart.y} by ${run.reply.chart.x}` : "";
@@ -72,11 +112,12 @@ function Answer({ run, onPickRow }: { run: AgentRun; onPickRow: (row: number) =>
           )}
         </p>
         <p className={compactMuted}>{run.answer.detail}</p>
+        {run.missing.length > 0 && <MissingNames hints={run.missing} onPick={onPickName} />}
         <p className="type-mono-figure text-ink-muted">
           Source: {run.tablesUsed.join(run.tablesUsed.length > 1 ? " joined with " : ", ")}
         </p>
         <p className="type-mono-figure text-ink-faint tabular-nums">
-          {formatDuration(run.ms)} · {run.shared ? "no model asked" : `${formatCount(run.tokens)} tokens · free tier`}
+          {formatDuration(run.ms)} · {run.sent.length === 0 ? "no model asked" : `${formatCount(run.tokens)} tokens · free tier`}
           {run.model ? ` · ${run.model}` : ""}
         </p>
         <div className="border-t border-rule pt-12">
@@ -167,12 +208,30 @@ function FromLink({ shared }: { shared: NonNullable<AgentRun["shared"]> }) {
   );
 }
 
+/** Says that a person changed the SQL, and where, so the answer is not taken for the model's own. */
+function FromChoice({ picked }: { picked: AgentRun["picked"] }) {
+  return (
+    <div className="flex flex-col gap-8 border-b border-rule bg-bg px-16 py-16 gutter:px-24">
+      {picked.map(({ column, name, searched }) => (
+        <GlyphLine key={`${column}-${name}`} status="good" className="type-body-compact text-ink">
+          You chose {quoted([name])} for {column}, in place of {quoted(searched)}.
+        </GlyphLine>
+      ))}
+      <p className={`max-w-measure-prose ${smallText}`}>
+        The rest of the SQL is as the model wrote it. The earlier answer, which found nothing, stays below.
+      </p>
+    </div>
+  );
+}
+
 function SentPanel({ run }: { run: AgentRun }) {
   const resultValues = run.result?.rows.flat() ?? [];
   if (run.sent.length === 0) {
     return (
       <p className={compactMuted}>
-        Nothing was sent. This answer came from a link, so its SQL ran here and no model was asked.
+        {run.picked.length > 0
+          ? "Nothing was sent, and the name you chose was not either. The SQL ran here with it, and no model was asked. What the question sent is under Sent in the earlier answer."
+          : "Nothing was sent. This answer came from a link, so its SQL ran here and no model was asked."}
       </p>
     );
   }
@@ -277,7 +336,7 @@ function ChecksLabel({ checks }: { checks: readonly Check[] }) {
   );
 }
 
-export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: string) => void }) {
+export function RunCard({ run, onAsk, onPickName }: { run: AgentRun; onAsk?: (question: string) => void; onPickName?: PickName }) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
@@ -334,11 +393,12 @@ export function RunCard({ run, onAsk }: { run: AgentRun; onAsk?: (question: stri
       </div>
       {answered && <ShareControls run={run} />}
       {run.shared && <FromLink shared={run.shared} />}
+      {run.picked.length > 0 && <FromChoice picked={run.picked} />}
 
       {run.steps.length > 0 && <AgentTimeline steps={run.steps} />}
 
       <div className={indented}>
-        {answered ? <Answer run={run} onPickRow={pickRow} /> : <Stopped run={run} onAsk={onAsk} />}
+        {answered ? <Answer run={run} onPickRow={pickRow} onPickName={onPickName} /> : <Stopped run={run} onAsk={onAsk} />}
       </div>
 
       {run.status !== "running" && (

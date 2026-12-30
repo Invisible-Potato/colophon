@@ -239,3 +239,47 @@ test.describe("the ask route refuses before it spends anything", () => {
     });
   }
 });
+
+test("a search that finds nothing offers the names the data has, and choosing one asks no model", async ({ page }) => {
+  test.setTimeout(60_000);
+  await openFixture(page);
+  const WRONG = `SELECT count(*) AS n FROM "dirty_prices" WHERE "district" ILIKE '%Manilla%' AND "unit" IN ('piece', 'pc')`;
+  const bodies = await scriptModel(page, [reply(WRONG)]);
+  await ask(page, "How many rows does Manilla have by the piece?");
+
+  const cards = page.getByRole("article", { name: "How many rows does Manilla have by the piece?" });
+  await expect(cards.getByText("No row has “Manilla” in district.")).toBeVisible({ timeout: 30_000 });
+  await expect(cards.getByText("No row has “piece” or “pc” in unit.")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Names from your data are offered instead." })).toHaveCount(1);
+  // The file spells it two ways, and the space at the end of one is made visible.
+  await expect(cards.getByRole("button", { name: "“Manila ”", exact: true })).toBeVisible();
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  }
+
+  // The first choice still finds nothing, so the other wrong name is offered in its turn.
+  await cards.getByRole("button", { name: "Manila", exact: true }).click();
+  await expect(cards).toHaveCount(2);
+  const newest = cards.first();
+  await expect(newest.getByText("You chose “Manila” for district, in place of “Manilla”.")).toBeVisible();
+  await expect(newest.getByText("No row has “piece” or “pc” in unit.")).toBeVisible();
+  await newest.getByRole("button", { name: "KG", exact: true }).click();
+  await expect(cards).toHaveCount(3);
+  await expect(newest.getByText("You chose “KG” for unit, in place of “piece” or “pc”.")).toBeVisible();
+  await newest.getByRole("tab", { name: "SQL" }).click();
+  await expect(newest.locator("pre").first()).toHaveText(
+    `SELECT count(*) AS n FROM "dirty_prices" WHERE "district" ILIKE 'Manila' AND "unit" IN ('KG')`,
+  );
+  await newest.getByRole("tab", { name: /^Rows/ }).click();
+  await expect(newest.getByRole("table", { name: "Rows behind the answer" })).toContainText("2");
+
+  // One request in all, sent before any name was known. The empty answer is still on the page.
+  expect(bodies).toHaveLength(1);
+  for (const value of FIXTURE_VALUES) expect(bodies[0]).not.toContain(value);
+  await newest.getByRole("tab", { name: /^Sent/ }).click();
+  await expect(newest.getByText("the name you chose was not either", { exact: false })).toBeVisible();
+  await expect(cards.last().getByText("No row has “Manilla” in district.")).toBeVisible();
+});
