@@ -117,6 +117,6 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 3. **Offer real names when a search finds nothing: done 2026-12-30** (`BUILD.md` §9). The names are looked up in the tab and never sent. The loop that asks the model did not change, so the published score stands. How often it helps is not measured: that needs new test questions, and so does the best combination of settings.
 4. **The app's daily cap against the provider's: decided 2026-12-28**, stay on the free tier with no billing. 25 model requests per visitor a day, and when the shared quota is used up the Analyst says so.
 5. **Keys: replaced for the deploy, 2026-12-29.** Still to do: delete the old model key in Google AI Studio, and add the new one to GitHub for `evaluate.yml`. Vercel keeps the values as Config, which people with access to the project can read; Secret would hide them.
-6. **The engine files are fetched again more than they need to be.** Vercel sends them with `max-age=0`, so each visit asks whether they changed. Their addresses carry a version, so they could be kept for longer.
+6. **The engine files were checked again on every visit: done 2026-12-30** (`BUILD.md` §8). A browser now keeps them for a year. They were never downloaded twice, so this saves about 0.4 s on a return visit.
 7. **The Android phone measurement** (`BUILD.md` §16).
 8. **The `README-06` correction** above, on its next edit.

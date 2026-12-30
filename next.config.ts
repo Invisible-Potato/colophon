@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { cacheHeaders } from "./lib/cache-headers";
 import { securityHeaders } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -11,7 +12,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Vercel takes the pages through a build hook, so ours runs first and locks them (scripts/build-adapter.mjs).
   adapterPath: process.env.NEXT_ADAPTER_PATH ? path.join(process.cwd(), "scripts/build-adapter.mjs") : undefined,
-  headers: async () => securityHeaders(process.env.NODE_ENV === "development"),
+  headers: async () => [...securityHeaders(process.env.NODE_ENV === "development"), ...cacheHeaders()],
   turbopack: {
     rules: {
       "*.css": {

@@ -411,6 +411,11 @@ The guard's `json_serialize_sql` lives in the `json` extension. **Native DuckDB 
 
 **Signature verification stays on** (`allowUnsignedExtensions: false`). The path carries the engine version, and `lib/duck/config.test.ts` fails if a vendored file is missing or the npm and harness pins drift apart. The earlier `extensions.duckdb.org/duckdb-wasm/...` URL pattern returns 404; the pattern above is the working one.
 
+**A browser keeps these files for a year without asking again** (`lib/cache-headers.ts`, 2026-12-30), because a new engine gets a new address. On the live site a second visit used to send three "has this changed?" requests for them, about 0.4 s in all; it never downloaded them again. `e2e/caching.spec.ts` checks that a second visit now sends none. Two limits are deliberate:
+
+- **The worker scripts are still checked on every visit.** A worker obeys the security policy its script was served with (§2), so a script kept for a year would keep an old policy for a year.
+- **The version is part of the rule,** so a page left open across an update never remembers "not found". Replacing a file without changing its version would not reach people who already have it, so never do that.
+
 ### Starting the worker
 
 Because the worker script is same-origin, `new Worker(bundle.mainWorker)` works directly. **The Blob wrapper is only needed for a cross-origin CDN bundle, and is not used.** `selectBundle` picks EH in current browsers. EH does not need cross-origin isolation, so no COOP or COEP headers are set.

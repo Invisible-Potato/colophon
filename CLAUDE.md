@@ -90,6 +90,7 @@ colophon/
 │  ├─ status.ts  format.ts        status glyphs · display helpers
 │  ├─ limits.ts                   the file sizes the Dataset page states
 │  ├─ security-headers.ts         what a page may run and contact: this site only
+│  ├─ cache-headers.ts            which engine files a browser keeps without asking again
 │  ├─ zod.ts                      zod with generated code off; import `z` from here
 │  ├─ sample-state.ts             whether the visitor keeps the bundled dataset
 │  ├─ landing.ts  results.ts           landing content · the results.json contract the accuracy page renders
