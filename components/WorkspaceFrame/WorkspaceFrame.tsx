@@ -26,9 +26,10 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col gutter:flex-row">
       <SkipLink />
-      <aside className="[overflow-anchor:none] flex w-full shrink-0 flex-col gap-12 border-b border-rule bg-surface py-12 gutter:w-sidebar-width gutter:gap-24 gutter:border-r gutter:border-b-0 gutter:py-24">
+      {/* Beside the page it stays put while the page scrolls. Its own scrolling is for a window too short to hold it. */}
+      <aside className="[overflow-anchor:none] flex w-full shrink-0 flex-col gap-12 border-b border-rule bg-surface py-12 gutter:sticky gutter:top-0 gutter:h-dvh gutter:w-sidebar-width gutter:gap-24 gutter:overflow-y-auto gutter:border-r gutter:border-b-0 gutter:py-24 gutter:short:gap-12 gutter:short:py-12">
         <SidebarMenu>
-          <nav aria-label="Sections" className="flex flex-col gap-24">
+          <nav aria-label="Sections" className="flex flex-col gap-24 gutter:short:gap-12">
             <NavGroup id="nav-analysis" title="Analysis" items={analysisNav} />
             <NavGroup id="nav-tools" title="Tools" items={toolsNav} />
           </nav>

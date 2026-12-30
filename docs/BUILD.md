@@ -165,7 +165,7 @@ A content security policy tells the browser what a page may run and which sites 
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs · build-adapter.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs · icon.mjs · build-adapter.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
@@ -1200,6 +1200,7 @@ Open a PR rather than pushing to `main`: a run that collapses should be reviewed
 - **Every page** offers *Skip to the page* on the first Tab, and each of the next 25 stops is on screen with a visible ring.
 - **Nothing moves under you:** results that arrive late leave the control in use where it was. Two causes were found and fixed on 2026-12-28: the browser followed the sidebar's last line to the bottom of a page that grew (`overflow-anchor`), and a chart's box had no height until it was drawn (`CHART_HEIGHT`).
 - **Zoom:** every page fits a 320 px window, which is a desktop page at 400%, with no sideways scrolling.
+- **The sidebar stays put** (owner's decision, 2026-12-31): from 768 px wide it fills the height of the window and only the page scrolls, so the navigation, the open file and what is sent are always in view. It needs 613 px of height, so a window under 704 px gets tighter gaps (`short:` in `app/globals.css`). Only a window too short even for that gives the sidebar a scrollbar of its own, because its links must stay reachable.
 - **Narrow windows** (owner's decision, 2026-12-31): under 768 px the sidebar is a short bar with a *Menu* button. Stacked open, it took 620 of an 839 px phone screen before any page began. The bar names the open file, because the Analyst page does not, and what is sent stays in view under it. The menu moves the page down and covers nothing. Following a link or pressing Escape closes it and puts focus back on the button (`e2e/workspace-frame.spec.ts`).
 - **Screen readers:** a finished question is announced, and a step's status is said as a word, not only drawn as a glyph.
 - **Not done:** a run with a real screen reader. The tests check names, roles, focus and announcements, not how it sounds.

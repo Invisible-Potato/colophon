@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* A window too short for the sidebar at its full spacing, with room for a file name of three lines. */
+@custom-variant short (@media (height < 704px));
+
 @layer base {
   body {
     background: var(--bg);

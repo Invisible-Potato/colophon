@@ -22,7 +22,7 @@ Tailwind's default colours, spacing, radii, shadows, text sizes and breakpoints 
 | `radius-card` | `rounded-card` | |
 | `shadow-card` | `shadow-card` | Follows the theme |
 | `display-title`, `mono-code` | `type-display-title`, `type-mono-code` | Sets family, size, line height, weight and tracking |
-| `breakpoint-gutter` | `gutter:flex` | The only breakpoint, at 768px and up |
+| `breakpoint-gutter` | `gutter:flex` | The only breakpoint, at 768px and up. `short:` in `app/globals.css` is for windows under 704px high |
 
 Set the theme with `data-theme="light"` or `data-theme="dark"`. Use `lib/tokens.ts` where CSS can't reach, such as Vega specs.
 

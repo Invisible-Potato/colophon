@@ -65,6 +65,34 @@ test("sets the theme before the page paints", async ({ page }) => {
   expect(await themeOf(page)).toBe("dark");
 });
 
+test("the tab and phone icons are Colophon's own, in the design's accent colour", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/analyst");
+  await expect(page.locator('link[rel="icon"]')).not.toHaveCount(0);
+  const { accent, icons } = await page.evaluate(async () => {
+    const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')];
+    const probe = document.createElement("canvas").getContext("2d")!;
+    const icons = await Promise.all(
+      links.map(async (link) => {
+        const image = new Image();
+        image.src = link.href;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 100;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0, 100, 100);
+        // Halfway down, just inside the left edge: the tile, clear of the letter and the corners.
+        return { file: new URL(link.href).pathname, tile: [...context.getImageData(6, 50, 1, 1).data] };
+      }),
+    );
+    probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent");
+    probe.fillRect(0, 0, 1, 1);
+    return { accent: [...probe.getImageData(0, 0, 1, 1).data], icons };
+  });
+  expect(icons.map(({ file }) => file).sort()).toEqual(["/apple-icon.png", "/favicon.ico", "/icon.png"]);
+  for (const { tile } of icons) expect(tile).toEqual(accent);
+});
+
 test("loads the three design fonts", async ({ page }) => {
   await page.goto("/dashboard");
   const loaded = await page.evaluate(async () => {
@@ -113,6 +141,35 @@ test("switches off transitions under reduced motion", async ({ page }) => {
     "transition-duration",
     "0s",
   );
+});
+
+test("the sidebar stays put, all of it in view, while the page scrolls", async ({ page }) => {
+  await page.goto("/dataset");
+  await waitForBundled(page);
+  const sidebar = page.locator("aside").first();
+  // The second is a small laptop, with the browser's own bars taken off.
+  for (const size of [{ width: 1920, height: 922 }, { width: 1366, height: 600 }]) {
+    await page.setViewportSize(size);
+    await page.mouse.move(size.width - 100, size.height / 2);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    expect(await sidebar.boundingBox()).toMatchObject({ y: 0, height: size.height });
+    expect(await sidebar.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+    await expect(page.getByRole("link", { name: "Dataset", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("The Analyst sends your question and column names")).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+});
+
+test("a window too short for the sidebar can still reach all of it", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 400 });
+  await page.goto("/analyst");
+  await waitForBundled(page);
+  await page.getByRole("link", { name: "Load another dataset" }).focus();
+  await expect(page.getByRole("link", { name: "Load another dataset" })).toBeInViewport({ ratio: 1 });
+  await page.getByText("The Analyst sends your question and column names").scrollIntoViewIfNeeded();
+  await expect(page.getByText("The Analyst sends your question and column names")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test.describe("phone", () => {

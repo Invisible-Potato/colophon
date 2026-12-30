@@ -20,9 +20,9 @@ I then changed one thing at a time and asked again. Older instructions and an ol
 
 ## The choices that shaped it
 
-**The model sees names, not data.** A request holds your question, the column names and types, and any column meanings you have confirmed. If the search finds nothing, a second request adds the words it searched for. A test compares every cell of a sample file with the request and fails if one is in it. The cost is real, as the misses show.
+**The model sees names, not data.** A request holds your question, the column names and types, and any column meanings you have confirmed. If a query fails, a second request adds the SQL and the error, with the values and numbers the error quotes hidden. If the search finds nothing, that request adds the words searched for instead. A test compares every cell of a sample file with the request and fails if one is in it. The cost is real, as the misses show.
 
-**The model's SQL is treated as hostile.** It is parsed into a syntax tree, and only a single read-only `SELECT` on the loaded tables gets through. To test that, I replaced the model with one that obeys every attacker. All 30 attacks were stopped.
+**The model's SQL is treated as hostile.** It is parsed into a syntax tree, and only a single read-only `SELECT` on the loaded tables gets through. I tested it with 30 attacks: 24 aimed at the model and 6 hostile share links, which never reach it. None got through. The 24 were stopped again when I replaced the model with one that obeys every attacker, so the guard does not depend on a polite model.
 
 **A mistake stays visible after it is fixed.** When a query fails and is repaired, both steps stay in the record. A failure that disappears is not evidence.
 
@@ -98,9 +98,9 @@ Nexora is open about this in its settings and its privacy document. Its landing 
 
 **A check that cannot fail is worse than none.** The check in that last point printed the zero I hoped for while searching the wrong thing. Now it must also find the values in Nexora's rows before its zero means anything.
 
-**Privacy has a price, and it can be measured.** Showing the model five rows would probably fix two of the three misses. I kept the rule. Since then, when a search finds nothing, the browser looks up how the names are really written and offers them, sending none. I measured how often that helped, and it was rarely: 2 of 30 Filipino market names. So when nothing is close, the model is now asked for other names for what you typed, still without seeing any of the data's. On names it had not met, that found 20 of 23 other English names and 10 of 19 other Philippine ones, and it offered nothing false for 16 foods the data does not have. None of this would have fixed these two, where the answer was only incomplete or used the wrong column.
+**Privacy has a price, and it can be measured.** Showing the model five rows would probably fix two of the three misses. I kept the rule. Since then, when a search finds nothing, the browser looks up how the names are really written and offers them, sending none. I measured how often that helped, and it was rarely: 2 of 30 Filipino market names. So when nothing is close, the model is now asked for other names for what you typed, still without seeing any of the data's. On names it had not met, that found 20 of 23 other English names and 10 of 19 other Philippine ones, and it offered nothing false for 16 foods the data does not have. It is not free of mistakes: on 3 of the 79 new questions the only name it offered was a wrong one, spelled like the word typed. None of this would have fixed these two, where the answer was only incomplete or used the wrong column.
 
-**Cutting scope made it real.** Twelve screens were designed. Five showed sample content, so I deleted them. The seven that are left all work on your own file.
+**Cutting scope made it real.** Twelve screens were designed. Five showed sample content, so I deleted them. Of the seven left, the five in the workspace all work on your own file, and the accuracy page shows a real run.
 
 **Publishing the score changed the work.** Once the misses were going to be public, the useful question was no longer "does the demo look good?" but "which of these is wrong, and would anyone notice?"
 

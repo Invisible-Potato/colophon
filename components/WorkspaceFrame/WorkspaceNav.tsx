@@ -67,7 +67,7 @@ export function SidebarMenu({ children }: { children: ReactNode }) {
           if (open && (event.target as Element).closest("a")) close();
         }}
         onKeyDown={closeOnEscape}
-        className={`${open ? "flex" : "hidden"} flex-col gap-24 pt-12 gutter:flex gutter:pt-0`}
+        className={`${open ? "flex" : "hidden"} flex-col gap-24 pt-12 gutter:flex gutter:pt-0 gutter:short:gap-12`}
       >
         {children}
       </div>

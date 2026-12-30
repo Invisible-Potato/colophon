@@ -24,7 +24,7 @@ Anyone can build an AI that answers questions. This one also tells you how often
 
 ## What gets sent
 
-Files you open are read on this device. Your question and the column names are sent when you ask. No row of your data is part of the request, and [a test](lib/agent/payload.test.ts) checks that for every cell of a sample file on every change.
+Files you open are read on this device. Your question and the column names are sent when you ask. If a query fails or finds nothing, a second request adds the SQL and the error, or the words it searched for. No row of your data is part of any request, and [a test](lib/agent/payload.test.ts) checks that for every cell of a sample file on every change.
 
 The model runs on Google's free tier, which may use requests to improve its products. The app says so beside the request it shows you.
 
@@ -36,7 +36,7 @@ Next.js, TypeScript, DuckDB-WASM, Vega-Lite and Upstash Redis for the rate limit
 
 ## Run it yourself
 
-You need Node 24. The evaluation also needs [uv](https://docs.astral.sh/uv/).
+You need Node 24. The browser tests and the evaluation also need [uv](https://docs.astral.sh/uv/).
 
 ```powershell
 npm install
@@ -53,9 +53,10 @@ UPSTASH_REDIS_REST_URL=   # a free Upstash database, for the rate limit
 UPSTASH_REDIS_REST_TOKEN=
 ```
 
-The checks that run on every push:
+The main checks, which run on every push. [The workflow](.github/workflows/ci.yml) has the full list.
 
 ```powershell
+npx playwright install chromium   # once, for the browser tests
 npm run lint
 npm run typecheck
 npm test

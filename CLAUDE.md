@@ -112,7 +112,7 @@ colophon/
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests · perf/ (size and row measurements, npm run perf)
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · build-adapter.mjs (the same step on Vercel) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · icon.mjs (draws the site's icon, by hand) · build-adapter.mjs (the same step on Vercel) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        BUILD.md · TRACKER.md · CASE-STUDY.md · comparison.json (written by compare.py) · names.json, names-2.json (rounds 1 and 2, written by names.py) · images/
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (by hand until billing is on; opens a PR with results.json)
 ```
@@ -398,6 +398,7 @@ node e2e/perf/phone.mjs visit   # the same on an Android phone over USB, also `f
 uv run --project harness python harness/check_gold.py      # validates the gold set and runs every reference query; in CI
 uv run --project harness python harness/datasets.py <csv>  # rebuilds the bundled and practice data from WFP's CSV
 ./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from design/tokens.json
+node scripts/icon.mjs  # after a build: redraws app/favicon.ico, icon.png and apple-icon.png if the accent colour or the font changes
 ./scripts/eval.ps1    # resumes the unfinished test run, or starts one; -New starts over; writes public/results.json when finished
 ./scripts/save-upstash.ps1   # the owner runs this: saves a copied Upstash address and token in .env.local, printing neither
 uv run --project harness python harness/run.py --split dev   # asks the real model; never --split test while tuning
