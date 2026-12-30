@@ -7,6 +7,6 @@ export const PRELOADED = new Set(["/dataset", "/analyst", "/dashboard", "/pivot"
 export const skipPreload = (page: Page) =>
   page.addInitScript(() => localStorage.setItem("colophon-sample-dataset", "removed"));
 
-/** Waits until the bundled food price data is open, as the sidebar reports it. */
+/** Waits until the bundled food price data is open, as the sidebar reports it. A narrow window keeps that in its menu. */
 export const waitForBundled = (page: Page) =>
-  expect(page.getByRole("complementary").getByText("247,458 rows", { exact: false })).toBeVisible({ timeout: 60_000 });
+  expect(page.locator("aside").first()).toContainText("247,458 rows", { timeout: 60_000 });

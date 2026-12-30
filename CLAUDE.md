@@ -394,6 +394,7 @@ npx playwright test    # e2e + axe, both themes, 1M-row engine proof; builds wit
 npm run check:limiter  # after npm run build: two local servers, one Upstash store, no model quota spent
 npm run test:live      # calls the real model, about three requests of quota; never in CI
 npm run perf           # the size and row measurements (BUILD.md §16); generate files first with e2e/perf/make-files.py
+node e2e/perf/phone.mjs visit   # the same on an Android phone over USB, also `files csv:10k ...`; not run on a phone yet (BUILD.md §16)
 uv run --project harness python harness/check_gold.py      # validates the gold set and runs every reference query; in CI
 uv run --project harness python harness/datasets.py <csv>  # rebuilds the bundled and practice data from WFP's CSV
 ./scripts/tokens.ps1   # regenerate tokens.css and lib/tokens.ts from design/tokens.json

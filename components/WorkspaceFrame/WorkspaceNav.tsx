@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
+import { LoadedName } from "@/components/Screen/SampleState";
 import { Button } from "@/components/ui/Button";
 import { analysisNav, isCurrentRoute, type NavItem } from "@/lib/nav";
 import { toggleTheme } from "@/lib/theme";
@@ -21,6 +22,56 @@ export function SidebarLink({ item }: { item: NavItem }) {
       <NavIcon name={item.icon} className={current ? "text-accent" : "text-ink-muted"} />
       {item.label}
     </Link>
+  );
+}
+
+/**
+ * The product name and the navigation. Beside the page the navigation is always shown. In a narrow window, where it
+ * would fill the first screen, it waits behind a button, and opening it moves the page down rather than covering it.
+ */
+export function SidebarMenu({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  // Kept as the page it was opened on, so arriving anywhere else finds it closed.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+
+  const close = () => {
+    setOpenOn(null);
+    // Closing hides whatever had the focus. Where the button is not shown, this does nothing.
+    button.current?.focus();
+  };
+  const closeOnEscape = (event: { key: string }) => {
+    if (open && event.key === "Escape") close();
+  };
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-16 px-16 gutter:px-24">
+        <div className="min-w-0">
+          <Link href="/" className="type-display-answer font-medium text-ink hover:text-ink">
+            Colophon
+          </Link>
+          <LoadedName />
+        </div>
+        <div className="shrink-0 gutter:hidden">
+          <Button ref={button} aria-expanded={open} aria-controls={id} onClick={() => setOpenOn(open ? null : pathname)} onKeyDown={closeOnEscape}>
+            Menu
+          </Button>
+        </div>
+      </div>
+      <div
+        id={id}
+        onClick={(event) => {
+          if (open && (event.target as Element).closest("a")) close();
+        }}
+        onKeyDown={closeOnEscape}
+        className={`${open ? "flex" : "hidden"} flex-col gap-24 pt-12 gutter:flex gutter:pt-0`}
+      >
+        {children}
+      </div>
+    </>
   );
 }
 

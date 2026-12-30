@@ -202,6 +202,6 @@ test("a link needs exactly the same file, and never swaps yours without asking",
   const address = pack({ ...link, data: [{ file: "wfp_food_prices.parquet", table: "wfp_food_prices", hash: "a".repeat(16) }] });
   await page.evaluate((hash) => (window.location.hash = hash), address.slice(address.indexOf("#")));
   await expect(page.getByText("Opening it closes dirty-prices.csv.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("complementary").getByText("dirty-prices.csv")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Loaded" }).getByText("dirty-prices.csv")).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
 });

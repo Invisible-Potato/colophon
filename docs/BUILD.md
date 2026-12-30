@@ -1200,6 +1200,7 @@ Open a PR rather than pushing to `main`: a run that collapses should be reviewed
 - **Every page** offers *Skip to the page* on the first Tab, and each of the next 25 stops is on screen with a visible ring.
 - **Nothing moves under you:** results that arrive late leave the control in use where it was. Two causes were found and fixed on 2026-12-28: the browser followed the sidebar's last line to the bottom of a page that grew (`overflow-anchor`), and a chart's box had no height until it was drawn (`CHART_HEIGHT`).
 - **Zoom:** every page fits a 320 px window, which is a desktop page at 400%, with no sideways scrolling.
+- **Narrow windows** (owner's decision, 2026-12-31): under 768 px the sidebar is a short bar with a *Menu* button. Stacked open, it took 620 of an 839 px phone screen before any page began. The bar names the open file, because the Analyst page does not, and what is sent stays in view under it. The menu moves the page down and covers nothing. Following a link or pressing Escape closes it and puts focus back on the button (`e2e/workspace-frame.spec.ts`).
 - **Screen readers:** a finished question is announced, and a step's status is said as a word, not only drawn as a glyph.
 - **Not done:** a run with a real screen reader. The tests check names, roles, focus and announcements, not how it sounds.
 
@@ -1239,6 +1240,13 @@ Record the perf table on Windows Chrome and on the Android phone, and publish th
 - **A cause not yet confirmed:** the CSV pauses grow with file size, not row count. The likely source is `hashFile`, which reads the whole file into one buffer on the main thread (§8, recipes). The JS heap peaked at about the file's size (1.44 GB for the 1.43 GB file).
 
 **Not measured yet:** the Android phone, branded Chrome rather than Playwright's Chromium, JSON files, and files with wide text columns. A phone has a fraction of this machine's memory, so the CSV rows above 1M should not be assumed to work there.
+
+**The phone measurement is written and has not been run on a phone.** `e2e/perf/phone.mjs` drives a new tab in the phone's Chrome over USB debugging. It never reads the other tabs and changes no setting. It was rehearsed on 2026-12-30 on this computer's Chromium with a stand-in for `adb`, so three things are untried: that Chrome may read a file from the phone's temporary folder, the memory reading, and starting Chrome. To run it, connect one unlocked phone that allows USB debugging, with Chrome open and Wi-Fi on, and set `ADB` to the path of `adb.exe` if it is not on the PATH:
+
+1. `node e2e/perf/phone.mjs visit` makes two visits to the live site and asks the model one question. The first counts as a stranger's only if that phone has never opened the site.
+2. Make the files with `make-files.py`, run `npm run build` and `npm start -- -p 3200`, then `node e2e/perf/phone.mjs files csv:10k csv:100k csv:250k csv:500k csv:1m parquet:100k parquet:1m parquet:5m`.
+
+It writes `e2e/perf/phone-results.json`, which names the phone's model.
 
 ---
 

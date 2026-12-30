@@ -55,6 +55,15 @@ test.describe("phone, and zoomed in", () => {
       expect(overflow).toBeLessThanOrEqual(0);
     });
   }
+
+  test("a pivot shows each row's whole name", async ({ page }) => {
+    await page.goto("/pivot");
+    await waitForBundled(page);
+    const names = page.getByRole("region", { name: "Pivot table" }).locator("tbody th span");
+    await expect(names.filter({ hasText: /^Region IV-A$/ })).toBeVisible();
+    const cut = await names.evaluateAll((all) => all.filter((name) => name.scrollWidth > name.clientWidth).map((name) => name.textContent));
+    expect(cut).toEqual([]);
+  });
 });
 
 for (const screen of SCREENS) {

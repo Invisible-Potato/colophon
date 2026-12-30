@@ -118,5 +118,5 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 4. **The app's daily cap against the provider's: decided 2026-12-28**, stay on the free tier with no billing. 25 model requests per visitor a day, and when the shared quota is used up the Analyst says so.
 5. **Keys: replaced for the deploy, 2026-12-29.** Still to do: delete the old model key in Google AI Studio, and add the new one to GitHub for `evaluate.yml`. Vercel keeps the values as Config, which people with access to the project can read; Secret would hide them.
 6. **The engine files were checked again on every visit: done 2026-12-30** (`BUILD.md` §8). A browser now keeps them for a year. They were never downloaded twice, so this saves about 0.4 s on a return visit.
-7. **The Android phone measurement** (`BUILD.md` §16).
+7. **The Android phone measurement** (`BUILD.md` §16). The script is ready and rehearsed on a computer; it waits for the owner's phone. The menu that filled the first screen of all five workspace pages at phone size waits behind a button since 2026-12-31, by the owner's decision (`BUILD.md` §16).
 8. **The `README-06` correction** above, on its next edit.

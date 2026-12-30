@@ -86,8 +86,9 @@ export function PivotTable({
         <tbody>
           {view.rowKeys.map((row) => (
             <tr key={keyOf(row)} className="border-t border-rule first:border-t-0">
-              <th scope="row" className={`type-button max-w-[var(--space-96)] truncate text-left ${cellPad}`} title={label(row)}>
-                {label(row)}
+              <th scope="row" className={`type-button text-left ${cellPad}`}>
+                {/* Wrapped, never cut short: Region IV-A and Region IV-B would both read "Region I…". */}
+                <span className="block w-max max-w-[calc(2*var(--space-64))] break-words whitespace-normal">{label(row)}</span>
               </th>
               {view.columnKeys.map((column) => {
                 const key = { row, column };

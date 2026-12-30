@@ -96,6 +96,17 @@ export function LoadSampleButton() {
   );
 }
 
+/** The open file's name, for the bar a narrow window shows in place of the panel below. */
+export function LoadedName() {
+  const session = useDataSession();
+  if (session.status !== "ready" && session.status !== "loading") return null;
+  return (
+    <p className="type-mono-figure truncate text-ink-muted gutter:hidden">
+      {session.status === "ready" ? session.file.fileName : `opening ${session.fileName}`}
+    </p>
+  );
+}
+
 export function LoadedPanel() {
   const session = useDataSession();
   const file = session.status === "ready" ? session.file : null;
@@ -103,7 +114,7 @@ export function LoadedPanel() {
   const hasDataset = Boolean(file) || Boolean(opening);
 
   return (
-    <section aria-labelledby="loaded-heading" className="px-24">
+    <section aria-labelledby="loaded-heading" className="px-16 gutter:px-24">
       <div className="mb-8 flex items-center justify-between gap-12">
         <h2 id="loaded-heading" className="type-label text-ink-muted">
           Loaded
