@@ -7,6 +7,7 @@ import { PivotTable } from "@/components/PivotGrid/PivotTable";
 import { ResultRows } from "@/components/Screen/ResultRows";
 import { cardBox, compactMuted, GlyphLine, Rail, smallText, strongText } from "@/components/Screen/parts";
 import { useDataSession } from "@/components/Screen/SampleState";
+import { SidePanel } from "@/components/Screen/SidePanel";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { formatFigure } from "@/lib/agent/result-shape";
@@ -291,8 +292,8 @@ function Builder({ file }: { file: LoadedFile }) {
       </Rail>
 
       <Rail label="BUILD">
-        <div className="flex flex-wrap items-start gap-24">
-          <div className="split-side flex flex-col gap-16">
+        <div className="@container flex flex-wrap items-start gap-24">
+          <SidePanel label="Build the pivot" className="flex flex-col gap-16">
             <section className={`p-16 ${cardBox}`}>
               <h2 className="type-label px-4 pb-8 text-ink-muted">Columns in this file</h2>
               <ul className="flex flex-col gap-4">
@@ -401,7 +402,7 @@ function Builder({ file }: { file: LoadedFile }) {
                 </div>
               </div>
             </section>
-          </div>
+          </SidePanel>
 
           <div className="split-main flex flex-col gap-16">
             <section className={`overflow-hidden ${cardBox}`}>

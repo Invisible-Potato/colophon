@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { cardBox, compactMuted, GlyphLine, Rail, smallText } from "@/components/Screen/parts";
 import { useDataSession } from "@/components/Screen/SampleState";
+import { SidePanel } from "@/components/Screen/SidePanel";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Table, type TableColumn } from "@/components/ui/Table";
@@ -12,6 +13,7 @@ import { runSql, type LoadedFile, type TimedResult } from "@/lib/duck/session";
 import { quoteIdentifier } from "@/lib/duck/sql-quote";
 import { peekDraft, takeDraft } from "@/lib/handoff";
 import { formatCount, formatDuration } from "@/lib/format";
+import { previewSql, starterQueries } from "@/lib/queries";
 import { Outcome } from "./Outcome";
 
 const DISPLAY_ROW_LIMIT = 200;
@@ -29,7 +31,7 @@ function exampleSql(id: ExampleId, table: string) {
   const name = quoteIdentifier(table);
   if (id === "blocked") return `DELETE FROM ${name}`;
   if (id === "mistake") return `SELECT no_such_column FROM ${name}`;
-  return `SELECT *\nFROM ${name}\nLIMIT 20`;
+  return previewSql(table, 20);
 }
 
 function ResultView({ run }: { run: TimedResult }) {
@@ -127,6 +129,12 @@ function Console({ file }: { file: LoadedFile }) {
     setRun(null);
   }
 
+  function startFrom(query: string) {
+    setExample(null);
+    setSql(query);
+    void execute(query);
+  }
+
   function handleKey(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
@@ -162,19 +170,19 @@ function Console({ file }: { file: LoadedFile }) {
       </Rail>
 
       <Rail label="QUERY">
-        <div className="flex flex-wrap items-start gap-24">
-          <aside className={`split-side p-16 ${cardBox}`}>
+        <div className="@container flex flex-wrap items-start gap-24">
+          <SidePanel label="Tables you can query" className={`p-16 ${cardBox}`}>
             <h2 className="type-label px-4 pb-8 text-ink-muted">Tables you can query</h2>
             {[
               { name: file.tableName, columns: file.columns },
               ...(file.second?.status === "ready" ? [{ name: file.second.tableName, columns: file.second.columns }] : []),
             ].map((table) => (
               <div key={table.name} className="mb-8">
-                <div className="type-mono-figure flex items-center gap-8 rounded-md bg-accent-wash-soft px-8 py-4">
+                <div className="type-mono-figure flex flex-wrap items-center gap-x-8 rounded-md bg-accent-wash-soft px-8 py-4">
                   <span aria-hidden="true" className="text-accent">
                     ▣
                   </span>
-                  <span className="min-w-0 flex-1 break-words">{table.name}</span>
+                  <span className="min-w-0 flex-auto break-words">{table.name}</span>
                   <span className="shrink-0 text-ink-muted">{table.columns.length} cols</span>
                 </div>
                 <ul className="mt-4 flex flex-col">
@@ -187,7 +195,7 @@ function Console({ file }: { file: LoadedFile }) {
                 </ul>
               </div>
             ))}
-          </aside>
+          </SidePanel>
 
           <div className="split-main flex flex-col gap-16">
             <section aria-label="Query editor" className={`overflow-hidden ${cardBox}`}>
@@ -225,6 +233,28 @@ function Console({ file }: { file: LoadedFile }) {
             <div aria-live="polite" className="flex flex-col gap-16">
               {run && <ResultView run={run} />}
             </div>
+            {!run && (
+              <section aria-labelledby="start-heading">
+                <h2 id="start-heading" className="type-label mb-12">
+                  Or start from one of these
+                </h2>
+                <ul className={`cell-grid [--cell-min:max(calc(var(--space-96)*3),40%)] ${cardBox}`}>
+                  {starterQueries(file.tableName, file.columns).map((query) => (
+                    <li key={query.title} className="flex">
+                      {/* The rounded box clips outside rings, so this ring sits inside the cell. */}
+                      <button
+                        type="button"
+                        onClick={() => startFrom(query.sql)}
+                        className="w-full min-w-0 cursor-pointer p-16 text-left hover:bg-accent-wash-soft focus-visible:-outline-offset-2"
+                      >
+                        <span className="type-body-compact block font-semibold">{query.title}</span>
+                        <span className="type-mono-figure mt-4 block truncate text-ink-muted">{query.sql.replace(/\s+/g, " ")}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         </div>
       </Rail>

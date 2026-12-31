@@ -66,6 +66,8 @@ The canvas also holds an old v2 token file at `project/ds/analyst/tokens.json`. 
 
 **On no board:** the Copy link and Save as Markdown buttons on an answer, the panel shown when a shared link is opened, the attack section on Accuracy, and the *Skip to the page* link. All four use existing parts and tokens.
 
+**Also on no board, since 2026-12-31:** what fills a page before it is used. On the Analyst, the first rows, the names a request holds and the five receipts. In SQL Lab, queries to start from. On Dataset, the six checks by name, and column meanings two to a row. On the Dashboard, a dashed slot that leads to where charts are pinned. Existing parts and tokens again (`docs/BUILD.md` §16).
+
 **First visit:** the bundled public dataset is preloaded (`CLAUDE.md` §10). The empty-state boards are for when a dataset is removed or fails to load.
 
 **Screens today:** every page shows real data or its empty board. No page shows sample figures, except the Landing demo, which is labelled as an example.

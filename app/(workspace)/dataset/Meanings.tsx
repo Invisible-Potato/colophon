@@ -8,7 +8,7 @@ import { setMeaning, suggestMeanings, type LoadedFile } from "@/lib/duck/session
 import { formatCount } from "@/lib/format";
 
 const panel = "overflow-hidden rounded-card border border-rule bg-surface shadow-card";
-const rowLine = "flex flex-wrap items-center gap-x-16 gap-y-8 border-b border-rule px-24 py-12 last:border-b-0";
+const rowLine = "flex flex-wrap items-center gap-x-16 gap-y-8 px-24 py-12";
 const codeWell =
   "type-mono-code max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-sm border border-rule bg-surface-sunk p-16 text-ink";
 
@@ -49,7 +49,7 @@ function MeaningRow({ column, type, file }: { column: string; type: string; file
       ) : (
         <>
           <span
-            className={`type-body-compact min-w-0 flex-[1_1_var(--sidebar-width)] break-words ${confirmed ? "text-ink" : "text-ink-muted"}`}
+            className={`type-body-compact min-w-0 flex-[1_1_var(--space-96)] break-words ${confirmed ? "text-ink" : "text-ink-muted"}`}
           >
             {entry?.meaning || "No meaning yet"}
           </span>
@@ -100,7 +100,7 @@ export function MeaningStrip({ file }: { file: LoadedFile }) {
           </span>
         }
       />
-      <ul className={panel}>
+      <ul className={`cell-grid [--cell-min:max(calc(var(--space-96)*5),40%)] ${panel}`}>
         {file.columns.map(({ name, type }) => (
           <MeaningRow key={name} column={name} type={type} file={file} />
         ))}

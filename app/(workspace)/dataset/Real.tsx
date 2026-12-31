@@ -2,11 +2,11 @@
 
 import { FixList } from "@/components/CleanPanel/FixList";
 import { DropArea, FilePicker } from "@/components/Screen/FileLoading";
-import { compactMuted, GlyphLine, Rail, smallText } from "@/components/Screen/parts";
+import { cardBox, compactMuted, GlyphLine, Rail, smallText } from "@/components/Screen/parts";
 import { LoadingFile, RemoveFileButton, useDataSession } from "@/components/Screen/SampleState";
 import { ButtonLink } from "@/components/ui/Button";
 import { Table, type TableColumn } from "@/components/ui/Table";
-import { describeFix } from "@/lib/clean/detect";
+import { DEFECT_CHECKS, describeFix } from "@/lib/clean/detect";
 import { setFixState, undoAllFixes, type LoadedFile } from "@/lib/duck/session";
 import { formatBytes, formatCount, formatDuration, formatPercent } from "@/lib/format";
 import type { ColumnMeta } from "@/lib/types";
@@ -52,9 +52,19 @@ function Cleaning({ file }: { file: LoadedFile }) {
       />
       <div className="mt-12 flex flex-col gap-8">
         {fixes.length === 0 && unchecked.length === 0 && (
-          <GlyphLine status="good" className={compactMuted}>
-            The six defect checks found nothing to fix.
-          </GlyphLine>
+          <>
+            <GlyphLine status="good" className={compactMuted}>
+              The six defect checks found nothing to fix.
+            </GlyphLine>
+            <ul aria-label="What was checked" className={`cell-grid my-8 [--cell-min:calc(var(--space-48)*3)] ${cardBox}`}>
+              {Object.entries(DEFECT_CHECKS).map(([defect, name]) => (
+                <li key={defect} className="px-16 py-12">
+                  <p className="type-body-compact">{name}</p>
+                  <GlyphLine status="good">None found</GlyphLine>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {replayed > 0 && (
           <GlyphLine status="good" className={compactMuted}>

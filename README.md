@@ -19,7 +19,7 @@ Anyone can build an AI that answers questions. This one also tells you how often
 - **Dataset:** opens a CSV, TSV, JSON or Parquet file, finds six kinds of defect, and fixes them in a way you can undo.
 - **Analyst:** plans, writes SQL, runs it, repairs its own mistakes at most twice, and shows every step, including the ones that failed.
 - **Dashboard and Pivot Tables:** built from the columns of the file you loaded. A pivot cell opens its rows.
-- **SQL Lab:** your own SQL, with the same guard the model's SQL goes through.
+- **SQL Lab:** your own SQL, or a query built from your columns, with the same guard the model's SQL goes through.
 - **Accuracy:** the measured score, published whether or not it looks good.
 
 ## What gets sent
@@ -76,6 +76,7 @@ uv run --project harness python harness/redteam.py check
 
 ## Data and credits
 
+- The code is under the [MIT licence](LICENSE). The data is not: it keeps the licences below.
 - Prices: World Food Programme, *Philippines – Food Prices*, CC BY-IGO. Population: UNFPA, CC BY-IGO. [Sources, dates and changes](public/datasets/README.md).
 - The test that fails the build when the site makes an absolute privacy claim is [Nexora](https://github.com/Ghostiemoh/nexora)'s idea.
 - Colophon is a portfolio capstone, not a product for personal data.

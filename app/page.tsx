@@ -75,10 +75,10 @@ export default function LandingPage() {
             What is in the workspace.
           </h2>
           <ul
-            className={`${cardGrid} overflow-hidden rounded-card border-t border-l border-rule bg-surface shadow-card`}
+            className="cell-grid rounded-card border border-rule bg-surface shadow-card [--cell-min:calc(var(--space-96)*4)]"
           >
             {landingTools.map((tool) => (
-              <li key={tool.href} className="flex border-r border-b border-rule">
+              <li key={tool.href} className="flex">
                 {/* The rounded box clips outside rings, so this ring sits inside the cell. */}
                 <Link
                   href={tool.href}

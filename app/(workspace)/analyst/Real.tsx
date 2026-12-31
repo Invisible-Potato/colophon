@@ -15,6 +15,7 @@ import { MAX_QUESTION_CHARS, type NamesResponse } from "@/lib/agent/schema";
 import { buildStarters } from "@/lib/agent/starters";
 import { parseSql, runSql, type LoadedFile } from "@/lib/duck/session";
 import { formatCount } from "@/lib/format";
+import { BeforeAsking } from "./BeforeAsking";
 
 const isNumber = (type: string) => /^(U?TINYINT|U?SMALLINT|U?INTEGER|U?BIGINT|U?HUGEINT|FLOAT|DOUBLE|DECIMAL)/i.test(type);
 
@@ -127,6 +128,8 @@ function Ask({ file }: { file: LoadedFile }) {
           </p>
         </form>
       </Rail>
+
+      {runs.length === 0 && <BeforeAsking file={file} />}
 
       {runs.map((run) => (
         <RunCard

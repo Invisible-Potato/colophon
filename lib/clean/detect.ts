@@ -354,6 +354,16 @@ export async function detectDefects(
 
 export type FixCopy = { problem: string; actionLabel: string; fixedLabel: string };
 
+/** The six checks by name, so a clean file can say what was looked for and not only that nothing was found. */
+export const DEFECT_CHECKS: Record<Fix["defect"], string> = {
+  "date-format": "Dates written two ways",
+  "totals-row": "Total rows among the data",
+  "numeric-as-text": "Numbers stored as text",
+  "case-variants": "Names that differ only in capitals",
+  "trailing-space": "Stray spaces",
+  "null-sentinel": "Placeholders such as N/A",
+};
+
 export function describeFix({ defect, affected }: Pick<Fix, "defect" | "affected">): FixCopy {
   const amount = formatCount(affected);
   const one = affected === 1;

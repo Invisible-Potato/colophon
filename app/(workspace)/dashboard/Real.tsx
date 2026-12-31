@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AnswerChart } from "@/components/AnswerCard/Chart";
-import { compactMuted, GlyphLine, Rail, smallText, strongText } from "@/components/Screen/parts";
+import { compactMuted, GlyphLine, Rail, slotBox, smallText, strongText } from "@/components/Screen/parts";
 import { useDataSession } from "@/components/Screen/SampleState";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { formatFigure } from "@/lib/agent/result-shape";
 import { CHART_HEIGHT, buildChartSpec } from "@/lib/chart";
 import { dashboardPlan, type DashboardPlan, type Kpi } from "@/lib/dashboard";
@@ -106,9 +106,12 @@ function Board({ file }: { file: LoadedFile }) {
                 {outcome && outcome.status !== "ok" && (
                   <p className={`mt-4 ${smallText}`}>{failure(outcome)}</p>
                 )}
-                <Button variant="quiet" size="sm" aria-label={`See the query for ${kpi.label}`} onClick={() => openInSqlLab(kpi.sql, false)}>
-                  See the query
-                </Button>
+                {/* Pulled out by its own padding, so the words line up with the figure. */}
+                <div className="-ml-12">
+                  <Button variant="quiet" size="sm" aria-label={`See the query for ${kpi.label}`} onClick={() => openInSqlLab(kpi.sql, false)}>
+                    See the query
+                  </Button>
+                </div>
               </li>
             );
           })}
@@ -139,7 +142,7 @@ function Board({ file }: { file: LoadedFile }) {
                       </p>
                     </div>
                   )}
-                  <div className="mt-auto flex flex-wrap gap-8">
+                  <div className="mt-auto -ml-12 flex flex-wrap gap-8">
                     <Button variant="quiet" size="sm" aria-label={`See the query for ${chart.title}`} onClick={() => openInSqlLab(chart.sql, false)}>
                       See the query
                     </Button>
@@ -166,7 +169,17 @@ function Board({ file }: { file: LoadedFile }) {
             Running pins…
           </p>
         ) : pinRuns.length === 0 ? (
-          <p className={compactMuted}>Nothing pinned. Pin a chart from an Analyst answer or a pivot.</p>
+          <div className={`flex flex-wrap items-center justify-between gap-16 p-24 ${slotBox}`}>
+            <p className={compactMuted}>Nothing pinned. Pin a chart from an Analyst answer or a pivot.</p>
+            <div className="flex flex-wrap gap-8">
+              <ButtonLink href="/analyst" variant="secondary">
+                Ask a question
+              </ButtonLink>
+              <ButtonLink href="/pivot" variant="secondary">
+                Build a pivot
+              </ButtonLink>
+            </div>
+          </div>
         ) : (
           <div className="flex flex-wrap gap-16">
             {pinRuns.map(({ pin, outcome }) => {

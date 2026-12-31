@@ -67,6 +67,7 @@ Break any of these and the project loses the thing that makes it worth building.
 ```
 colophon/
 ├─ CLAUDE.md                      this file
+├─ LICENSE                        MIT, for the code; the data keeps its own licence
 ├─ .gitattributes                 day one: * text=auto eol=lf
 ├─ app/
 │  ├─ layout.tsx                  fonts, theme bootstrap, <html data-theme>
@@ -97,7 +98,7 @@ colophon/
 │  ├─ bundled.ts                    the dataset a first visit opens, and when to open it
 │  ├─ duck/     client (runGuarded) · sql-quote · browser (worker) · session · load · join · arrow · config
 │  ├─ store.ts  this browser's IndexedDB: recipes, meanings and pins, by file hash
-│  ├─ columns.ts  pivot.ts  dashboard.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · pins · page hand-off
+│  ├─ columns.ts  pivot.ts  dashboard.ts  queries.ts  pins.ts  handoff.ts   column roles · pivot SQL · dashboard plan · SQL Lab's starting queries · pins · page hand-off
 │  ├─ clean/    detect · apply (view builder) · recipe
 │  ├─ agent/    schema (instructions, wire shapes) · payload · guard · run (the loop) · replay (a shared link, no model) · names (the real names when a search finds nothing, no model) · other-names (asks the model for other names when none is close) · context · checks · answer · analysis · meanings · starters
 │  ├─ server/   code that must never reach the browser: ratelimit · model · results
