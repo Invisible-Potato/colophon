@@ -83,3 +83,6 @@ jobs:
           body: |
             The scheduled run of the held-out gold questions. Review the figures in `public/results.json`
             before merging; the run folder is attached to the workflow run as `evaluation-run`.
+
+            If the score changed, run `npm run build` and `node scripts/share-picture.mjs` on this branch and
+            commit the picture too. A test fails until it shows the new score.

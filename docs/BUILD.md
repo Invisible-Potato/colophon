@@ -165,7 +165,7 @@ A content security policy tells the browser what a page may run and which sites 
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
 ├─ e2e/         Playwright and axe tests
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
-├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs · icon.mjs · build-adapter.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
+├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs · icon.mjs · share-picture.mjs · drawing.mjs · build-adapter.mjs · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        PROJECT · TRACKER · STYLE · BUILD · SECURITY-REVIEW · reference-audit
 └─ .github/workflows/  ci.yml (every push) · evaluate.yml (phase 8)
 ```
@@ -895,6 +895,15 @@ Neither page calls the model. Both are built from the loaded file's column types
 **[SEC] A fragment is attacker-controlled input.**
 
 Three rules, all tested in `lib/share.engine.test.ts`: cap the **inflated** size, not only the encoded one, because deflate expands about 1000 times; validate with a strict zod schema; and never execute the SQL without the guard.
+
+### The picture beside a link, 2027-01-01
+
+A link to any page now shows a picture when it is pasted on another site: the landing headline, and the published score with its interval, one mark for each question. `scripts/share-picture.mjs` draws it by hand after a build, from `public/results.json`, `app/tokens.css` and the built fonts, and writes its description beside it.
+
+- **A new run needs a new picture.** `lib/share-picture.test.ts` fails until it is redrawn. It compares the description, which the script writes together with the picture, not the pixels.
+- **A shared answer shows the same picture as every other page.** Its question is in the fragment, which is never sent to a server, so no other site can read it. That is on purpose.
+- **There is no `og:url`.** Some sites link to that address instead of the one that was shared, which would drop the fragment and with it the answer.
+- `metadataBase` in `app/layout.tsx` holds the live address. Change it if the site moves, or the picture is looked for at the old one.
 
 ---
 

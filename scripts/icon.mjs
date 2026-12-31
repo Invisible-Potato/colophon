@@ -2,25 +2,8 @@
 //   node scripts/icon.mjs
 // The colours come from app/tokens.css and the letter from the font Next built, so neither is typed here.
 import { chromium } from "@playwright/test";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
-
-/** The light theme's value, which is the first one in the file. */
-function token(name) {
-  const value = readFileSync("app/tokens.css", "utf8").match(new RegExp(`--${name}: ([^;]+);`))?.[1];
-  if (!value) throw new Error(`app/tokens.css has no --${name}`);
-  return value;
-}
-
-function displayFont() {
-  const root = path.resolve(".next/static");
-  for (const file of readdirSync(root, { recursive: true }).map(String).filter((name) => name.endsWith(".css"))) {
-    // The basic Latin part of the font is the one whose range starts at U+0000.
-    const url = readFileSync(path.join(root, file), "utf8").match(/font-family:Fraunces;[^}]*?url\(([^)]+)\)[^}]*?unicode-range:U\+\?\?/)?.[1];
-    if (url) return readFileSync(path.resolve(root, path.dirname(file), url)).toString("base64");
-  }
-  throw new Error("Run npm run build first: the display font was not found in .next/static");
-}
+import { writeFileSync } from "node:fs";
+import { builtFont, token } from "./drawing.mjs";
 
 /** One PNG for each { size, corner, letter }: corner and the letter's height are shares of the size. */
 async function drawIcons(wanted) {
@@ -31,7 +14,7 @@ async function drawIcons(wanted) {
   try {
     const page = await browser.newPage();
     await page.setContent(`<style>
-      @font-face { font-family: Display; font-weight: 100 900; src: url(data:font/woff2;base64,${displayFont()}) }
+      @font-face { font-family: Display; font-weight: 100 900; src: url(data:font/woff2;base64,${builtFont("Fraunces")}) }
       body { margin: 0; background: transparent }
       text { font: ${weight} 1000px Display; font-variation-settings: "opsz" ${optical} }
     </style><svg></svg>`);

@@ -43,7 +43,7 @@ else {
 }
 
 switch ($LASTEXITCODE) {
-  0 { Write-Output "Finished. Review public/results.json, then commit it to publish the run." }
+  0 { Write-Output "Finished. Review public/results.json, run npm run build and node scripts/share-picture.mjs so the shared picture shows the new score, then commit to publish the run." }
   2 { Write-Output "Stopped at the quota. Run this again after midnight Pacific time." }
   default { Write-Output "The run failed (exit $LASTEXITCODE). Its answers so far are kept; run this again to resume." }
 }

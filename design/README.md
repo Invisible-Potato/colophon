@@ -68,6 +68,8 @@ The canvas also holds an old v2 token file at `project/ds/analyst/tokens.json`. 
 
 **Also on no board, since 2026-12-31:** what fills a page before it is used. On the Analyst, the first rows, the names a request holds and the five receipts. In SQL Lab, queries to start from. On Dataset, the six checks by name, and column meanings two to a row. On the Dashboard, a dashed slot that leads to where charts are pinned. Existing parts and tokens again (`docs/BUILD.md` §16).
 
+**Also on no board, since 2027-01-01:** the picture other sites show beside a link. It uses the landing headline, the light theme's tokens, and the built Fraunces and Archivo fonts.
+
 **First visit:** the bundled public dataset is preloaded (`CLAUDE.md` §10). The empty-state boards are for when a dataset is removed or fails to load.
 
 **Screens today:** every page shows real data or its empty board. No page shows sample figures, except the Landing demo, which is labelled as an example.
