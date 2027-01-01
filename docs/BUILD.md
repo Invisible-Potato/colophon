@@ -1211,15 +1211,15 @@ Until now every browser test ran in Chromium. They now run in Firefox and in Web
 - **The ⚠ sign could turn into an orange emoji.** `lib/status.ts` now asks for the plain sign, and a test fails if any other sign a browser may draw as an emoji appears without that request. Apple's browsers follow it. WebKit for Windows does not, so this has not been seen working on an iPhone.
 - **The Dashboard's date range could break inside a date**, at a hyphen.
 
-Nothing else failed: the engine, the 1M-row file, the guard, the cleaning, sharing and the security headers work in all three.
+Nothing else failed: the engine, the 1M-row file, the guard, the cleaning, sharing, the security headers and keeping the engine files for the next visit work in all three.
 
 **What differs in the tests, and not for a visitor:**
 
 - **Import `test` and `expect` from `e2e/test.ts`.** Firefox 159 crashes when a page and a test tool both read `ariaLabelledByElements`, which axe and Playwright do and Colophon does not. That file hides it from the page. Playwright has fixed it in a later Firefox build (microsoft/playwright#43967), so drop the file on upgrade.
-- **Tab passes over links in WebKit,** as in Safari until Option is held or a setting is changed. Eleven tests that need it are skipped there, and say why.
+- **Tab passes over links in WebKit for Windows,** as in Safari until Option is held or a setting is changed. Eleven tests that need it are skipped there, and say why. GitHub's WebKit, on Linux, reaches links and runs them.
 - `e2e/browsers.ts` holds the rest: phone mode, which Firefox lacks, and reading the clipboard.
 
-**On a Windows display that is not at 100%, WebKit shrinks every page by that scale,** so size tests fail there by up to half a pixel or, in phone mode, by much more. Trust GitHub's run for WebKit, and don't loosen the tests.
+**On a Windows display that is not at 100%, WebKit shrinks every page by that scale,** so size tests fail there by up to half a pixel or, in phone mode, by much more. Trust GitHub's run for WebKit, and don't loosen the tests: the seven that fail at 120% all passed there.
 
 **Not covered:** Safari itself, a real iPhone, and older versions of any browser.
 

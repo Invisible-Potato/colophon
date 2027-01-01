@@ -1,5 +1,4 @@
 import { rm } from "node:fs/promises";
-import { chromium } from "@playwright/test";
 import { expect, test } from "./test";
 import { BROWSER_EXTENSIONS, DUCKDB_ENGINE_VERSION, ENGINE_FILE_PATH } from "../lib/duck/config";
 import { waitForBundled } from "./bundled";
@@ -30,11 +29,11 @@ test("only the engine files with a version in their address are kept", async ({ 
   }
 });
 
-test("a second visit asks for none of them again", async ({ baseURL }, testInfo) => {
+test("a second visit asks for none of them again", async ({ baseURL, browserName, playwright }, testInfo) => {
   test.setTimeout(120_000);
   // The usual test browser keeps its cache in memory, which is too small for the engine. This one has a disk.
   const profile = testInfo.outputPath("profile");
-  const context = await chromium.launchPersistentContext(profile, { baseURL });
+  const context = await playwright[browserName].launchPersistentContext(profile, { baseURL });
   try {
     const sent: number[] = [];
     for (let visit = 1; visit <= 2; visit += 1) {
