@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { deflateSync, inflateSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { avoidFirefoxCrash, expect, test } from "./test";
+import { allowClipboard, copied, stillIn } from "./browsers";
 import { skipPreload, waitForBundled } from "./bundled";
 
 // Share links and the Markdown export, in a real browser. The model is scripted for the one question that
@@ -39,7 +41,7 @@ function countModelCalls(page: Page) {
 
 async function expectNoAxeViolations(page: Page) {
   for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
@@ -47,7 +49,7 @@ async function expectNoAxeViolations(page: Page) {
 
 test("an answer becomes a link, and a stranger with the same file computes it again", async ({ page, context, browser }) => {
   test.setTimeout(120_000);
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await allowClipboard(context);
   await skipPreload(page);
   await openFixture(page);
   await page.getByRole("button", { name: "Merge spellings", exact: true }).click();
@@ -83,7 +85,7 @@ test("an answer becomes a link, and a stranger with the same file computes it ag
 
   await card.getByRole("button", { name: "Copy link" }).click();
   await expect(card.getByRole("status")).toContainText("Link copied. It holds the question");
-  const url = await page.evaluate(() => navigator.clipboard.readText());
+  const url = await copied(page);
   const link = unpack(url);
   expect(link).toMatchObject({ v: 1, question: QUESTION, sql: SQL, fixes: ["case-variants:unit"], bundled: false });
   for (const value of ["Manila", "Cebu", "1,204.50", "15/04/2023", "TOTAL", String(answer)]) expect(JSON.stringify(link)).not.toContain(value);
@@ -96,6 +98,7 @@ test("an answer becomes a link, and a stranger with the same file computes it ag
 
   // Someone else, in a browser that has never seen this file or its fixes.
   const stranger = await browser.newContext();
+  await avoidFirefoxCrash(stranger);
   const theirs = await stranger.newPage();
   await skipPreload(theirs);
   const calls = countModelCalls(theirs);

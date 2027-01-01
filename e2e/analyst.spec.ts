@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { skipPreload } from "./bundled";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
+import { expect, test } from "./test";
+import { stillIn } from "./browsers";
 
 // The model is scripted here so the test is repeatable and spends no quota. Everything else is
 // real: the payload builder, the guard, DuckDB, the repair loop and the record it leaves.
@@ -101,7 +103,7 @@ test("a failed query repairs itself and both steps stay in the record", async ({
   await expect(card.getByText("may be used by the model provider", { exact: false })).toBeVisible();
 
   for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
@@ -145,7 +147,7 @@ test("the answer card: a written answer, figures that open their rows, checks an
   await expect(card.getByRole("tab", { name: /^Checks \d+✓? passed/ })).toBeVisible();
 
   for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
@@ -255,7 +257,7 @@ test("a search that finds nothing offers the names the data has, and choosing on
   await expect(cards.getByRole("button", { name: "“Manila ”", exact: true })).toBeVisible();
 
   for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
@@ -308,7 +310,7 @@ test("when nothing is close, the model is asked for other names, and one of them
   await expect(cards.getByText("The request for other names is under Sent.", { exact: false })).toBeVisible();
   await expect(cards.getByText("150 tokens", { exact: false }).first()).toBeVisible();
   for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }

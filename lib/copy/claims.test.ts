@@ -35,6 +35,12 @@ describe("interface copy", () => {
     expect(hits, rule.why).toEqual([]);
   });
 
+  it("asks for the plain form of any sign a browser may draw as an emoji", () => {
+    const bare = /(?![\d#*©®™])\p{Emoji}(?!\uFE0E|\\uFE0E)/u;
+    const hits = files.filter((file) => bare.test(readFileSync(file, "utf8")));
+    expect(hits, "Use statusGlyph, or put \\uFE0E after the sign.").toEqual([]);
+  });
+
   it("uses no circled numerals", () => {
     const hits = files.filter((file) => /[①-⑳]/.test(readFileSync(file, "utf8")));
     expect(hits).toEqual([]);

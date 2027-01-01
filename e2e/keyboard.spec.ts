@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./test";
+import { TAB_SKIPS_LINKS, tabSkipsLinks } from "./browsers";
 import { PRELOADED, skipPreload, waitForBundled } from "./bundled";
 import { SCREENS } from "./routes";
 
@@ -9,12 +11,18 @@ const QUESTION = "How many rows does each unit have?";
 
 const isFocused = (target: Locator) => target.evaluate((element) => element === document.activeElement);
 
-/** Presses Tab until the target has focus, wrapping past the end of the page as a browser does. */
+/**
+ * Presses Tab until the target has focus. Past the last stop a browser goes to its own toolbar, which a test browser has
+ * none of: Chromium starts again at the top, but Firefox returns to the part of the page last used, so turn back there.
+ */
 async function tabTo(page: Page, target: Locator, limit = 150) {
   await expect(target).toBeAttached({ timeout: 30_000 });
+  const isFirefox = page.context().browser()?.browserType().name() === "firefox";
+  let key = "Tab";
   for (let presses = 0; presses < limit; presses += 1) {
     if (await isFocused(target)) return;
-    await page.keyboard.press("Tab");
+    if (isFirefox && presses > 0 && (await page.evaluate(() => document.activeElement === document.body))) key = key === "Tab" ? "Shift+Tab" : "Tab";
+    await page.keyboard.press(key);
   }
   throw new Error(`Tab never reached ${target}`);
 }
@@ -49,7 +57,8 @@ async function scriptModel(page: Page) {
   });
 }
 
-test("load, fix, confirm a meaning, ask, read the receipts, then edit and run SQL, all from the keyboard", async ({ page }) => {
+test("load, fix, confirm a meaning, ask, read the receipts, then edit and run SQL, all from the keyboard", async ({ page, context }) => {
+  test.skip(await tabSkipsLinks(context), TAB_SKIPS_LINKS);
   test.setTimeout(120_000);
   await skipPreload(page);
   await scriptModel(page);
@@ -107,7 +116,8 @@ test("load, fix, confirm a meaning, ask, read the receipts, then edit and run SQ
 });
 
 for (const path of ["/", "/accuracy", ...SCREENS.map(({ href }) => href)]) {
-  test(`${path}: the first Tab offers a way past the navigation, and every stop shows where you are`, async ({ page }) => {
+  test(`${path}: the first Tab offers a way past the navigation, and every stop shows where you are`, async ({ page, context }) => {
+    test.skip(await tabSkipsLinks(context), TAB_SKIPS_LINKS);
     test.setTimeout(90_000);
     await page.goto(path, { waitUntil: "networkidle" });
     if (PRELOADED.has(path)) await waitForBundled(page);
@@ -142,7 +152,8 @@ for (const { path, name } of [
   { path: "/pivot", name: "Columns: group dates by" },
   { path: "/dashboard", name: "See the dataset" },
 ]) {
-  test(`${path}: results that arrive late do not move the page away from the control in use`, async ({ page }) => {
+  test(`${path}: results that arrive late do not move the page away from the control in use`, async ({ page, context }) => {
+    test.skip(name === "See the dataset" && (await tabSkipsLinks(context)), TAB_SKIPS_LINKS);
     test.setTimeout(90_000);
     await page.addInitScript(() => {
       const send = Worker.prototype.postMessage;

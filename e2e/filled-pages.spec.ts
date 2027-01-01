@@ -1,12 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
+import { stillIn } from "./browsers";
 import { waitForBundled } from "./bundled";
 
 // Each page used to wait with an empty area until something was asked, run or pinned.
 
 async function axeClean(page: Page) {
   for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   }
@@ -98,3 +100,12 @@ for (const width of [375, 700, 1024, 1366]) {
     }
   });
 }
+
+test("the Dashboard keeps each date of the range in one piece", async ({ page }) => {
+  await page.goto("/dashboard");
+  await waitForBundled(page);
+  const dates = page.getByRole("main").locator("span.whitespace-nowrap").filter({ hasText: /^\d{4}-\d{2}-\d{2}$/ });
+  await expect(dates).toHaveCount(2);
+  // Each line a piece of text is drawn on has a box of its own.
+  for (const date of await dates.all()) expect(await date.evaluate((element) => element.getClientRects().length)).toBe(1);
+});

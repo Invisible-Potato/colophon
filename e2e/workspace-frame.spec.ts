@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
+import { phone, TAB_SKIPS_LINKS, tabSkipsLinks } from "./browsers";
 import { PRELOADED, waitForBundled } from "./bundled";
 import { SCREENS } from "./routes";
 
@@ -173,7 +175,7 @@ test("a window too short for the sidebar can still reach all of it", async ({ pa
 });
 
 test.describe("phone", () => {
-  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  test.use(phone(375));
 
   const menu = (page: Page) => page.getByRole("button", { name: "Menu", exact: true });
   const sections = (page: Page) => page.getByRole("navigation", { name: "Sections" });
@@ -220,7 +222,8 @@ test.describe("phone", () => {
     await expect(sections(page)).toBeHidden();
   });
 
-  test("the menu works by keyboard, and closing it keeps your place", async ({ page }) => {
+  test("the menu works by keyboard, and closing it keeps your place", async ({ page, context }) => {
+    test.skip(await tabSkipsLinks(context), TAB_SKIPS_LINKS);
     await page.goto("/analyst");
     await waitForBundled(page);
     await menu(page).focus();

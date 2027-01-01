@@ -13,10 +13,13 @@ export default defineConfig({
   workers: process.env.CI ? undefined : 5,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
-  use: {
-    baseURL: `http://localhost:${PORT}`,
-    ...devices["Desktop Chrome"],
-  },
+  use: { baseURL: `http://localhost:${PORT}` },
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+    // The engine Safari uses, on Mac and iPhone.
+    { name: "webkit", use: devices["Desktop Safari"] },
+  ],
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}/analyst`,

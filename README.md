@@ -60,7 +60,7 @@ npx playwright install chromium   # once, for the browser tests
 npm run lint
 npm run typecheck
 npm test
-npx playwright test
+npx playwright test --project=chromium   # GitHub also runs Firefox and WebKit
 uv run --project harness python harness/check_gold.py
 uv run --project harness python harness/redteam.py check
 ```

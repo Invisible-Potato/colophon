@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { readFileSync } from "node:fs";
 
 const pages = ["/", "/accuracy", "/dataset", "/analyst", "/dashboard", "/pivot", "/sql"];

@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
+import { stillIn } from "./browsers";
 import { skipPreload } from "./bundled";
 import { MILLION_ROW_PARQUET } from "./global-setup";
 
@@ -183,7 +185,7 @@ test.describe.serial("one million rows in a real browser", () => {
 test("reads a CSV with awkward column names and stays accessible", async ({ page }) => {
   test.setTimeout(60_000);
   await skipPreload(page);
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await stillIn(page, "dark");
   await page.goto("/dataset");
   await chooseFile(page, csv("Odd File (1).csv", 'name,"a""b; DROP TABLE x",price\nAna,1,2.5\nBen,,3.5\n'));
   await expect(page.getByRole("heading", { name: "Odd File (1).csv", exact: true })).toBeVisible({
@@ -194,7 +196,7 @@ test("reads a CSV with awkward column names and stays accessible", async ({ page
   await expect(profile).toContainText("50.0%");
   expect(await axeViolations(page)).toEqual([]);
 
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await stillIn(page, "light");
   await page.getByRole("link", { name: "Open SQL Lab" }).click();
   await expect(page.getByLabel("query.sql")).toHaveValue(/odd_file_1/);
   await page.getByRole("button", { name: "Run", exact: true }).click();

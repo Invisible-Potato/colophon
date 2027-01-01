@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { skipPreload } from "./bundled";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
 
 // The model is scripted so the tests are repeatable and spend no quota. The payloads, the guard,
 // DuckDB, the join proposal and the record are all real.

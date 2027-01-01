@@ -121,3 +121,5 @@ The build met reality and three documented versions were wrong. Fixed in `BUILD.
 7. **The Android phone measurement** (`BUILD.md` §16). The script is ready and rehearsed on a computer; it waits for the owner's phone. The menu that filled the first screen of all five workspace pages at phone size waits behind a button since 2026-12-31, by the owner's decision (`BUILD.md` §16).
 8. **Blank areas on the pages: filled 2026-12-31**, by the owner's decision (`BUILD.md` §16).
 9. **The `README-06` correction** above, on its next edit.
+10. **Firefox and WebKit: done 2027-01-01** (`BUILD.md` §16), by the owner's choice. Every browser test runs in both, on every push. Two small faults were found and fixed. Not covered: Safari itself and a real iPhone.
+11. **An answer's SQL cannot be edited and run again**, though `BUILD.md` §12 planned it. The owner has seen this and chose the browsers first.

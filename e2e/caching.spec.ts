@@ -1,5 +1,6 @@
 import { rm } from "node:fs/promises";
-import { chromium, expect, test } from "@playwright/test";
+import { chromium } from "@playwright/test";
+import { expect, test } from "./test";
 import { BROWSER_EXTENSIONS, DUCKDB_ENGINE_VERSION, ENGINE_FILE_PATH } from "../lib/duck/config";
 import { waitForBundled } from "./bundled";
 

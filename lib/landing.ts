@@ -1,3 +1,4 @@
+import { statusGlyph } from "./status";
 import { motion } from "./tokens";
 import type { AgentStep } from "./types";
 
@@ -78,7 +79,7 @@ export const demoBars = [
   { label: "Pampanga", percent: 15 },
 ] as const;
 
-export const demoTabs = ["SQL", "Rows 412", "Sent 1.4 kB", "Checks 3✓ 1⚠"] as const;
+export const demoTabs = ["SQL", "Rows 412", "Sent 1.4 kB", `Checks 3${statusGlyph.good} 1${statusGlyph.warning}`] as const;
 
 export const landingStats = [
   { figure: "2 datasets", label: "Public and bundled: food prices and province population" },

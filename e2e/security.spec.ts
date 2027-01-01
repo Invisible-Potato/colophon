@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
 import { PRELOADED, skipPreload, waitForBundled } from "./bundled";
 import { SCREENS } from "./routes";
 
@@ -14,7 +15,8 @@ const OUTSIDE = "https://attacker.example";
 function watchPolicy(page: Page) {
   const complaints: string[] = [];
   page.on("console", (message) => {
-    if (/content security policy/i.test(message.text())) complaints.push(message.text());
+    // Firefox writes it with hyphens.
+    if (/content[ -]security[ -]policy/i.test(message.text())) complaints.push(message.text());
   });
   return complaints;
 }
@@ -189,7 +191,7 @@ test("the same attacks all work once the policy is taken off, so the test above 
   expect(await attack(page)).toEqual(every(true));
 });
 
-test("no other site can frame a page", async ({ page }) => {
+test("no other site can frame a page", async ({ page, browserName }) => {
   // A real second site on this machine. From a made-up public address, Chrome's own rule about reaching local
   // networks blocks the frame first, and this test would pass with no headers at all.
   const other = createServer((request, response) => {
@@ -206,8 +208,10 @@ test("no other site can frame a page", async ({ page }) => {
 
     const [refused] = await Promise.all([page.waitForEvent("requestfailed"), show("http://localhost:3100/accuracy")]);
     expect(refused.url()).toBe("http://localhost:3100/accuracy");
-    expect(refused.failure()?.errorText).toBe("net::ERR_BLOCKED_BY_RESPONSE");
-    await expect(page.frameLocator("iframe").getByRole("heading")).toHaveCount(0);
+    // Only Chromium says why. Firefox puts a page of its own in the frame, which a test cannot look inside.
+    if (browserName === "chromium") expect(refused.failure()?.errorText).toBe("net::ERR_BLOCKED_BY_RESPONSE");
+    if (browserName === "firefox") expect(page.frames().map((frame) => frame.url())).not.toContain("http://localhost:3100/accuracy");
+    else await expect(page.frameLocator("iframe").locator("#main")).toHaveCount(0);
   } finally {
     other.closeAllConnections();
     other.close();

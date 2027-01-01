@@ -464,7 +464,7 @@ A second dataset loads as its own table with a user-declared key (phase 5). The 
 
 - **A file chosen within about a second of opening the page can pause the tab once**, measured at 0.1–1.0 s. Choosing it 1.5 s after load showed no pause over 100 ms in any run. A trace showed one main-thread task with no slower child event, so the cause is not identified.
 - **The MVP bundle has not run in a browser.** Chromium selects EH. The MVP files are vendored for browsers without WebAssembly exceptions.
-- **Chromium only**, on one desktop machine, with a compressible generated file. Real files will vary. The memory ceiling and the size and row limits were measured on the desktop on 2026-12-03 (§16, the perf table); the phone is still unmeasured.
+- **Chromium only for these measurements**, on one desktop machine, with a compressible generated file. Real files will vary. The memory ceiling and the size and row limits were measured on the desktop on 2026-12-03 (§16, the perf table); the phone is still unmeasured.
 - **Run on Vercel on 2026-12-29** (§23). Recovering from a runaway query took 29 s there against about 12 s locally, measured once, while other tests were running.
 
 ---
@@ -1201,6 +1201,27 @@ Open a PR rather than pushing to `main`: a run that collapses should be reviewed
 | Security | vitest + Playwright | hostile share links (§13), hostile SQL through the guard (§10), the limiter refusing when its store is down (§9) |
 
 **Browser tests run five at a time locally** (2026-12-30). Most of them start the engine, and with eight at once, on a computer in use, an engine start once took over 45 seconds and its test failed. Timed apart from the suite, about 200 starts all finished, the slowest in 6 seconds. A test that waits for the engine to fail also waits for its main file to arrive twice, so it allows 45 seconds.
+
+### Firefox and WebKit, 2027-01-01
+
+Until now every browser test ran in Chromium. They now run in Firefox and in WebKit too, the engine Safari uses on Mac and iPhone. GitHub runs one job for each browser on every push (`.github/workflows/ci.yml`).
+
+**What was wrong in the site, and is fixed:**
+
+- **The ⚠ sign could turn into an orange emoji.** `lib/status.ts` now asks for the plain sign, and a test fails if any other sign a browser may draw as an emoji appears without that request. Apple's browsers follow it. WebKit for Windows does not, so this has not been seen working on an iPhone.
+- **The Dashboard's date range could break inside a date**, at a hyphen.
+
+Nothing else failed: the engine, the 1M-row file, the guard, the cleaning, sharing and the security headers work in all three.
+
+**What differs in the tests, and not for a visitor:**
+
+- **Import `test` and `expect` from `e2e/test.ts`.** Firefox 159 crashes when a page and a test tool both read `ariaLabelledByElements`, which axe and Playwright do and Colophon does not. That file hides it from the page. Playwright has fixed it in a later Firefox build (microsoft/playwright#43967), so drop the file on upgrade.
+- **Tab passes over links in WebKit,** as in Safari until Option is held or a setting is changed. Eleven tests that need it are skipped there, and say why.
+- `e2e/browsers.ts` holds the rest: phone mode, which Firefox lacks, and reading the clipboard.
+
+**On a Windows display that is not at 100%, WebKit shrinks every page by that scale,** so size tests fail there by up to half a pixel or, in phone mode, by much more. Trust GitHub's run for WebKit, and don't loosen the tests.
+
+**Not covered:** Safari itself, a real iPhone, and older versions of any browser.
 
 ### The accessibility pass, phase 13
 

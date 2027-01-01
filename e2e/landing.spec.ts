@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
+import { phone, stillIn, TAB_SKIPS_LINKS, tabSkipsLinks } from "./browsers";
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`passes axe in ${colorScheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     await page.goto("/");
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -75,7 +76,7 @@ test("shows everything at once under reduced motion", async ({ page }) => {
 });
 
 test("bars use the chart colour, never the accent", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await stillIn(page, "light");
   await page.goto("/");
   await expect(page.locator(".grow-bar").first()).toHaveCSS("background-color", "rgb(31, 107, 107)");
 });
@@ -86,7 +87,8 @@ test("the hero uses the design's display size on desktop", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", "68px");
 });
 
-test("workspace cards keep a visible keyboard ring", async ({ page }) => {
+test("workspace cards keep a visible keyboard ring", async ({ page, context }) => {
+  test.skip(await tabSkipsLinks(context), TAB_SKIPS_LINKS);
   await page.goto("/");
   const card = page.getByRole("link", { name: /^Dataset/ });
   await card.focus();
@@ -104,7 +106,7 @@ test("does not load the query engine", async ({ page }) => {
 });
 
 test.describe("phone", () => {
-  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  test.use(phone(375));
 
   test("fits without sideways scrolling", async ({ page }) => {
     await page.goto("/");

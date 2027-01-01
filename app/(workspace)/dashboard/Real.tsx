@@ -25,7 +25,15 @@ function kpiFigure(kpi: Kpi, outcome: GuardedResult | undefined) {
   if (!outcome) return "…";
   if (outcome.status !== "ok") return "not available";
   const row = outcome.result.rows[0] ?? [];
-  if (kpi.shape === "range") return row[0] === null || row[0] === undefined ? "no dates" : `${row[0]} to ${row[1]}`;
+  if (kpi.shape === "range") {
+    if (row[0] === null || row[0] === undefined) return "no dates";
+    // Safari would end a line at a hyphen inside a date.
+    return (
+      <>
+        <span className="whitespace-nowrap">{String(row[0])}</span> to <span className="whitespace-nowrap">{String(row[1])}</span>
+      </>
+    );
+  }
   return formatFigure(row[0] ?? null);
 }
 

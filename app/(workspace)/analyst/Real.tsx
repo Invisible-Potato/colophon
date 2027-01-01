@@ -15,11 +15,12 @@ import { MAX_QUESTION_CHARS, type NamesResponse } from "@/lib/agent/schema";
 import { buildStarters } from "@/lib/agent/starters";
 import { parseSql, runSql, type LoadedFile } from "@/lib/duck/session";
 import { formatCount } from "@/lib/format";
+import { statusGlyph } from "@/lib/status";
 import { BeforeAsking } from "./BeforeAsking";
 
 const isNumber = (type: string) => /^(U?TINYINT|U?SMALLINT|U?INTEGER|U?BIGINT|U?HUGEINT|FLOAT|DOUBLE|DECIMAL)/i.test(type);
 
-const intentMark = { clarify: { mark: "⚠", tone: "text-warning", word: "should ask" }, unanswerable: { mark: "✕", tone: "text-critical", word: "should refuse" } } as const;
+const intentMark = { clarify: { mark: statusGlyph.warning, tone: "text-warning", word: "should ask" }, unanswerable: { mark: statusGlyph.critical, tone: "text-critical", word: "should refuse" } } as const;
 
 /** What a screen reader hears when a question finishes, since the card appears without moving focus. */
 function outcomeOf(run: AgentRun | undefined) {

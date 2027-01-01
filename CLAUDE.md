@@ -112,7 +112,7 @@ colophon/
 │               runner/ (the Analyst's loop under Node, started by run.py) · vitest.config.mts · runs/ and reference/ (gitignored; reference/ holds Nexora's own files, never commit them)
 ├─ public/      datasets/ (+ licence README) · results.json · redteam.json · duckdb/ (copied, gitignored) · duckdb-ext/ (vendored, committed)
 ├─ design/      tokens.json (v3) · README.md (board-to-route map, source precedence)
-├─ e2e/         Playwright and axe tests · perf/ (size and row measurements, npm run perf)
+├─ e2e/         Playwright and axe tests, in three browsers · test.ts (import `test` and `expect` from here) · browsers.ts (where browsers differ) · perf/ (size and row measurements, npm run perf)
 ├─ test/        fixtures/ (data files the tests load) · node-duckdb.ts (real engine for unit tests)
 ├─ scripts/     tokens.ps1 · copy-duckdb.mjs · lock-scripts.mjs (after every build) · icon.mjs (draws the site's icon, by hand) · share-picture.mjs (draws the picture beside a shared link, by hand) · drawing.mjs (what both share) · build-adapter.mjs (the same step on Vercel) · check-limiter.mjs · eval.ps1 · save-upstash.ps1
 ├─ docs/        BUILD.md · TRACKER.md · CASE-STUDY.md · comparison.json (written by compare.py) · names.json, names-2.json (rounds 1 and 2, written by names.py) · images/
@@ -392,7 +392,8 @@ npm run build          # must pass before any commit touching app/
 npm run lint           # includes the DuckDB import boundary
 npm run typecheck      # generates Next's route types first, so it works on a fresh checkout
 npm test               # tokens, phrase claims, payload, SQL guard, cleaning, file loading, limiter, agent loop
-npx playwright test    # e2e + axe, both themes, 1M-row engine proof; builds with COLOPHON_UI_REVIEW=1
+npx playwright test --project=chromium    # e2e + axe, both themes, 1M-row engine proof; builds with COLOPHON_UI_REVIEW=1
+npx playwright test    # the same in Chromium, Firefox and WebKit; run `npx playwright install firefox webkit` once. GitHub runs all three (BUILD.md §16)
 npm run check:limiter  # after npm run build: two local servers, one Upstash store, no model quota spent
 npm run test:live      # calls the real model, about three requests of quota; never in CI
 npm run perf           # the size and row measurements (BUILD.md §16); generate files first with e2e/perf/make-files.py

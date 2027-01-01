@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
+import { phone } from "./browsers";
 import { PRELOADED, skipPreload as removeSample, waitForBundled } from "./bundled";
 import { EMPTY_SCREENS, SCREENS, STANDALONE } from "./routes";
 
@@ -44,7 +46,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 // 320 px is a desktop page at 400% zoom, which WCAG 1.4.10 asks a page to survive without sideways scrolling.
 test.describe("phone, and zoomed in", () => {
-  test.use({ viewport: { width: 320, height: 812 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  test.use({ ...phone(320), reducedMotion: "reduce" });
 
   for (const view of VIEWS) {
     test(`${view.name} fits without sideways scrolling`, async ({ page }) => {

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { skipPreload } from "./bundled";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
+import { stillIn } from "./browsers";
 
 const FIXTURE = "test/fixtures/dirty-prices.csv";
 const bytes = readFileSync(FIXTURE);
@@ -161,7 +163,7 @@ test("a clean file says so, and the real panel is accessible with hostile names"
   await settled(page);
 
   for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await stillIn(page, colorScheme);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();

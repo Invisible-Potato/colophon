@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
+import { phone } from "./browsers";
 
 const LIGHT = {
   accent: "rgb(160, 78, 51)",
@@ -85,7 +86,7 @@ test.describe("light theme details", () => {
     await page.goto("/ui-review");
     for (const [glyph, word] of [
       ["✓", "Passed"],
-      ["⚠", "2 groups have few rows"],
+      ["⚠\uFE0E", "2 groups have few rows"],
       ["↻", "Repaired"],
       ["✕", "Failed"],
     ]) {
@@ -133,7 +134,7 @@ test.describe("light theme details", () => {
 });
 
 test.describe("phone", () => {
-  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  test.use(phone(375));
 
   test("wide tables scroll inside their box, reachable by keyboard", async ({ page }) => {
     await page.goto("/ui-review");
